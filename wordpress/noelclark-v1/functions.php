@@ -13,6 +13,7 @@ require get_template_directory() . '/inc/enqueue.php';
 require get_template_directory() . '/inc/ps-journey.php';
 require get_template_directory() . '/inc/ps-highlights.php';
 require get_template_directory() . '/inc/ps-pull-quotes.php';
+require get_template_directory() . '/inc/ps-icon-strip.php';
 require get_template_directory() . '/inc/contact/validation.php';
 require get_template_directory() . '/inc/contact/mail.php';
 require get_template_directory() . '/inc/contact/handler.php';

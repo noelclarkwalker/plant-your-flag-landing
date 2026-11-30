@@ -45,6 +45,13 @@ $essay_id = 'ps-writing-essay-' . (int) get_the_ID();
                 </article>
             </div>
 
+            <?php
+            /* P.S. Supplemental Links — independent of pull quotes / highlights. */
+            if (function_exists('noelclark_v1_ps_icon_strip_render')) {
+                noelclark_v1_ps_icon_strip_render();
+            }
+            ?>
+
             <nav class="ps-writing__nav" aria-label="Writing">
                 <a class="ps-writing__nav-link" href="<?php echo esc_url(home_url('/ps/')); ?>">BACK TO WRITING</a>
                 <span class="ps-writing__nav-slot">PREVIOUS</span>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+  <g stroke="#0A0A0A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 11 H40 L49 20 V53 H17 Z"/>
+    <path d="M40 11 V20 H49"/>
+  </g>
+  <g stroke="#00BFBF" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 11 H40 L49 20 V53 H17 Z"/>
+    <path d="M40 11 V20 H49"/>
+  </g>
+  <!-- Light text rules with clear gaps -->
+  <g stroke="#0A0A0A" stroke-width="2.15" stroke-linecap="round">
+    <path d="M25 27 H41 M25 37 H41 M25 47 H37"/>
+  </g>
+  <g stroke="#00BFBF" stroke-width="1.65" stroke-linecap="round">
+    <path d="M25 27 H41 M25 37 H41 M25 47 H37"/>
+  </g>
+</svg>

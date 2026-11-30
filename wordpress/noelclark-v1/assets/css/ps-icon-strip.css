@@ -1,0 +1,163 @@
+/**
+ * P.S. Supplemental Links — icon strip (approved visual).
+ * Namespace: .ps-icon-strip only. No shared coupling with highlights / pull quotes / visitor notes.
+ */
+
+.ps-icon-strip {
+  --ps-strip-purple: #a21eff;
+  --ps-strip-pink: #ff2d78;
+  --ps-strip-cyan: #00bfbf;
+  --ps-strip-yellow: #ffee08;
+  --ps-strip-focus: #a21eff;
+  --ps-strip-icon-visual: clamp(2.35rem, 9.5vw, 3.15rem);
+  --ps-strip-icon-hit: 2.75rem;
+
+  grid-column: 1 / -1;
+  margin: 2.5rem 0 0;
+  padding: 0.35rem 0 0;
+  width: 100%;
+  max-width: 42rem;
+}
+
+.ps-icon-strip__stage {
+  width: 100%;
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 0.2rem 0 0.1rem;
+}
+
+.ps-icon-strip__lay {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: clamp(0.55rem, 3.5vw, 1.35rem);
+  width: 76%;
+  max-width: 76%;
+  min-height: var(--ps-strip-icon-hit);
+  margin: 0 0 0.15rem;
+  padding: 0;
+}
+
+.ps-icon-strip__lay[data-count="1"] {
+  justify-content: flex-start;
+}
+
+.ps-icon-strip__lay[data-count="2"],
+.ps-icon-strip__lay[data-count="3"],
+.ps-icon-strip__lay[data-count="4"] {
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.ps-icon-strip__item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: max(var(--ps-strip-icon-hit), var(--ps-strip-icon-visual));
+  height: max(var(--ps-strip-icon-hit), var(--ps-strip-icon-visual));
+  margin: 0;
+  padding: 0;
+  text-decoration: none;
+  color: inherit;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 0.35rem;
+  transition: transform 0.16s ease, filter 0.16s ease;
+  cursor: pointer;
+}
+
+.ps-icon-strip__glyph {
+  display: block;
+  width: var(--ps-strip-icon-visual);
+  height: var(--ps-strip-icon-visual);
+  pointer-events: none;
+}
+
+.ps-icon-strip__glyph img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ps-icon-strip__item:hover {
+    transform: translateY(-2px);
+    filter: saturate(1.12) brightness(1.03);
+  }
+}
+
+.ps-icon-strip__item:focus {
+  outline: none;
+}
+
+.ps-icon-strip__item:focus-visible {
+  outline: 2px solid var(--ps-strip-focus);
+  outline-offset: 4px;
+}
+
+.ps-icon-strip__item:active {
+  transform: translateY(0);
+  filter: brightness(0.96);
+}
+
+.ps-icon-strip__rule {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ps-icon-strip__rule svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 720 / 56;
+}
+
+.ps-icon-strip__ps {
+  fill: #000000;
+  font-family: "Hanken Grotesk", Arial Black, Helvetica, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+@media (min-width: 820px) {
+  .ps-icon-strip {
+    --ps-strip-icon-visual: clamp(2.75rem, 4.8vw, 3.25rem);
+  }
+
+  .ps-icon-strip__stage {
+    max-width: 44rem;
+  }
+}
+
+@media (min-width: 1180px) {
+  .ps-icon-strip {
+    --ps-strip-icon-visual: 3.25rem;
+  }
+
+  .ps-icon-strip__stage {
+    max-width: 46rem;
+  }
+}
+
+@media (max-width: 389px) {
+  .ps-icon-strip {
+    --ps-strip-icon-visual: clamp(2.15rem, 12vw, 2.55rem);
+  }
+
+  .ps-icon-strip__lay {
+    gap: 0.4rem;
+    width: 74%;
+    max-width: 74%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-icon-strip__item {
+    transition: none !important;
+  }
+}

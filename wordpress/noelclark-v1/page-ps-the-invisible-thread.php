@@ -288,6 +288,13 @@ get_header();
             data-ps-work-id="ps-preview-invisible-thread"
         ></div>
     </article>
+
+    <?php
+    /* P.S. Supplemental Links — after complete essay + work notation; independent of EGO. */
+    if (function_exists('noelclark_v1_ps_icon_strip_render')) {
+        noelclark_v1_ps_icon_strip_render();
+    }
+    ?>
 </main>
 
 <?php

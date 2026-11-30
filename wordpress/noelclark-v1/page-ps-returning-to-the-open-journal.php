@@ -220,6 +220,13 @@ $ps_hl_pen_src = $theme_uri . '/assets/images/ps-pen-button.png';
             </aside>
             </div><!-- /.ps-writing__essay-band -->
 
+            <?php
+            /* P.S. Supplemental Links (author materials) — before visitor notes; separate feature. */
+            if (function_exists('noelclark_v1_ps_icon_strip_render')) {
+                noelclark_v1_ps_icon_strip_render();
+            }
+            ?>
+
             <section class="ps-writing__ps" aria-labelledby="ps-writing-notes-heading">
                 <header class="ps-writing__ps-header">
                     <h2 id="ps-writing-notes-heading" class="ps-writing__ps-title">P.S.</h2>
