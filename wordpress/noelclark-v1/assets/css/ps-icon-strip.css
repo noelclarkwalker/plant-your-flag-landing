@@ -1,5 +1,5 @@
 /**
- * P.S. Supplemental Links — icon strip (approved visual).
+ * P.S. Supplemental Links — Organic B neat inverse curves (owner-approved).
  * Namespace: .ps-icon-strip only. No shared coupling with highlights / pull quotes / visitor notes.
  */
 
@@ -9,45 +9,110 @@
   --ps-strip-cyan: #00bfbf;
   --ps-strip-yellow: #ffee08;
   --ps-strip-focus: #a21eff;
-  --ps-strip-icon-visual: clamp(2.35rem, 9.5vw, 3.15rem);
+  --ps-strip-icon-visual: clamp(2.55rem, 8vw, 3.05rem);
   --ps-strip-icon-hit: 2.75rem;
+  --ps-strip-gap-icons: clamp(0.7rem, 2.4vw, 1.1rem);
+  --ps-strip-line-gap: 0.75rem;
+  --ps-strip-rule-h: 28px;
+  --ps-strip-hover-ms: 200ms;
 
   grid-column: 1 / -1;
   margin: 2.5rem 0 0;
-  padding: 0.35rem 0 0;
+  padding: 0.35rem 0 0.15rem;
   width: 100%;
   max-width: 42rem;
+  overflow: visible;
 }
 
 .ps-icon-strip__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   width: 100%;
   max-width: 40rem;
   margin: 0 auto;
-  padding: 0.2rem 0 0.1rem;
+  padding: 0.1rem 0 0.15rem;
+  overflow: visible;
+}
+
+.ps-icon-strip__top,
+.ps-icon-strip__bottom {
+  display: grid;
+  align-items: center;
+  column-gap: var(--ps-strip-line-gap);
+  overflow: visible;
+}
+
+.ps-icon-strip__top {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.ps-icon-strip__bottom {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ps-icon-strip__brand {
+  margin: 0;
+  padding: 0;
+  font-family: "Hanken Grotesk", Arial Black, Helvetica, sans-serif;
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #000;
+  white-space: nowrap;
+}
+
+.ps-icon-strip__curiosity {
+  margin: 0;
+  padding: 0;
+  font-family: "Hanken Grotesk", Helvetica, Arial, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: #121212;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ps-icon-strip__rule {
+  min-width: 0;
+  width: 100%;
+  height: var(--ps-strip-rule-h);
+  pointer-events: none;
+  user-select: none;
+  line-height: 0;
+  overflow: visible;
+}
+
+.ps-icon-strip__rule svg {
+  display: block;
+  width: 100%;
+  height: var(--ps-strip-rule-h);
+  overflow: visible;
 }
 
 .ps-icon-strip__lay {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: flex-start;
-  gap: clamp(0.55rem, 3.5vw, 1.35rem);
-  width: 76%;
-  max-width: 76%;
+  justify-content: center;
+  gap: var(--ps-strip-gap-icons);
+  width: 100%;
+  max-width: 100%;
   min-height: var(--ps-strip-icon-hit);
-  margin: 0 0 0.15rem;
-  padding: 0;
+  margin: 0;
+  padding: 0.55rem 0;
+  overflow: visible;
 }
 
-.ps-icon-strip__lay[data-count="1"] {
-  justify-content: flex-start;
-}
-
+.ps-icon-strip__lay[data-count="1"],
 .ps-icon-strip__lay[data-count="2"],
 .ps-icon-strip__lay[data-count="3"],
 .ps-icon-strip__lay[data-count="4"] {
-  justify-content: space-between;
-  gap: 0.45rem;
+  justify-content: center;
 }
 
 .ps-icon-strip__item {
@@ -64,8 +129,9 @@
   color: inherit;
   -webkit-tap-highlight-color: transparent;
   border-radius: 0.35rem;
-  transition: transform 0.16s ease, filter 0.16s ease;
+  transition: transform var(--ps-strip-hover-ms) ease;
   cursor: pointer;
+  overflow: visible;
 }
 
 .ps-icon-strip__glyph {
@@ -73,6 +139,7 @@
   width: var(--ps-strip-icon-visual);
   height: var(--ps-strip-icon-visual);
   pointer-events: none;
+  overflow: visible;
 }
 
 .ps-icon-strip__glyph img {
@@ -80,12 +147,38 @@
   width: 100%;
   height: 100%;
   overflow: visible;
+  transition: filter var(--ps-strip-hover-ms) ease;
 }
 
+/* Hover only on genuine hover devices — lift + soft brand glow on the artwork. */
 @media (hover: hover) and (pointer: fine) {
   .ps-icon-strip__item:hover {
-    transform: translateY(-2px);
-    filter: saturate(1.12) brightness(1.03);
+    transform: translateY(-3px);
+  }
+
+  .ps-icon-strip__item[data-type="photos"]:hover .ps-icon-strip__glyph img {
+    filter:
+      drop-shadow(0 0 3px rgba(162, 30, 255, 0.55))
+      drop-shadow(0 0 9px rgba(162, 30, 255, 0.32));
+  }
+
+  .ps-icon-strip__item[data-type="video"]:hover .ps-icon-strip__glyph img {
+    filter:
+      drop-shadow(0 0 3px rgba(255, 45, 120, 0.5))
+      drop-shadow(0 0 9px rgba(255, 45, 120, 0.3));
+  }
+
+  .ps-icon-strip__item[data-type="text"]:hover .ps-icon-strip__glyph img {
+    filter:
+      drop-shadow(0 0 3px rgba(0, 191, 191, 0.52))
+      drop-shadow(0 0 9px rgba(0, 191, 191, 0.3));
+  }
+
+  /* Yellow needs a slightly softer / less opaque glow to stay legible on light grounds. */
+  .ps-icon-strip__item[data-type="audio"]:hover .ps-icon-strip__glyph img {
+    filter:
+      drop-shadow(0 0 2.5px rgba(180, 150, 0, 0.45))
+      drop-shadow(0 0 8px rgba(255, 238, 8, 0.28));
   }
 }
 
@@ -100,33 +193,32 @@
 
 .ps-icon-strip__item:active {
   transform: translateY(0);
-  filter: brightness(0.96);
-}
-
-.ps-icon-strip__rule {
-  display: block;
-  width: 100%;
-  pointer-events: none;
-  user-select: none;
-}
-
-.ps-icon-strip__rule svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 720 / 56;
-}
-
-.ps-icon-strip__ps {
-  fill: #000000;
-  font-family: "Hanken Grotesk", Arial Black, Helvetica, sans-serif;
-  font-weight: 700;
-  letter-spacing: 0.04em;
 }
 
 @media (min-width: 820px) {
   .ps-icon-strip {
-    --ps-strip-icon-visual: clamp(2.75rem, 4.8vw, 3.25rem);
+    --ps-strip-icon-visual: clamp(2.7rem, 4vw, 3.1rem);
+    --ps-strip-gap-icons: 1rem;
+    --ps-strip-rule-h: 30px;
+  }
+
+  .ps-icon-strip__stage {
+    max-width: 42rem;
+  }
+
+  .ps-icon-strip__brand {
+    font-size: 2rem;
+  }
+
+  .ps-icon-strip__curiosity {
+    font-size: 0.82rem;
+  }
+}
+
+@media (min-width: 1180px) {
+  .ps-icon-strip {
+    --ps-strip-icon-visual: 3.1rem;
+    --ps-strip-gap-icons: 1.05rem;
   }
 
   .ps-icon-strip__stage {
@@ -134,30 +226,33 @@
   }
 }
 
-@media (min-width: 1180px) {
-  .ps-icon-strip {
-    --ps-strip-icon-visual: 3.25rem;
-  }
-
-  .ps-icon-strip__stage {
-    max-width: 46rem;
-  }
-}
-
 @media (max-width: 389px) {
   .ps-icon-strip {
-    --ps-strip-icon-visual: clamp(2.15rem, 12vw, 2.55rem);
+    --ps-strip-icon-visual: clamp(2.1rem, 10.5vw, 2.45rem);
+    --ps-strip-icon-hit: 2.5rem;
+    --ps-strip-gap-icons: 0.55rem;
+    --ps-strip-line-gap: 0.5rem;
+    --ps-strip-rule-h: 26px;
   }
 
-  .ps-icon-strip__lay {
-    gap: 0.4rem;
-    width: 74%;
-    max-width: 74%;
+  .ps-icon-strip__brand {
+    font-size: 1.55rem;
+  }
+
+  .ps-icon-strip__curiosity {
+    font-size: 0.66rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ps-icon-strip__item {
+  .ps-icon-strip__item,
+  .ps-icon-strip__glyph img {
     transition: none !important;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .ps-icon-strip__item:hover {
+      transform: none;
+    }
   }
 }

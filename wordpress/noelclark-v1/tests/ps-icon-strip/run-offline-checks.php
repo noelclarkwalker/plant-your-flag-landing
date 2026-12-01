@@ -114,7 +114,10 @@ function wp_style_is($h, $list = 'enqueued') {
     return !empty($GLOBALS['ps_strip_styles_registered'][ $h ]);
 }
 function wp_enqueue_style($handle, $src = '', $deps = array(), $ver = false, $media = 'all') {
-    $GLOBALS['ps_strip_enqueued'][ $handle ] = array('src' => $src, 'deps' => $deps, 'ver' => $ver);
+    $GLOBALS['ps_strip_enqueued'][ $handle ] = array('src' => $src, 'deps' => $deps, 'ver' => $ver, 'type' => 'style');
+}
+function wp_enqueue_script($handle, $src = '', $deps = array(), $ver = false, $in_footer = false) {
+    $GLOBALS['ps_strip_enqueued'][ $handle ] = array('src' => $src, 'deps' => $deps, 'ver' => $ver, 'type' => 'script', 'in_footer' => $in_footer);
 }
 function noelclark_v1_asset_version($rel) { return 'test'; }
 function add_action($hook, $cb, $prio = 10, $args = 1) { /* no-op for include */ }
@@ -131,6 +134,7 @@ echo "=== Structural files ===\n";
 $files = array(
     'inc/ps-icon-strip.php',
     'assets/css/ps-icon-strip.css',
+    'assets/js/ps-icon-strip.js',
     'assets/images/ps-icon-strip/photos.svg',
     'assets/images/ps-icon-strip/video.svg',
     'assets/images/ps-icon-strip/text.svg',
@@ -197,10 +201,21 @@ $css = file_get_contents($root . '/assets/css/ps-icon-strip.css');
 assert_contains($css, '.ps-icon-strip', 'CSS uses isolated namespace');
 assert_contains($css, 'Hanken Grotesk', 'P.S. typography font family preserved in CSS');
 assert_contains($css, '(hover: hover)', 'hover gated to hover-capable devices');
+assert_contains($css, 'pointer: fine', 'hover gated to fine pointers');
 assert_contains($css, ':focus-visible', 'focus-visible present');
 assert_contains($css, 'prefers-reduced-motion', 'reduced motion respected');
+assert_contains($css, 'drop-shadow', 'hover glow uses drop-shadow on artwork');
+assert_contains($css, 'translateY(-3px)', 'approved ~3px hover lift');
+assert_contains($css, 'ps-icon-strip__curiosity', 'curiosity text styled');
+assert_contains($css, 'ps-icon-strip__brand', 'brand text styled');
 assert_not_contains($css, 'ps-highlights', 'CSS does not reference highlights');
 assert_not_contains($css, 'ps-pull-quote', 'CSS does not reference pull quotes');
+
+$js = file_get_contents($root . '/assets/js/ps-icon-strip.js');
+assert_contains($js, "' Q '", 'JS paints quadratic arcs');
+assert_contains($js, 'stroke-width', 'JS sets uniform stroke width');
+assert_contains($js, 'rule--top', 'JS targets top rule');
+assert_contains($js, 'rule--bot', 'JS targets bottom rule');
 
 $photos = file_get_contents($root . '/assets/images/ps-icon-strip/photos.svg');
 $video  = file_get_contents($root . '/assets/images/ps-icon-strip/video.svg');
@@ -240,8 +255,14 @@ assert_contains($out, 'data-type="photos"', 'B: photos icon present');
 assert_contains($out, 'Studio stills', 'B: title in accessible name');
 assert_contains($out, '/gallery/stills', 'B: destination URL');
 assert_not_contains($out, 'data-type="video"', 'B: no video placeholder');
-assert_contains($out, 'font-size="30"', 'B/Q: large P.S. font-size preserved');
-assert_contains($out, 'M4 48 H588 V28 H716', 'B/Q: stepped path preserved');
+assert_contains($out, 'ps-icon-strip__brand', 'B/Q: HTML P.S. brand');
+assert_contains($out, '>P.S.<', 'B/Q: P.S. text present');
+assert_true(substr_count($out, '>P.S.<') === 1, 'B/Q: P.S. appears exactly once');
+assert_contains($out, 'Follow the curiosity…', 'B/Q: curiosity phrase with ellipsis');
+assert_contains($out, 'ps-icon-strip__rule--top', 'B/Q: top neat curve rule');
+assert_contains($out, 'ps-icon-strip__rule--bot', 'B/Q: bottom inverse curve rule');
+assert_contains($out, 'stroke-linecap="round"', 'B/Q: rounded line caps');
+assert_not_contains($out, 'M4 48 H588 V28 H716', 'B/Q: old stepped path removed');
 
 // C: two links
 $two = $one;
@@ -275,6 +296,7 @@ $GLOBALS['ps_strip_test_meta'][42][ NOELCLARK_V1_PS_ICON_STRIP_META ] = $four;
 $GLOBALS['ps_strip_enqueued'] = array();
 noelclark_v1_ps_icon_strip_enqueue_assets();
 assert_true(isset($GLOBALS['ps_strip_enqueued']['noelclark-v1-ps-icon-strip']), 'E: CSS enqueued when items exist');
+assert_true(isset($GLOBALS['ps_strip_enqueued']['noelclark-v1-ps-icon-strip-js']), 'E: curve JS enqueued when items exist');
 ob_start();
 noelclark_v1_ps_icon_strip_render(42);
 $out = ob_get_clean();
@@ -424,6 +446,7 @@ assert_contains($out, 'data-ps-icon-strip', 'R: Invisible Thread renders strip w
 $GLOBALS['ps_strip_enqueued'] = array();
 noelclark_v1_ps_icon_strip_enqueue_assets();
 assert_true(isset($GLOBALS['ps_strip_enqueued']['noelclark-v1-ps-icon-strip']), 'R: Invisible Thread enqueues strip CSS when links exist');
+assert_true(isset($GLOBALS['ps_strip_enqueued']['noelclark-v1-ps-icon-strip-js']), 'R: Invisible Thread enqueues strip JS when links exist');
 $GLOBALS['ps_strip_test_meta'][42][ NOELCLARK_V1_PS_ICON_STRIP_META ] = $empty;
 $GLOBALS['ps_strip_enqueued'] = array();
 noelclark_v1_ps_icon_strip_enqueue_assets();
