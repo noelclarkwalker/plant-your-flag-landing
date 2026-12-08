@@ -200,14 +200,20 @@ assert_not_contains($hl, 'ps-icon-strip', 'highlights file untouched by strip in
 $css = file_get_contents($root . '/assets/css/ps-icon-strip.css');
 assert_contains($css, '.ps-icon-strip', 'CSS uses isolated namespace');
 assert_contains($css, 'Hanken Grotesk', 'P.S. typography font family preserved in CSS');
-assert_contains($css, '(hover: hover)', 'hover gated to hover-capable devices');
-assert_contains($css, 'pointer: fine', 'hover gated to fine pointers');
+assert_contains($css, '(any-hover: hover)', 'hover gated via any-hover for hybrid trackpads');
+assert_contains($css, '(any-pointer: fine)', 'hover gated via any-pointer fine for hybrid trackpads');
+assert_not_contains($css, '@media (hover: hover) and (pointer: fine)', 'primary-only hover gate removed (excludes iPad trackpads)');
 assert_contains($css, ':focus-visible', 'focus-visible present');
 assert_contains($css, 'prefers-reduced-motion', 'reduced motion respected');
 assert_contains($css, 'drop-shadow', 'hover glow uses drop-shadow on artwork');
-assert_contains($css, 'translateY(-3px)', 'approved ~3px hover lift');
+assert_contains($css, 'translateY(-2px) scale(1.07)', 'hover enlarges artwork with subtle lift');
+assert_contains($css, ':active .ps-icon-strip__glyph', 'pressed-state feedback targets artwork');
 assert_contains($css, 'ps-icon-strip__curiosity', 'curiosity text styled');
 assert_contains($css, 'ps-icon-strip__brand', 'brand text styled');
+assert_true(
+    (bool) preg_match('/\.ps-icon-strip__item:hover\s+\.ps-icon-strip__glyph\s*\{[^}]*transform:/s', $css),
+    'hover motion applies to glyph, not hit-box item'
+);
 assert_not_contains($css, 'ps-highlights', 'CSS does not reference highlights');
 assert_not_contains($css, 'ps-pull-quote', 'CSS does not reference pull quotes');
 /* Touch targets: hit area ≥ 2.75rem (44px at 16px root); visual size stays separate. */

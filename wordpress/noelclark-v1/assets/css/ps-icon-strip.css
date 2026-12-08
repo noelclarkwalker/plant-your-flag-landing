@@ -129,9 +129,9 @@
   color: inherit;
   -webkit-tap-highlight-color: transparent;
   border-radius: 0.35rem;
-  transition: transform var(--ps-strip-hover-ms) ease;
   cursor: pointer;
   overflow: visible;
+  /* Hit box stays fixed; motion/glow apply only to the glyph/artwork. */
 }
 
 .ps-icon-strip__glyph {
@@ -140,6 +140,9 @@
   height: var(--ps-strip-icon-visual);
   pointer-events: none;
   overflow: visible;
+  transform-origin: center center;
+  transition: transform var(--ps-strip-hover-ms) ease;
+  will-change: transform;
 }
 
 .ps-icon-strip__glyph img {
@@ -150,10 +153,15 @@
   transition: filter var(--ps-strip-hover-ms) ease;
 }
 
-/* Hover only on genuine hover devices — lift + soft brand glow on the artwork. */
-@media (hover: hover) and (pointer: fine) {
-  .ps-icon-strip__item:hover {
-    transform: translateY(-3px);
+/*
+ * Hover for fine pointers that can hover — including secondary trackpads on
+ * hybrid devices (iPad + Magic Keyboard / trackpad). Primary (hover)/(pointer)
+ * on iPadOS often stays touch/coarse even when a trackpad is connected; any-*
+ * queries expose the trackpad capability.
+ */
+@media (any-hover: hover) and (any-pointer: fine) {
+  .ps-icon-strip__item:hover .ps-icon-strip__glyph {
+    transform: translateY(-2px) scale(1.07);
   }
 
   .ps-icon-strip__item[data-type="photos"]:hover .ps-icon-strip__glyph img {
@@ -191,8 +199,33 @@
   outline-offset: 4px;
 }
 
-.ps-icon-strip__item:active {
-  transform: translateY(0);
+/* Momentary pressed feedback for finger taps; does not delay navigation. */
+.ps-icon-strip__item:active .ps-icon-strip__glyph {
+  transform: translateY(-1px) scale(1.05);
+}
+
+.ps-icon-strip__item[data-type="photos"]:active .ps-icon-strip__glyph img {
+  filter:
+    drop-shadow(0 0 2px rgba(162, 30, 255, 0.4))
+    drop-shadow(0 0 7px rgba(162, 30, 255, 0.22));
+}
+
+.ps-icon-strip__item[data-type="video"]:active .ps-icon-strip__glyph img {
+  filter:
+    drop-shadow(0 0 2px rgba(255, 45, 120, 0.38))
+    drop-shadow(0 0 7px rgba(255, 45, 120, 0.2));
+}
+
+.ps-icon-strip__item[data-type="text"]:active .ps-icon-strip__glyph img {
+  filter:
+    drop-shadow(0 0 2px rgba(0, 191, 191, 0.4))
+    drop-shadow(0 0 7px rgba(0, 191, 191, 0.2));
+}
+
+.ps-icon-strip__item[data-type="audio"]:active .ps-icon-strip__glyph img {
+  filter:
+    drop-shadow(0 0 2px rgba(180, 150, 0, 0.35))
+    drop-shadow(0 0 6px rgba(255, 238, 8, 0.2));
 }
 
 @media (min-width: 820px) {
@@ -246,14 +279,18 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ps-icon-strip__item,
+  .ps-icon-strip__glyph,
   .ps-icon-strip__glyph img {
     transition: none !important;
   }
 
-  @media (hover: hover) and (pointer: fine) {
-    .ps-icon-strip__item:hover {
+  @media (any-hover: hover) and (any-pointer: fine) {
+    .ps-icon-strip__item:hover .ps-icon-strip__glyph {
       transform: none;
     }
+  }
+
+  .ps-icon-strip__item:active .ps-icon-strip__glyph {
+    transform: none;
   }
 }
