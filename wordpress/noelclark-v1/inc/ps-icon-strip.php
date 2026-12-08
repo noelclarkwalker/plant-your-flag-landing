@@ -398,6 +398,14 @@ function noelclark_v1_ps_icon_strip_enqueue_assets() {
         $deps,
         noelclark_v1_asset_version('assets/css/ps-icon-strip.css')
     );
+
+    wp_enqueue_script(
+        'noelclark-v1-ps-icon-strip-js',
+        $theme_uri . '/assets/js/ps-icon-strip.js',
+        array(),
+        noelclark_v1_asset_version('assets/js/ps-icon-strip.js'),
+        true
+    );
 }
 add_action('wp_enqueue_scripts', 'noelclark_v1_ps_icon_strip_enqueue_assets', 30);
 
@@ -427,6 +435,17 @@ function noelclark_v1_ps_icon_strip_render($post_id = null) {
 
     echo '<section class="ps-icon-strip" data-ps-icon-strip aria-label="Supplemental materials">';
     echo '<div class="ps-icon-strip__stage">';
+
+    // Top: P.S. then neat shallow arc (starts after brand — never overlaps words).
+    echo '<div class="ps-icon-strip__top">';
+    echo '<p class="ps-icon-strip__brand">P.S.</p>';
+    echo '<div class="ps-icon-strip__rule ps-icon-strip__rule--top" aria-hidden="true">';
+    echo '<svg xmlns="http://www.w3.org/2000/svg" focusable="false">';
+    echo '<path fill="none" stroke="#000000" stroke-linecap="round" />';
+    echo '</svg>';
+    echo '</div>';
+    echo '</div>';
+
     echo '<div class="ps-icon-strip__lay" data-count="' . esc_attr((string) $count) . '">';
 
     foreach ($items as $item) {
@@ -448,13 +467,14 @@ function noelclark_v1_ps_icon_strip_render($post_id = null) {
 
     echo '</div>'; // lay
 
-    // Approved stepped black line + large P.S. (noninteractive).
-    echo '<div class="ps-icon-strip__rule" aria-hidden="true">';
-    echo '<svg viewBox="0 0 720 56" xmlns="http://www.w3.org/2000/svg" role="img">';
-    echo '<title>P.S.</title>';
-    echo '<path d="M4 48 H588 V28 H716" fill="none" stroke="#000000" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter" />';
-    echo '<text class="ps-icon-strip__ps" x="652" y="22" text-anchor="middle" dominant-baseline="alphabetic" font-size="30" font-weight="700">P.S.</text>';
+    // Bottom: inverse neat arc, stops before curiosity phrase (never overlaps words).
+    echo '<div class="ps-icon-strip__bottom">';
+    echo '<div class="ps-icon-strip__rule ps-icon-strip__rule--bot" aria-hidden="true">';
+    echo '<svg xmlns="http://www.w3.org/2000/svg" focusable="false">';
+    echo '<path fill="none" stroke="#000000" stroke-linecap="round" />';
     echo '</svg>';
+    echo '</div>';
+    echo '<p class="ps-icon-strip__curiosity">Follow the curiosity…</p>';
     echo '</div>';
 
     echo '</div>'; // stage
