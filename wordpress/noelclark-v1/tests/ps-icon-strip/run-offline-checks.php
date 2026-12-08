@@ -210,6 +210,15 @@ assert_contains($css, 'ps-icon-strip__curiosity', 'curiosity text styled');
 assert_contains($css, 'ps-icon-strip__brand', 'brand text styled');
 assert_not_contains($css, 'ps-highlights', 'CSS does not reference highlights');
 assert_not_contains($css, 'ps-pull-quote', 'CSS does not reference pull quotes');
+/* Touch targets: hit area ≥ 2.75rem (44px at 16px root); visual size stays separate. */
+assert_contains($css, '--ps-strip-icon-hit: 2.75rem', 'base icon hit target is 2.75rem (44px)');
+assert_contains($css, 'max(var(--ps-strip-icon-hit), var(--ps-strip-icon-visual))', 'hit box uses max(hit, visual)');
+assert_contains($css, '--ps-strip-icon-visual:', 'visible icon size uses separate visual variable');
+assert_not_contains($css, '--ps-strip-icon-hit: 2.5rem', 'no sub-44px 2.5rem hit target remains');
+assert_true(
+    (bool) preg_match('/@media\s*\(\s*max-width:\s*389px\s*\)\s*\{[\s\S]*?--ps-strip-icon-hit:\s*2\.75rem/', $css),
+    'max-width 389px media keeps icon hit at 2.75rem'
+);
 
 $js = file_get_contents($root . '/assets/js/ps-icon-strip.js');
 assert_contains($js, "' Q '", 'JS paints quadratic arcs');
@@ -474,6 +483,51 @@ assert_contains($obox, 'One link per type', 'owner copy states one-link limit');
 assert_contains($obox, 'P.S. Supplemental Links', 'owner-facing section name');
 assert_contains($obox, 'DOING_AUTOSAVE', 'autosave guard present');
 assert_contains($obox, 'ps_icon_strip_box', 'sentinel prevents silent clear');
+
+echo "\n=== T: all 15 nonempty icon combinations + zero ===\n";
+$GLOBALS['ps_strip_test_template'] = 'page-ps-writing-essay.php';
+$cat_keys = array('photos', 'video', 'text', 'audio');
+$base_empty = array(
+    'photos' => array('title' => '', 'url' => ''),
+    'video'  => array('title' => '', 'url' => ''),
+    'text'   => array('title' => '', 'url' => ''),
+    'audio'  => array('title' => '', 'url' => ''),
+);
+$combo_n = 0;
+for ($mask = 0; $mask < 16; $mask++) {
+    $links = $base_empty;
+    $expected = array();
+    foreach ($cat_keys as $i => $key) {
+        if ($mask & (1 << $i)) {
+            $links[$key] = array(
+                'title' => 'Test ' . $key,
+                'url'   => 'https://example.com/#' . $key,
+            );
+            $expected[] = $key;
+        }
+    }
+    $valid = noelclark_v1_ps_icon_strip_valid_items($links);
+    assert_true(count($valid) === count($expected), 'T: mask ' . $mask . ' valid count ' . count($expected));
+    $GLOBALS['ps_strip_test_meta'][42][ NOELCLARK_V1_PS_ICON_STRIP_META ] = $links;
+    ob_start();
+    noelclark_v1_ps_icon_strip_render(42);
+    $html = ob_get_clean();
+    if (count($expected) === 0) {
+        assert_true(trim($html) === '', 'T: zero links omits strip');
+    } else {
+        $combo_n++;
+        assert_contains($html, 'data-count="' . count($expected) . '"', 'T: mask ' . $mask . ' data-count');
+        foreach ($expected as $key) {
+            assert_contains($html, 'data-type="' . $key . '"', 'T: mask ' . $mask . ' includes ' . $key);
+        }
+        foreach ($cat_keys as $key) {
+            if (!in_array($key, $expected, true)) {
+                assert_not_contains($html, 'data-type="' . $key . '"', 'T: mask ' . $mask . ' excludes ' . $key);
+            }
+        }
+    }
+}
+assert_true($combo_n === 15, 'T: exercised 15 nonempty combinations');
 
 echo "\n=== Preview note ===\n";
 echo "INFO  WordPress draft Preview requires a running WP environment — OWNER TESTING REQUIRED\n";

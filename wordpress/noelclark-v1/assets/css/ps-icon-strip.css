@@ -229,7 +229,8 @@
 @media (max-width: 389px) {
   .ps-icon-strip {
     --ps-strip-icon-visual: clamp(2.1rem, 10.5vw, 2.45rem);
-    --ps-strip-icon-hit: 2.5rem;
+    /* Keep invisible hit ≥44px; do not enlarge visible SVG (controlled by --ps-strip-icon-visual). */
+    --ps-strip-icon-hit: 2.75rem;
     --ps-strip-gap-icons: 0.55rem;
     --ps-strip-line-gap: 0.5rem;
     --ps-strip-rule-h: 26px;
