@@ -396,6 +396,11 @@
   color: var(--site-text);
 
   overflow: hidden;
+  outline: none;
+}
+.mail-reading:focus,
+.mail-reading:focus-visible {
+  outline: none;
 }
 
 .mail-reading::backdrop {
@@ -503,9 +508,32 @@
   cursor: pointer;
 }
 
+.mail-reading__return:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
 .mail-reading__return:focus-visible {
-  outline: 2px solid var(--purple);
-  outline-offset: 4px;
+  outline: none;
+  border-radius: 0.35rem;
+  box-shadow:
+    0 0 0 3px #fbf9f7,
+    0 0 0 5px #1a1418;
+}
+/* Identity is a static reading landmark — never paint a focus rectangle. */
+.mail-reading__identity,
+.mail-reading__identity:focus,
+.mail-reading__identity:focus-visible,
+.mail-reading__identity.mr-focus-entry:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.mail-reading__return.mr-focus-entry:focus,
+.mail-reading__return.mr-focus-entry:focus-visible,
+.mail-reading__return[data-mr-entry-focus]:focus,
+.mail-reading__return[data-mr-entry-focus]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .mail-reading__body {
@@ -527,7 +555,12 @@
   font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 1;
-  text-transform: uppercase;
+  /*
+   * Do not force uppercase here — approved opened-letter identity (especially
+   * historical italic title-case recipients) is styled in
+   * mail-room-approved-letters.css. Sender/recipient casing is controlled in JS.
+   */
+  text-transform: none;
 }
 
 .mail-reading__meta {
@@ -2235,6 +2268,8 @@
    */
   --mail-sill-top: 78.5%;
   --mail-env-gap: clamp(0.75rem, 1.6vw, 1.25rem);
+  /* Match mail-room-envelopes-v4 aspect; used when capping height on short windows. */
+  --mail-env-aspect: 1.55;
   position: relative;
   width: 100%;
   max-width: 100%;
@@ -2242,6 +2277,25 @@
   margin: 0 auto;
   overflow: hidden;
   background: #1a1410;
+}
+
+/*
+ * Desktop/wide near the tablet edge (~1101–1200px) can sit only a few pixels
+ * clear of the heading. A modest floor grows those frames only; larger
+ * successful viewports keep their taller natural aspect height unchanged.
+ */
+@media (min-width: 1101px) and (max-width: 1240px) {
+  .mail-room-stage__frame {
+    min-height: calc(
+      (
+          8.75rem
+          + clamp(6rem, 14vw, 11rem)
+          + 1.5rem
+          + clamp(12.5rem, 18vw, 16.5rem)
+        )
+        / 0.785
+    );
+  }
 }
 
 .mail-room-stage__scenery,
@@ -2323,11 +2377,19 @@
     linear-gradient(180deg, #2a2420 0%, #12100e 100%);
 }
 
-/* Heading against exposed brick (~left third), two lines: THE / MAIL ROOM. */
+/*
+ * Heading against exposed brick (~left third), two lines: THE / MAIL ROOM.
+ * Clear the full absolute header box (not only the HOME link bottom) so the
+ * large page heading cannot sit under HOME / nav labels when Safari is
+ * maximized or resized — including short viewport heights.
+ */
 .mail-room-stage__titles {
   position: absolute;
   left: clamp(1.25rem, 3.6vw, 3.75rem);
-  top: clamp(1.6rem, 5.2vw, 4.25rem);
+  top: max(
+    8.75rem,
+    calc(env(safe-area-inset-top, 0px) + 8.35rem)
+  );
   right: auto;
   bottom: auto;
   z-index: 3;
@@ -2458,8 +2520,10 @@
   flex: 0 0 calc((100% - (2 * var(--mail-env-gap))) / 3);
   width: calc((100% - (2 * var(--mail-env-gap))) / 3);
   height: auto;
-  aspect-ratio: 1.7 / 1;
+  /* Base fallback; mail-room-envelopes-v4 locks approved 1.55:1 on live cards. */
+  aspect-ratio: 1.55 / 1;
   max-width: none;
+  max-height: none;
   min-height: 0;
   scroll-snap-align: start;
   display: block;
@@ -2625,14 +2689,20 @@
   pointer-events: auto;
 }
 
+/*
+ * Era rail: flex-start avoids Safari/WebKit “centered overflow” where the
+ * first label loads already scrolled out of view. JS may center when content
+ * fits; never continuously reset scrollLeft after the visitor scrolls.
+ */
 .mail-room-discovery__primary {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 0;
   min-width: 0;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .mail-era {
@@ -2876,6 +2946,9 @@
 /*
  * Mail Room page: taller overlay header. Visible page identity is THE MAIL ROOM.
  * Brand/home link stays functional but is not shown as a competing title.
+ * Full-width horizontal nav when it fits; compact menu via .mail-room-nav-compact
+ * (JS measures actual label width — not an arbitrary viewport guess).
+ * Vertical title clearance (below) prevents HOME overlapping the page heading.
  */
 body.page-template-page-mail-room .site-header,
 body.page-mail-room .site-header {
@@ -2914,6 +2987,7 @@ body.page-mail-room .site-header__link {
   letter-spacing: 0.14em;
   min-height: 3rem;
   padding-bottom: 0.25rem;
+  white-space: nowrap;
   text-shadow:
     0 1px 2px rgba(0, 0, 0, 0.55),
     0 2px 10px rgba(0, 0, 0, 0.35);
@@ -2929,47 +3003,97 @@ body.page-template-page-mail-room .site-header__membership,
 body.page-mail-room .site-header__membership {
   color: rgba(255, 255, 255, 0.55);
   border-color: rgba(255, 255, 255, 0.28);
+  white-space: nowrap;
 }
 
 body.page-template-page-mail-room .site-header__desktop,
 body.page-mail-room .site-header__desktop {
   gap: clamp(1.15rem, 2.5vw, 2rem);
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
 }
 
 body.page-template-page-mail-room .site-header__nav,
 body.page-mail-room .site-header__nav {
   gap: clamp(1.1rem, 2.2vw, 1.7rem);
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
 }
 
 /*
- * Mobile/tablet Menu control: site.css uses dark --site-text.
- * Mail Room header sits over hero photography — force readable chrome.
+ * Content-measured compact menu (body.mail-room-nav-compact from mail-room.js).
+ * Overrides site.css 52rem hamburger + column nav so Mail Room keeps a true
+ * single-line desktop row whenever the labels actually fit.
  */
-@media (max-width: 52rem) {
-  body.page-template-page-mail-room .site-header__menu,
-  body.page-mail-room .site-header__menu {
-    display: block;
-  }
+body.page-template-page-mail-room:not(.mail-room-nav-compact) .site-header__desktop,
+body.page-mail-room:not(.mail-room-nav-compact) .site-header__desktop {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+}
 
-  body.page-template-page-mail-room .site-header__menu-toggle,
-  body.page-mail-room .site-header__menu-toggle {
-    color: #fff;
-    -webkit-text-fill-color: #fff;
-    text-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.55),
-      0 2px 10px rgba(0, 0, 0, 0.35);
-  }
+body.page-template-page-mail-room:not(.mail-room-nav-compact) .site-header__nav,
+body.page-mail-room:not(.mail-room-nav-compact) .site-header__nav {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  min-width: 0;
+}
 
-  body.page-template-page-mail-room .site-header__menu-toggle:focus-visible,
-  body.page-mail-room .site-header__menu-toggle:focus-visible {
-    outline: 2px solid var(--purple);
-    outline-offset: 4px;
-  }
+body.page-template-page-mail-room:not(.mail-room-nav-compact) .site-header__link,
+body.page-mail-room:not(.mail-room-nav-compact) .site-header__link,
+body.page-template-page-mail-room:not(.mail-room-nav-compact) .site-header__membership,
+body.page-mail-room:not(.mail-room-nav-compact) .site-header__membership {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 
-  body.page-template-page-mail-room .site-header__menu .site-header__panel,
-  body.page-mail-room .site-header__menu .site-header__panel {
-    z-index: 60;
-  }
+body.page-template-page-mail-room:not(.mail-room-nav-compact) .site-header__menu,
+body.page-mail-room:not(.mail-room-nav-compact) .site-header__menu {
+  display: none;
+}
+
+body.page-template-page-mail-room.mail-room-nav-compact .site-header__desktop,
+body.page-mail-room.mail-room-nav-compact .site-header__desktop {
+  display: none;
+}
+
+body.page-template-page-mail-room.mail-room-nav-compact .site-header__menu,
+body.page-mail-room.mail-room-nav-compact .site-header__menu {
+  position: relative;
+  z-index: 1;
+  display: block;
+}
+
+/* Compact panel keeps the site column stack; only the desktop row is horizontal. */
+body.page-template-page-mail-room.mail-room-nav-compact .site-header__menu .site-header__nav,
+body.page-mail-room.mail-room-nav-compact .site-header__menu .site-header__nav {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+body.page-template-page-mail-room .site-header__menu-toggle,
+body.page-mail-room .site-header__menu-toggle {
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+body.page-template-page-mail-room .site-header__menu-toggle:focus-visible,
+body.page-mail-room .site-header__menu-toggle:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 4px;
+}
+
+body.page-template-page-mail-room .site-header__menu .site-header__panel,
+body.page-mail-room .site-header__menu .site-header__panel {
+  z-index: 60;
 }
 
 @media (max-width: 1100px) {
@@ -2997,8 +3121,10 @@ body.page-mail-room .site-header__nav {
 
 /*
  * Tablet / Stage Manager band (iPad mid-widths).
- * Strictly above the approved iPhone max-width: 700px rules.
- * Does not alter desktop three-across above 1100px.
+ * Shared geometry: ::before / scenery / architecture / sill use the same
+ * aspect + modest --mail-plane-min. Letters bottom-align to --mail-sill-top
+ * (never top:max float). Heading stays visible; size softens on short
+ * windows before any last-resort hide.
  */
 @media (min-width: 701px) and (max-width: 1100px) {
   body.page-template-page-mail-room,
@@ -3014,22 +3140,26 @@ body.page-mail-room .site-header__nav {
   .mail-room-stage__frame {
     --mail-sill-top: 78.5%;
     --mail-env-gap: 0.85rem;
+    /*
+     * Modest plane floor so heading + sill envelopes coexist. Letters stay
+     * bottom-aligned to --mail-sill-top (no top:max float). Prefer aspect
+     * height when larger; avoid enormous empty min-heights.
+     */
+    --mail-plane-min: clamp(30rem, 72vw, 42rem);
     aspect-ratio: auto;
     width: 100%;
     height: auto;
+    min-height: 0;
     overflow: visible;
     background: #1a1410;
   }
 
-  /*
-   * In-flow spacer preserves the architectural window plane height
-   * so discovery chrome can sit below it (not clipped inside aspect-ratio).
-   */
   .mail-room-stage__frame::before {
     content: "";
     display: block;
     width: 100%;
     aspect-ratio: 1671 / 941;
+    min-height: var(--mail-plane-min);
     pointer-events: none;
   }
 
@@ -3042,6 +3172,13 @@ body.page-mail-room .site-header__nav {
     width: 100%;
     height: auto;
     aspect-ratio: 1671 / 941;
+    min-height: var(--mail-plane-min);
+  }
+
+  .mail-room-stage__scenery-img,
+  .mail-room-stage__architecture-img {
+    object-fit: cover;
+    object-position: center 48%;
   }
 
   .mail-room-stage__sill {
@@ -3052,12 +3189,29 @@ body.page-mail-room .site-header__nav {
     width: 100%;
     height: auto;
     aspect-ratio: 1671 / 941;
+    min-height: var(--mail-plane-min);
+  }
+
+  .mail-room-stage__titles {
+    top: max(
+      6.15rem,
+      calc(env(safe-area-inset-top, 0px) + 5.85rem)
+    );
+    max-width: min(34%, 16.5rem);
+  }
+
+  .mail-room-stage__title {
+    font-size: clamp(2.15rem, 4.9vw, 3.85rem);
   }
 
   .mail-room-stage__letters {
     left: clamp(0.85rem, 2.4vw, 1.75rem);
     right: clamp(0.85rem, 2.4vw, 1.75rem);
     gap: clamp(0.45rem, 1.1vw, 0.85rem);
+    /* Rest on the painted sill — never top-offset above it. */
+    top: auto;
+    bottom: calc(100% - var(--mail-sill-top));
+    align-items: end;
   }
 
   .mail-envelope-nav {
@@ -3076,6 +3230,8 @@ body.page-mail-room .site-header__nav {
   .mail-envelope {
     flex: 0 0 46%;
     width: 46%;
+    max-width: 46%;
+    max-height: none;
     scroll-snap-align: start;
     padding: 0.7rem 0.8rem 0.8rem;
   }
@@ -3091,8 +3247,9 @@ body.page-mail-room .site-header__nav {
   }
 
   .mail-envelope__postal {
-    width: 6.1rem;
-    height: 4.3rem;
+    width: min(6.1rem, 42%);
+    height: auto;
+    aspect-ratio: 6.1 / 4.3;
   }
 
   .mail-room-stage__chrome {
@@ -3104,8 +3261,9 @@ body.page-mail-room .site-header__nav {
     width: 100%;
     z-index: 5;
     align-content: start;
-    padding-top: 0.7rem;
-    padding-bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px));
+    row-gap: 0.55rem;
+    padding-top: 0.35rem;
+    padding-bottom: calc(0.55rem + env(safe-area-inset-bottom, 0px));
     background: #1a1410;
   }
 
@@ -3136,39 +3294,54 @@ body.page-mail-room .site-header__nav {
 }
 
 @media (max-width: 700px) {
+  /*
+   * Mobile / in-app: fill the first screen with the room plane, keep shelf
+   * geometry tied to --mail-sill-top, rest envelopes on the sill, and keep
+   * chrome tight beneath the plane (no inflated 70svh spacers).
+   */
   .mail-room-stage__frame {
     --mail-sill-top: 72.5%;
     --mail-env-gap: 0.65rem;
-    /* Fill the mobile viewport with the room; crop via cover — do not invent filler sections. */
     aspect-ratio: auto;
     width: 100%;
     max-height: none;
+    height: auto;
     min-height: 100svh;
-    height: 100svh;
+    overflow: visible;
+    background: #1a1410;
+  }
+
+  .mail-room-stage__frame::before {
+    content: none;
   }
 
   .mail-room-stage__scenery,
-  .mail-room-stage__architecture {
+  .mail-room-stage__architecture,
+  .mail-room-stage__sill {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+    min-height: 0;
+    aspect-ratio: auto;
   }
 
   .mail-room-stage__architecture-img,
   .mail-room-stage__scenery-img {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
     object-position: center 36%;
   }
 
   .mail-room-stage__titles {
     left: 0.85rem;
-    top: 9%;
+    top: max(4.85rem, calc(env(safe-area-inset-top, 0px) + 4.65rem), 9%);
     max-width: 58%;
   }
 
   .mail-room-stage__title {
-    font-size: clamp(2.35rem, 11.5vw, 3rem);
+    font-size: clamp(2.15rem, 10.5vw, 2.85rem);
     text-shadow:
       0 1px 1px rgba(0, 0, 0, 0.4),
       0 2px 8px rgba(0, 0, 0, 0.45);
@@ -3178,6 +3351,8 @@ body.page-mail-room .site-header__nav {
     left: 0.65rem;
     right: 0.65rem;
     grid-template-columns: 1fr;
+    top: auto;
+    bottom: calc(100% - var(--mail-sill-top));
   }
 
   .mail-envelope-nav {
@@ -3189,10 +3364,12 @@ body.page-mail-room .site-header__nav {
     scroll-padding-inline: 0.25rem;
   }
 
-  /* One prominent envelope + intentional next peek. */
+  /* One prominent envelope + intentional next peek — natural aspect. */
   .mail-envelope {
     flex: 0 0 84%;
     width: 84%;
+    max-width: 84%;
+    max-height: none;
     scroll-snap-align: start;
   }
 
@@ -3205,13 +3382,20 @@ body.page-mail-room .site-header__nav {
   }
 
   .mail-envelope__postal {
-    width: 5.6rem;
-    height: 3.95rem;
+    width: min(5.6rem, 40%);
+    height: auto;
+    aspect-ratio: 5.6 / 3.95;
   }
 
   .mail-room-stage__chrome {
-    top: calc(var(--mail-sill-top) + 2.8%);
-    align-content: end;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(var(--mail-sill-top) + 2.4%);
+    bottom: auto;
+    width: auto;
+    z-index: 5;
+    align-content: start;
     grid-template-columns: auto 1fr auto;
     grid-template-areas:
       "explore search search"
@@ -3219,8 +3403,8 @@ body.page-mail-room .site-header__nav {
       "cta cta cta"
       "active active active";
     column-gap: 0.85rem;
-    row-gap: 0.45rem;
-    padding: 0.35rem 0.8rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+    row-gap: 0.55rem;
+    padding: 0.35rem 0.8rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
     background: transparent;
   }
 
@@ -3290,6 +3474,68 @@ body.page-mail-room .site-header__nav {
   body.page-mail-room .site-header__link {
     font-size: 0.78rem;
     min-height: 2.5rem;
+  }
+}
+
+/*
+ * Moderately short windows: keep the heading, soften its size/top, shrink
+ * the tablet plane floor, and scale envelope width proportionally (height
+ * follows 1.55). Letters stay sill-bottom-aligned from breakpoint rules.
+ */
+@media (max-height: 700px) {
+  .mail-room-stage__frame {
+    --mail-plane-min: clamp(22rem, 58vw, 32rem);
+  }
+
+  .mail-room-stage__titles {
+    top: max(
+      5.25rem,
+      calc(env(safe-area-inset-top, 0px) + 5rem)
+    );
+  }
+
+  .mail-room-stage__title {
+    font-size: clamp(2rem, 5vw, 3.35rem);
+  }
+}
+
+@media (max-height: 700px) and (max-width: 700px) {
+  .mail-envelope {
+    flex: 0 0 74%;
+    width: 74%;
+    max-width: 74%;
+    max-height: none;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 701px) and (max-width: 1100px) {
+  .mail-envelope {
+    flex: 0 0 40%;
+    width: 40%;
+    max-width: 40%;
+    max-height: none;
+  }
+}
+
+/*
+ * Last resort only: exceptionally constrained windows where a coherent
+ * shelf + 1.55 envelope + heading composition cannot fit. Keep semantic h1.
+ */
+@media (max-height: 480px) and (max-width: 900px) {
+  .mail-room-stage__titles {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    max-width: none !important;
+    pointer-events: none !important;
   }
 }
 

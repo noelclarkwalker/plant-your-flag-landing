@@ -108,6 +108,11 @@ window.MAIL_ROOM_ARTIFACTS = [
     from: "Elinore Rupert",
     to: "Mrs. Coney",
     date: "24 May 1909",
+    year: 1909,
+    /* Decorative postage only — not an authentic historical postal artifact.
+       postalOrigin = documented US mailing jurisdiction for this published letter series
+       (Letters of a Woman Homesteader), distinct from Wyoming place of authorship. */
+    postalOrigin: "US",
     excerpt: true,
     placement: "c",
     presentation: "historical-paper",
@@ -183,6 +188,10 @@ window.MAIL_ROOM_ARTIFACTS = [
     from: "Jerrine Rupert",
     to: "Mrs. Coney",
     date: "26 February 1913",
+    year: 1913,
+    /* Decorative postage only — not an authentic historical postal artifact.
+       Same published US mailed-letter series as Elinore Rupert/Stewart ↔ Mrs. Coney. */
+    postalOrigin: "US",
     excerpt: true,
     placement: "g",
     presentation: "historical-paper",
@@ -292,6 +301,11 @@ window.MAIL_ROOM_ARTIFACTS = [
     from: "Elinore Stewart",
     to: "Mrs. Coney",
     date: "5 Apr 1910",
+    year: 1910,
+    /* Decorative postage only — not an authentic historical postal artifact.
+       postalOrigin = documented US mailing jurisdiction for this published letter series
+       (Letters of a Woman Homesteader), distinct from Wyoming place of authorship. */
+    postalOrigin: "US",
     excerpt: true,
     placement: "d",
     presentation: "historical-paper",

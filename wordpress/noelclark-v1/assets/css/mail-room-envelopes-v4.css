@@ -1,0 +1,233 @@
+/* V4 envelope framework — scoped to Mail Room envelope rail.
+   No twine. No wax seals. Cancellation overlaps stamps. Front faces only. */
+
+.mail-envelope-rail {
+  --mr-env-ink: #17141a;
+  --mr-env-plum: #6b2d6b;
+  --mr-env-shadow: 0 16px 36px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.12);
+  --font-c1-to: "Caveat", "Segoe Script", cursive;
+  --font-c2-to: "Oswald", "Arial Narrow", sans-serif;
+  --font-c3-to: "Playfair Display", Georgia, serif;
+  --font-c4-to: "Playfair Display", Georgia, serif;
+  --font-h-display: "Cormorant Garamond", Georgia, serif;
+}
+
+.mail-envelope.mail-envelope--v4 {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.55 / 1;
+  border-radius: 0.12rem;
+  box-shadow: var(--mr-env-shadow);
+  overflow: hidden;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: var(--mr-env-ink);
+  font: inherit;
+  background-color: #f4efe8;
+  background-size: cover;
+  background-position: center;
+  isolation: isolate;
+  /* Soft irregular historical silhouette without hard white box remnant */
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.mail-envelope.mail-envelope--v4[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.mail-envelope--v4 .mail-envelope__face {
+  position: absolute;
+  inset: 0;
+  padding: clamp(0.65rem, 2vw, 1rem);
+}
+
+.mail-envelope--v4 .mail-envelope__from,
+.mail-envelope--v4 .mail-envelope__to {
+  text-decoration: none !important;
+  text-decoration-line: none !important;
+  border-bottom: 0 !important;
+  box-shadow: none;
+}
+.mail-envelope--v4 .mail-envelope__from {
+  margin: 0;
+  max-width: min(46%, 11rem);
+  /* Modest ~10% size bump + darker ink for sender legibility; stamp clearance kept. */
+  font-size: clamp(0.75rem, 1.65vw, 0.9rem);
+  line-height: 1.25;
+  color: rgba(20, 16, 14, 0.9);
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  position: relative;
+  z-index: 4;
+}
+.mail-envelope--v4 .mail-envelope__to {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  width: min(72%, 13.5rem);
+  text-align: center;
+  line-height: 1.15;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+  z-index: 4;
+}
+
+.mail-envelope--v4 .mail-envelope__postage {
+  position: absolute;
+  top: clamp(0.45rem, 1.6vw, 0.75rem);
+  right: clamp(0.45rem, 1.6vw, 0.75rem);
+  width: clamp(2.55rem, 8vw, 3.35rem);
+  height: clamp(2.55rem, 8vw, 3.55rem);
+  z-index: 5;
+  pointer-events: none;
+}
+.mail-envelope--v4 .mail-envelope__stamp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
+  z-index: 1;
+}
+.mail-envelope--v4 .mail-envelope__cancel {
+  position: absolute;
+  left: -42%;
+  top: 18%;
+  width: 118%;
+  height: auto;
+  opacity: 0.78;
+  z-index: 2;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+.mail-envelope--v4 .mail-envelope__cancel--circle {
+  left: -8%;
+  top: 8%;
+  width: 58%;
+  opacity: 0.72;
+}
+
+.mail-envelope--v4.mail-envelope--c {
+  background-image: url("../images/mail-room/envelopes/contemporary/white-front.webp");
+}
+.mail-envelope--v4.mail-envelope--c .mail-envelope__from {
+  font-family: "Open Sans", Arial, sans-serif;
+  font-weight: 500;
+}
+.mail-envelope--v4.mail-envelope--c1 .mail-envelope__to {
+  font-family: var(--font-c1-to);
+  font-weight: 600;
+  font-size: clamp(1.45rem, 4vw, 2.05rem);
+}
+.mail-envelope--v4.mail-envelope--c2 .mail-envelope__to {
+  font-family: var(--font-c2-to);
+  font-weight: 600;
+  font-size: clamp(1rem, 2.7vw, 1.4rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+/* Contemporary C2 recipient accent rule removed — reads as underlining. */
+.mail-envelope--v4 .mail-envelope__to-rule {
+  display: none !important;
+}
+.mail-envelope--v4.mail-envelope--c3 .mail-envelope__from {
+  max-width: min(42%, 10rem);
+}
+.mail-envelope--v4.mail-envelope--c3 .mail-envelope__to {
+  font-family: var(--font-c3-to);
+  font-weight: 600;
+  font-size: clamp(0.95rem, 2.5vw, 1.35rem);
+  width: min(68%, 12.5rem);
+  padding-right: 0.25rem;
+}
+.mail-envelope--v4.mail-envelope--c4 {
+  box-shadow:
+    var(--mr-env-shadow),
+    inset 0 0 0 1px #1a1a1a,
+    inset 0 0 0 3px rgba(255, 255, 255, 0.92),
+    inset 0 0 0 4px #1a1a1a;
+}
+.mail-envelope--v4.mail-envelope--c4 .mail-envelope__to {
+  font-family: var(--font-c4-to);
+  font-weight: 700;
+  font-size: clamp(0.92rem, 2.4vw, 1.22rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mail-envelope--v4.mail-envelope--h {
+  color: #2a221c;
+  /* Mid-paper fallback so any residual edge leak matches fiber, not white */
+  background-color: #c9b49a;
+  background-image: url("../images/mail-room/envelopes/historical/aged-front.webp");
+  background-size: 112% 112%;
+  background-position: center;
+  /* Soft irregular silhouette — removes thin white box remnants */
+  -webkit-mask-image: radial-gradient(
+    ellipse 95.5% 93.5% at 50% 50%,
+    #000 80%,
+    rgba(0, 0, 0, 0.72) 90%,
+    rgba(0, 0, 0, 0.28) 96%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    ellipse 95.5% 93.5% at 50% 50%,
+    #000 80%,
+    rgba(0, 0, 0, 0.72) 90%,
+    rgba(0, 0, 0, 0.28) 96%,
+    transparent 100%
+  );
+  box-shadow:
+    var(--mr-env-shadow),
+    inset 0 0 0 1px rgba(55, 38, 24, 0.16);
+}
+.mail-envelope--v4.mail-envelope--h.mail-envelope--cool {
+  background-color: #b9b0a0;
+  background-image: url("../images/mail-room/envelopes/historical/aged-cool-front.webp");
+}
+.mail-envelope--v4.mail-envelope--h .mail-envelope__from {
+  font-family: var(--font-h-display);
+  font-weight: 600;
+  font-size: clamp(0.84rem, 1.87vw, 1.01rem);
+  color: #1f1814;
+  /* Override legacy .mail-envelope__from uppercase — preserve data title case. */
+  text-transform: none !important;
+}
+.mail-envelope--v4.mail-envelope--h .mail-envelope__to {
+  font-family: var(--font-h-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(1.1rem, 3vw, 1.5rem);
+  /* Override legacy .mail-envelope__to uppercase — approved italic title case. */
+  text-transform: none !important;
+}
+
+.mail-envelope--v4.mail-envelope--h2 {
+  background-image:
+    linear-gradient(90deg, transparent 49.4%, rgba(70, 45, 20, 0.16) 50%, transparent 50.6%),
+    linear-gradient(0deg, transparent 48%, rgba(70, 45, 20, 0.1) 50%, transparent 52%),
+    url("../images/mail-room/envelopes/historical/aged-front.webp");
+  background-size: 112% 112%;
+  background-position: center;
+}
+.mail-envelope--v4.mail-envelope--h2 .mail-envelope__to {
+  top: 54%;
+}
+
+/* Wax-seal selectors removed — seals must not render. Archived seal WebP remains unused. */
+
+/* Historical corner ornaments removed entirely (not re-angled / not preserved). */
+.mail-envelope--v4 .mail-envelope__orn {
+  display: none !important;
+}
+
+/* Hide legacy SVG postal mark when V4 postage is present */
+.mail-envelope--v4 .mail-envelope__postal {
+  display: none !important;
+}

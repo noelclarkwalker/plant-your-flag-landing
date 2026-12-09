@@ -12,6 +12,27 @@
   var ROOM_PATH =
     (window.noelclarkV1MailRoom && noelclarkV1MailRoom.roomPath) ||
     window.location.pathname;
+  var ASSET_BASE =
+    (window.noelclarkV1MailRoom && noelclarkV1MailRoom.assetBase) ||
+    "/wp-content/themes/noelclark-v1/assets/";
+  var readingPageIndex = 0;
+
+  var C_VARIANTS = ["c1", "c2", "c3", "c4"];
+  var H_VARIANTS = ["h1", "h2", "h3", "h4"];
+  var CONTEMP_STAMPS = [
+    "images/mail-room/stamps/contemporary/skyline.webp",
+    "images/mail-room/stamps/contemporary/moon.webp",
+    "images/mail-room/stamps/contemporary/earth.webp",
+    "images/mail-room/stamps/contemporary/mountain.webp",
+  ];
+  var HIST_STAMPS = [
+    "images/mail-room/stamps/historical/plum-profile.webp",
+    "images/mail-room/stamps/historical/blue-ornamental.webp",
+    "images/mail-room/stamps/historical/crimson-ship.webp",
+    "images/mail-room/stamps/historical/verdant-bird.webp",
+  ];
+  /* Wax seals removed by owner decision (Dec 8, 2026). Seal artwork may remain archived unused. */
+  var ADHESIVE_INTRO_YEAR = { GB: 1840, UK: 1840, US: 1847, FR: 1849, DE: 1872 };
 
 
   var browseRoot = document.getElementById("mail-browse");
@@ -39,6 +60,9 @@
   var readingNav = { source: "archive", ids: [], index: -1 };
   var activeThreadId = null;
   var readingNavStatus = null;
+  var eraRailScrollRestore = null;
+  var eraRailUserScrolled = false;
+  var navModeTimer = null;
 
   function normalizeEra(era) {
     var value = String(era || "all").toLowerCase();
@@ -75,6 +99,141 @@
 
   function escapeHtml(value) {
     return core.escapeHtml(value);
+  }
+
+  function assetUrl(relPath) {
+    return String(ASSET_BASE).replace(/\/?$/, "/") + String(relPath || "").replace(/^\//, "");
+  }
+
+  function hashId(str) {
+    var h = 2166136261;
+    for (var i = 0; i < String(str).length; i++) {
+      h ^= String(str).charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function pickStable(list, id) {
+    if (!list || !list.length) {
+      return null;
+    }
+    return list[hashId(String(id)) % list.length];
+  }
+
+  function parseArtifactYear(artifact) {
+    if (artifact && artifact.year != null && artifact.year !== "") {
+      var n = Number(artifact.year);
+      return Number.isFinite(n) ? n : null;
+    }
+    if (!artifact || !artifact.date) {
+      return null;
+    }
+    var m = String(artifact.date).match(/\b(1[5-9]\d{2}|20\d{2})\b/);
+    return m ? Number(m[1]) : null;
+  }
+
+  function postageEligibility(artifact) {
+    var era = artifactEra(artifact);
+    if (era === "contemporary") {
+      return { showStamp: true, mode: "contemporary" };
+    }
+    if (artifact && artifact.authenticArtifact) {
+      return { showStamp: false, mode: "authentic-preserve" };
+    }
+    var year = parseArtifactYear(artifact);
+    var origin = artifact && artifact.postalOrigin
+      ? String(artifact.postalOrigin).toUpperCase()
+      : null;
+    if (year == null || !origin || !(origin in ADHESIVE_INTRO_YEAR)) {
+      return { showStamp: false, mode: "uncertain-stampless" };
+    }
+    if (year < ADHESIVE_INTRO_YEAR[origin]) {
+      return { showStamp: false, mode: "pre-adhesive" };
+    }
+    return { showStamp: true, mode: "post-adhesive" };
+  }
+
+  function envelopeTreatment(artifact, index) {
+    var era = artifactEra(artifact);
+    var postage = postageEligibility(artifact);
+    var id = (artifact && artifact.id) || String(index);
+    if (era === "contemporary") {
+      return {
+        era: era,
+        variant: pickStable(C_VARIANTS, id + ":env"),
+        stamp: postage.showStamp ? pickStable(CONTEMP_STAMPS, id + ":stamp") : null,
+        cancel: postage.showStamp,
+        cancelCircle: postage.showStamp && pickStable([true, false], id + ":cc"),
+        coolPaper: false,
+      };
+    }
+    var variant = pickStable(H_VARIANTS, id + ":env");
+    var showStamp = postage.showStamp;
+    return {
+      era: era,
+      variant: variant,
+      stamp: showStamp ? pickStable(HIST_STAMPS, id + ":stamp") : null,
+      cancel: showStamp,
+      cancelCircle: false,
+      coolPaper: pickStable([true, false], id + ":paper"),
+    };
+  }
+
+  function displaySender(artifact) {
+    return String((artifact && artifact.from) || "").toLocaleUpperCase("en-US");
+  }
+
+  function displayRecipient(artifact) {
+    var to = String((artifact && artifact.to) || "");
+    if (artifactEra(artifact) === "contemporary") {
+      return to.toLocaleUpperCase("en-US");
+    }
+    return to;
+  }
+
+  function nameWithArrow(displayName) {
+    var parts = String(displayName || "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (!parts.length) {
+      return '<span class="name-end"><span class="arrow" aria-hidden="true">→</span></span>';
+    }
+    var last = parts.pop();
+    var lead = parts.join(" ");
+    return (
+      (lead ? escapeHtml(lead) + " " : "") +
+      '<span class="name-end">' +
+      escapeHtml(last) +
+      ' <span class="arrow" aria-hidden="true">→</span></span>'
+    );
+  }
+
+  function formatDateLine(artifact) {
+    var date = String((artifact && artifact.date) || "").trim();
+    if (artifact && artifact.excerpt) {
+      return date + " · " + String(artifact.excerptLabel || "EXCERPT").toLocaleUpperCase("en-US");
+    }
+    return date.toLocaleUpperCase("en-US");
+  }
+
+  function pageLabel(pageIndex, total) {
+    function pad(n) {
+      return n < 10 ? "0" + n : String(n);
+    }
+    return pad(pageIndex + 1) + "/" + pad(total);
+  }
+
+  function letterPages(artifact) {
+    if (artifact && Array.isArray(artifact.pages) && artifact.pages.length) {
+      return artifact.pages;
+    }
+    return [
+      {
+        html: transcriptionToHtml((artifact && artifact.transcription) || ""),
+      },
+    ];
   }
 
   function formatRoute(from, to) {
@@ -684,22 +843,58 @@
       .map(function (artifact, index) {
         var from = String(artifact.from || "").trim();
         var to = String(artifact.to || "").trim();
-        var palette = stampPalette(artifact.id, index);
+        var treatment = envelopeTreatment(artifact, index);
         var canOpen = Boolean(artifact.transcription);
         var label = envelopeAriaLabel(artifact, canOpen);
+        var variant = treatment.variant || "c1";
+        var classes = [
+          "mail-envelope",
+          "mail-envelope--v4",
+          "mail-envelope--" + (treatment.era === "historical" ? "h" : "c"),
+          "mail-envelope--" + variant,
+        ];
+        if (treatment.coolPaper) {
+          classes.push("mail-envelope--cool");
+        }
+
         var fromHtml = from
           ? '<p class="mail-envelope__from">' + escapeHtml(from) + "</p>"
           : "";
         var toHtml = to
-          ? '<p class="mail-envelope__to">' +
-            escapeHtml(to) +
-            '<span class="mail-envelope__to-rule" aria-hidden="true"></span></p>'
+          ? '<p class="mail-envelope__to">' + escapeHtml(to) + "</p>"
           : from
             ? ""
-            : '<p class="mail-envelope__to">Correspondence<span class="mail-envelope__to-rule" aria-hidden="true"></span></p>';
+            : '<p class="mail-envelope__to">Correspondence</p>';
+
+        var postageHtml = "";
+        if (treatment.stamp) {
+          postageHtml =
+            '<span class="mail-envelope__postage" aria-hidden="true">' +
+            '<img class="mail-envelope__stamp" src="' +
+            escapeHtml(assetUrl(treatment.stamp)) +
+            '" alt="">';
+          if (treatment.cancel) {
+            postageHtml +=
+              '<img class="mail-envelope__cancel" src="' +
+              escapeHtml(assetUrl("images/mail-room/shared/cancel-waves.svg")) +
+              '" alt="">';
+            if (treatment.cancelCircle) {
+              postageHtml +=
+                '<img class="mail-envelope__cancel mail-envelope__cancel--circle" src="' +
+                escapeHtml(assetUrl("images/mail-room/shared/cancel-circle.svg")) +
+                '" alt="">';
+            }
+          }
+          postageHtml += "</span>";
+        }
+
+        /* Historical corner ornaments and contemporary recipient accent rules removed
+           by owner decision (Dec 8, 2026 post-deploy visual corrections). */
 
         return (
-          '<article class="mail-envelope" id="artifact-' +
+          '<article class="' +
+          classes.join(" ") +
+          '" id="artifact-' +
           escapeHtml(artifact.id) +
           '" data-artifact-id="' +
           escapeHtml(artifact.id) +
@@ -713,17 +908,13 @@
             : ' aria-disabled="true"') +
           ' aria-label="' +
           escapeHtml(label) +
-          '" style="--stamp-color:' +
-          palette.color +
           '"' +
           (index >= revealedCount ? " hidden" : "") +
           ">" +
-          '<div class="mail-envelope__postal" aria-hidden="true">' +
-          postalMarkSvg(palette.color, palette.motif) +
-          "</div>" +
           '<div class="mail-envelope__face">' +
           fromHtml +
           toHtml +
+          postageHtml +
           "</div>" +
           "</article>"
         );
@@ -998,6 +1189,18 @@
       return;
     }
 
+    /* Approved letter chrome owns navigation. Keep a visually hidden title node. */
+    readingToolbar.innerHTML =
+      '<span class="visually-hidden" id="mail-reading-title">Reading correspondence</span>';
+  }
+
+  function renderReadingContent(artifact) {
+    var era = artifactEra(artifact);
+    var pages = letterPages(artifact);
+    if (readingPageIndex >= pages.length) {
+      readingPageIndex = 0;
+    }
+    var page = pages[readingPageIndex] || { html: "" };
     var prevDisabled = readingNav.index <= 0;
     var nextDisabled = readingNav.index >= readingNav.ids.length - 1;
     var prevAriaLabel =
@@ -1005,38 +1208,97 @@
     var nextAriaLabel =
       readingNav.source === "thread" ? ' aria-label="Next in thread"' : "";
 
-    readingToolbar.innerHTML =
-      '<button type="button" class="mail-reading__return">← BACK TO WHAT ARRIVED</button>' +
-      '<div class="mail-reading__step">' +
+    renderReadingToolbar();
+
+    var bodyInner = "";
+    if (page.html) {
+      bodyInner = page.html;
+    } else {
+      if (page.salutation) {
+        bodyInner += '<p class="salutation">' + escapeHtml(page.salutation) + "</p>";
+      }
+      (page.paragraphs || []).forEach(function (paragraph) {
+        bodyInner += "<p>" + escapeHtml(paragraph) + "</p>";
+      });
+      if (page.closing) {
+        bodyInner +=
+          '<p class="closing">' +
+          escapeHtml(page.closing) +
+          (page.signoff ? "<br>" + escapeHtml(page.signoff) : "") +
+          "</p>";
+      }
+    }
+
+    var html =
+      '<article class="mr-letter ' +
+      (era === "historical" ? "historical" : "contemporary") +
+      '" aria-label="Opened letter">' +
+      '<div class="top">' +
+      '<button type="button" class="back mail-reading__return">← THE MAIL ROOM</button>' +
+      '<button class="menu" type="button" aria-label="Menu" tabindex="-1" aria-hidden="true">' +
+      "<span></span><span></span><span></span></button>" +
+      "</div>" +
+      '<header class="identity mail-reading__identity" data-readonly="true">' +
+      "<h1>" +
+      nameWithArrow(displaySender(artifact)) +
+      "</h1>" +
+      "<h2>" +
+      escapeHtml(displayRecipient(artifact)) +
+      "</h2>" +
+      '<div class="meta"><span>' +
+      escapeHtml(formatDateLine(artifact)) +
+      "</span><i></i><span>" +
+      pageLabel(readingPageIndex, pages.length) +
+      "</span></div>" +
+      "</header>";
+
+    if (era === "historical") {
+      html +=
+        '<div class="short-rule" aria-hidden="true"></div>' +
+        '<div class="editorial"><section class="parchment body">' +
+        bodyInner +
+        "</section></div>";
+    } else {
+      html += '<section class="body">' + bodyInner + "</section>";
+    }
+
+    html +=
+      '<footer class="nav">' +
       '<button type="button" class="mail-reading__prev"' +
       (prevDisabled ? ' disabled aria-disabled="true"' : "") +
       prevAriaLabel +
-      ">Previous</button>" +
+      ">← PREVIOUS LETTER</button>" +
+      '<b aria-hidden="true"></b>' +
       '<button type="button" class="mail-reading__next"' +
       (nextDisabled ? ' disabled aria-disabled="true"' : "") +
       nextAriaLabel +
-      ">Next</button>" +
-      "</div>";
-  }
+      ">NEXT LETTER →</button>" +
+      "</footer></article>";
 
-  function renderReadingContent(artifact) {
-    var excerptNote = artifact.excerpt ? " · " + (artifact.excerptLabel || "Excerpt") : "";
+    if (pages.length > 1) {
+      html += '<div class="mr-letter-pages" aria-label="Letter pages">';
+      for (var i = 0; i < pages.length; i++) {
+        html +=
+          '<button type="button" data-letter-page="' +
+          i +
+          '" aria-pressed="' +
+          (i === readingPageIndex) +
+          '">Page ' +
+          pageLabel(i, pages.length) +
+          "</button>";
+      }
+      html += "</div>";
+    }
 
-    renderReadingToolbar();
-
-    readingBody.innerHTML =
-      '<header class="mail-reading__identity">' +
-      formatRoute(artifact.from, artifact.to) +
-      "</header>" +
-      '<p class="mail-reading__meta">' +
-      escapeHtml(artifact.date) +
-      excerptNote +
-      "</p>" +
-      renderTranscriptionBlock(artifact) +
+    html +=
+      '<div class="mr-letter-extras">' +
       renderAfterLetter(artifact.afterLetter) +
       renderPsConnection(artifact.psConnection) +
       renderArtifactReadingNotation(artifact) +
-      renderReadingThread(artifact);
+      renderReadingThread(artifact) +
+      "</div>";
+
+    readingBody.innerHTML = html;
 
     readingBody.querySelectorAll("[data-room-tag]").forEach(function (tagLink) {
       tagLink.addEventListener("click", function (event) {
@@ -1048,12 +1310,228 @@
     resetReadingPanelScroll();
   }
 
-  function focusReadingIdentity() {
+  function getEraRail() {
+    return document.querySelector(".mail-room-discovery__primary");
+  }
+
+  /*
+   * Align era rail without fighting the visitor's scroll.
+   * Center only when every label fits; otherwise flex-start so Safari does not
+   * start with “All correspondence” clipped off-screen.
+   */
+  function syncEraRailLayout(options) {
+    var rail = getEraRail();
+    var resetScroll = !!(options && options.resetScroll);
+
+    if (!rail) {
+      return;
+    }
+
+    if (rail.scrollWidth <= rail.clientWidth + 1) {
+      rail.style.justifyContent = "center";
+    } else {
+      rail.style.justifyContent = "flex-start";
+    }
+
+    if (resetScroll && !eraRailUserScrolled) {
+      rail.scrollLeft = 0;
+    }
+  }
+
+  /*
+   * Content-measured Mail Room header: show the full single-line desktop row
+   * when labels fit; otherwise use the compact MENU. Avoids squeezing labels
+   * into wrapped multi-line stacks.
+   */
+  function syncMailRoomNavMode() {
+    var body = document.body;
+    if (
+      !body.classList.contains("page-mail-room") &&
+      !body.classList.contains("page-template-page-mail-room")
+    ) {
+      return;
+    }
+
+    var header = document.querySelector(".site-header");
+    var desktop = header && header.querySelector(".site-header__desktop");
+    var nav = desktop && desktop.querySelector(".site-header__nav");
+    var membership = desktop && desktop.querySelector(".site-header__membership");
+
+    if (!header || !desktop || !nav) {
+      return;
+    }
+
+    body.classList.remove("mail-room-nav-compact");
+
+    var menu = header.querySelector(".site-header__menu");
+    var linkNodes = Array.prototype.slice.call(
+      desktop.querySelectorAll(".site-header__link, .site-header__membership")
+    );
+    var prev = {
+      desktopDisplay: desktop.style.display,
+      desktopPos: desktop.style.position,
+      desktopVis: desktop.style.visibility,
+      desktopWidth: desktop.style.width,
+      desktopMax: desktop.style.maxWidth,
+      desktopDir: desktop.style.flexDirection,
+      desktopWrap: desktop.style.flexWrap,
+      desktopShrink: desktop.style.flexShrink,
+      navDir: nav.style.flexDirection,
+      navWrap: nav.style.flexWrap,
+      navShrink: nav.style.flexShrink,
+      membershipShrink: membership ? membership.style.flexShrink : "",
+      menuDisplay: menu ? menu.style.display : "",
+      links: linkNodes.map(function (el) {
+        return {
+          shrink: el.style.flexShrink,
+          whiteSpace: el.style.whiteSpace,
+        };
+      }),
+    };
+
+    /*
+     * Measure a true single-line row off-flow. site.css switches the shared nav
+     * to flex-direction:column below 52rem; without forcing row here, width
+     * collapses to one label and compact mode never engages.
+     */
+    if (menu) {
+      menu.style.display = "none";
+    }
+    desktop.style.display = "flex";
+    desktop.style.position = "absolute";
+    desktop.style.visibility = "hidden";
+    desktop.style.width = "max-content";
+    desktop.style.maxWidth = "none";
+    desktop.style.flexDirection = "row";
+    desktop.style.flexWrap = "nowrap";
+    desktop.style.flexShrink = "0";
+    nav.style.flexDirection = "row";
+    nav.style.flexWrap = "nowrap";
+    nav.style.flexShrink = "0";
+    if (membership) {
+      membership.style.flexShrink = "0";
+    }
+    linkNodes.forEach(function (el) {
+      el.style.flexShrink = "0";
+      el.style.whiteSpace = "nowrap";
+    });
+
+    var headerStyle = window.getComputedStyle(header);
+    var padL = parseFloat(headerStyle.paddingLeft) || 0;
+    var padR = parseFloat(headerStyle.paddingRight) || 0;
+    var available = header.clientWidth - padL - padR;
+    var needed = Math.max(
+      Math.ceil(desktop.getBoundingClientRect().width),
+      desktop.scrollWidth || 0
+    );
+    var needsCompact = needed > available - 12;
+
+    desktop.style.display = prev.desktopDisplay;
+    desktop.style.position = prev.desktopPos;
+    desktop.style.visibility = prev.desktopVis;
+    desktop.style.width = prev.desktopWidth;
+    desktop.style.maxWidth = prev.desktopMax;
+    desktop.style.flexDirection = prev.desktopDir;
+    desktop.style.flexWrap = prev.desktopWrap;
+    desktop.style.flexShrink = prev.desktopShrink;
+    nav.style.flexDirection = prev.navDir;
+    nav.style.flexWrap = prev.navWrap;
+    nav.style.flexShrink = prev.navShrink;
+    if (membership) {
+      membership.style.flexShrink = prev.membershipShrink;
+    }
+    linkNodes.forEach(function (el, index) {
+      el.style.flexShrink = prev.links[index].shrink;
+      el.style.whiteSpace = prev.links[index].whiteSpace;
+    });
+    if (menu) {
+      menu.style.display = prev.menuDisplay;
+    }
+
+    body.classList.toggle("mail-room-nav-compact", needsCompact);
+  }
+
+  function scheduleMailRoomNavMode() {
+    if (navModeTimer) {
+      window.clearTimeout(navModeTimer);
+    }
+    navModeTimer = window.setTimeout(function () {
+      navModeTimer = null;
+      syncMailRoomNavMode();
+      syncEraRailLayout({ resetScroll: false });
+    }, 80);
+  }
+
+  /*
+   * Dialog entry / letter step focus target: interactive return control only.
+   * Never focus the static identity block — iPad Safari paints a large black
+   * rectangle around sender/recipient/meta when that landmark is focused.
+   */
+  function focusReadingIdentity(options) {
     var identity = readingBody && readingBody.querySelector(".mail-reading__identity");
+    var back =
+      readingBody &&
+      readingBody.querySelector(".mail-reading__return, .mr-letter .back");
+    var showRing = !!(options && options.showRing);
 
     if (identity) {
-      identity.setAttribute("tabindex", "-1");
-      identity.focus();
+      identity.removeAttribute("tabindex");
+      identity.removeAttribute("autofocus");
+      identity.removeAttribute("inert");
+      identity.setAttribute("contenteditable", "false");
+      identity.setAttribute("spellcheck", "false");
+      identity.classList.remove("mr-focus-entry");
+      if (typeof identity.inert !== "undefined") {
+        identity.inert = false;
+      }
+    }
+
+    if (!back) {
+      return;
+    }
+
+    function clearEntryFocusGuard(event) {
+      /* Only intentional keyboard focus (Tab) should reveal the ring. */
+      if (event && event.type === "keydown") {
+        if (event.key !== "Tab") {
+          return;
+        }
+      }
+      back.classList.remove("mr-focus-entry");
+      back.removeAttribute("data-mr-entry-focus");
+      document.removeEventListener("keydown", clearEntryFocusGuard, true);
+      back.removeEventListener("blur", clearEntryFocusGuard);
+    }
+
+    clearEntryFocusGuard();
+
+    if (showRing) {
+      back.classList.remove("mr-focus-entry");
+      back.removeAttribute("data-mr-entry-focus");
+    } else {
+      /* Suppress dialog-entry / pointer / touch rings across WebKit variants. */
+      back.classList.add("mr-focus-entry");
+      back.setAttribute("data-mr-entry-focus", "1");
+      document.addEventListener("keydown", clearEntryFocusGuard, true);
+      back.addEventListener("blur", clearEntryFocusGuard);
+    }
+
+    function placeFocus() {
+      try {
+        back.focus({ preventScroll: true, focusVisible: !!showRing });
+      } catch (error) {
+        back.focus({ preventScroll: true });
+      }
+    }
+
+    /* Double rAF beats iPad Safari's post-showModal default focus pass. */
+    placeFocus();
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(placeFocus);
+      });
+    } else {
+      setTimeout(placeFocus, 0);
     }
   }
 
@@ -1073,8 +1551,9 @@
     }
 
     readingNav.index = nextIndex;
+    readingPageIndex = 0;
     renderReadingContent(artifact);
-    focusReadingIdentity();
+    focusReadingIdentity({ showRing: false });
   }
 
   function followThreadMember(artifactId, trigger) {
@@ -1101,6 +1580,7 @@
       index: memberIndex,
     };
     activeThreadId = artifact.threadId;
+    readingPageIndex = 0;
 
     renderReadingContent(artifact);
 
@@ -1109,10 +1589,10 @@
         "Reading within thread. Previous and Next move through thread correspondence.";
     }
 
-    focusReadingIdentity();
+    focusReadingIdentity({ showRing: false });
   }
 
-  function openReading(artifactId, trigger) {
+  function openReading(artifactId, trigger, openOptions) {
     var artifact = artifacts.find(function (item) {
       return item.id === artifactId;
     });
@@ -1124,6 +1604,11 @@
     lastTrigger = trigger || document.activeElement;
     scrollRestore = window.scrollY;
 
+    var eraRail = getEraRail();
+    if (eraRail) {
+      eraRailScrollRestore = eraRail.scrollLeft;
+    }
+
     var archiveIds = matchingArtifacts().map(function (item) {
       return item.id;
     });
@@ -1134,6 +1619,7 @@
       index: archiveIds.indexOf(artifactId),
     };
     activeThreadId = null;
+    readingPageIndex = 0;
 
     renderReadingContent(artifact);
 
@@ -1142,12 +1628,9 @@
     }
 
     resetReadingPanelScroll();
-
-    var returnButton = readingToolbar && readingToolbar.querySelector(".mail-reading__return");
-
-    if (returnButton) {
-      returnButton.focus();
-    }
+    focusReadingIdentity({
+      showRing: !!(openOptions && openOptions.fromKeyboard),
+    });
   }
 
   function closeReading() {
@@ -1164,6 +1647,12 @@
     }
 
     window.scrollTo(0, scrollRestore);
+
+    var eraRail = getEraRail();
+    if (eraRail && eraRailScrollRestore !== null) {
+      eraRail.scrollLeft = eraRailScrollRestore;
+      eraRailScrollRestore = null;
+    }
 
     if (lastTrigger && typeof lastTrigger.focus === "function") {
       lastTrigger.focus();
@@ -1312,7 +1801,9 @@
       }
 
       event.preventDefault();
-      openReading(target.getAttribute("data-open-artifact"), target);
+      openReading(target.getAttribute("data-open-artifact"), target, {
+        fromKeyboard: true,
+      });
     });
 
     var searchToggle = document.getElementById("mail-browse-search-toggle");
@@ -1376,6 +1867,22 @@
 
         if (event.target.closest(".mail-reading__next:not([disabled])")) {
           stepReading(1);
+          return;
+        }
+
+        var pageButton = event.target.closest("[data-letter-page]");
+        if (pageButton && readingBody) {
+          var nextPage = Number(pageButton.getAttribute("data-letter-page"));
+          if (!Number.isNaN(nextPage) && nextPage !== readingPageIndex) {
+            readingPageIndex = nextPage;
+            var currentId = readingNav.ids[readingNav.index];
+            var currentArtifact = artifacts.find(function (item) {
+              return item.id === currentId;
+            });
+            if (currentArtifact) {
+              renderReadingContent(currentArtifact);
+            }
+          }
         }
       });
     }
@@ -1402,11 +1909,34 @@
       window.addEventListener("resize", updateHeroProgress);
       updateHeroProgress();
     }
+
+    var eraRail = getEraRail();
+    if (eraRail) {
+      eraRail.addEventListener(
+        "scroll",
+        function () {
+          eraRailUserScrolled = true;
+        },
+        { passive: true }
+      );
+    }
+
+    window.addEventListener("resize", scheduleMailRoomNavMode);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () {
+        syncMailRoomNavMode();
+        syncEraRailLayout({ resetScroll: !eraRailUserScrolled });
+      }).catch(function () {});
+    }
   }
 
   renderArtifacts();
   bindEvents();
   applyBrowse({ historyMode: "none" });
+  syncMailRoomNavMode();
+  syncEraRailLayout({
+    resetScroll: normalizeEra(state.era) === "all" && !core.isFilterActive(state),
+  });
 
   if (core.isFilterActive(state)) {
     scrollToWhatArrived();

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 48" fill="none" aria-hidden="true">
+  <!-- Postal cancellation ink — denser wavy strokes meant to cross postage -->
+  <g stroke="#1a1412" stroke-linecap="round" stroke-linejoin="round" opacity="0.88">
+    <path d="M2 10 C14 4, 26 16, 38 10 S62 4, 74 11 S98 17, 118 9" stroke-width="2.1"/>
+    <path d="M2 20 C15 14, 28 26, 40 19 S64 13, 76 21 S100 28, 118 19" stroke-width="2.2"/>
+    <path d="M2 30 C14 24, 27 36, 39 29 S63 23, 75 31 S99 38, 118 29" stroke-width="2.1"/>
+    <path d="M4 39 C16 34, 29 44, 41 38 S65 32, 77 40 S99 46, 116 38" stroke-width="1.9"/>
+  </g>
+</svg>

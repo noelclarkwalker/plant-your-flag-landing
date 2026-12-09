@@ -22,7 +22,7 @@ get_header();
 <dialog class="mail-reading" id="mail-reading" aria-labelledby="mail-reading-title">
     <div class="mail-reading__panel">
         <div class="mail-reading__toolbar">
-            <button type="button" class="mail-reading__return">← BACK TO THE MAIL ROOM</button>
+            <button type="button" class="mail-reading__return">← THE MAIL ROOM</button>
             <span class="visually-hidden" id="mail-reading-title">Reading correspondence</span>
         </div>
         <div class="mail-reading__body"></div>

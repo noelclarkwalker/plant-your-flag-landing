@@ -19,10 +19,11 @@ Status vocabulary used below (do not collapse into a generic COMPLETE):
 - Integrated
 - Promoted
 
-Last register preparation: **December 8, 2026** (America/New_York).  
+Last register preparation: **December 9, 2026** (America/New_York).  
 Evidence basis: Master Project Reconciliation; Project Stabilization;
 Mail Room Security Cleanup; Consolidated V1 Development Baseline;
-Organic B final reconciliation / Dev deploy / iPad hover confirmation.
+Organic B final reconciliation / Dev deploy / iPad hover confirmation;
+Mail Room envelope/letter V4 Development acceptance + GitHub reconciliation.
 
 ---
 
@@ -32,13 +33,13 @@ Organic B final reconciliation / Dev deploy / iPad hover confirmation.
 |---|---|
 | Repository | `noelclarkwalker/plant-your-flag-landing` |
 | Designated baseline branch | `development/v1` |
-| Authorized baseline commit | `436a687fca87be432545481bf65e42c3a075979b` |
-| Source tip mirrored | `cursor/ps-icon-strip-organic-b-011f` @ same commit |
+| Prior documentation HEAD | `a9ee1aacb5905540549b8ff631e6b7562cf84763` |
+| Prior Organic B runtime tip | `436a687fca87be432545481bf65e42c3a075979b` |
 | Default branch | `main` (unchanged; **not** the V1 engineering baseline) |
 | Dedicated engineering worktree | `/agent/repos/plant-your-flag-landing-v1` |
 
-`development/v1` is a branch pointer to the existing organic-b tip commit.
-No squash/rebase/reconstruction. Full ancestry preserved.
+`development/v1` advances only under scoped authorization. Full ancestry
+preserved (no squash/rebase/reconstruction of history).
 
 **Not authorized by baseline creation alone:** merges, Staging/Production
 promotion, default-branch change, or new feature work without scoped approval.
@@ -81,8 +82,8 @@ Statuses are technical/evidence statuses, not creative sign-off unless noted.
 |---|---|---|---|
 | Plant Your Flag / Arrival / Manifesto / Homepage Two Doors / returning visitor | Implemented in V1 theme lineage @ baseline | Present on Dev (sampled) | Docs claim complete; live re-approval **UNKNOWN** |
 | Global social counters | Implemented (`inc/social/reactions.php` + assets) | Present; minor comment drift vs repo | Runtime not re-proven in latest audits |
-| Contemporary Mail Room visitor frontend | Implemented | Deployed; `/mail-room/` 200 | Owner visual approval: historical docs; not re-proven Dec 8 |
-| Historical Mail Room correspondence (seed registry + reading UI) | Implemented via seed data + page UI | Present | Creative redesigns still outstanding |
+| Contemporary Mail Room visitor frontend | Implemented (approved V4 envelopes + letters) | Deployed on Dev; runtime hashes matched worktree Dec 9 | Owner: native **iPhone** experience approved Dec 9 |
+| Historical Mail Room correspondence (seed + V4 envelopes/letters) | Implemented (approved V4 + postage eligibility) | Deployed on Dev; runtime hashes matched worktree Dec 9 | Owner: native **iPhone** experience approved Dec 9; constrained iPad/in-app defects **deferred** |
 | Mail Room submission backend | Implemented | Present | Destructive retests not authorized Dec 8 |
 | Mail Room private admin | Implemented in code (`admin-inbox.php` et al.) | Present; hashes matched baseline for `admin-inbox.php` | wp-admin visual smoke **OUTSTANDING**; Handoff text stale vs code |
 | Mail Room publication backend | Not implemented (seed `mail-room-data.js`) | Seed-driven WHAT ARRIVED | Deferred |
@@ -99,7 +100,7 @@ Statuses are technical/evidence statuses, not creative sign-off unless noted.
 
 ### Designated baseline
 
-- `development/v1` → `436a687`
+- `development/v1` — advancing under scoped authorization (see §L for HEADs)
 
 ### Active linear ancestry tip (same commit)
 
@@ -126,7 +127,7 @@ Merged PRs found in audit: **none**.
 | Path | Branch / HEAD | Role |
 |---|---|---|
 | `/agent/repos/plant-your-flag-landing` | `cursor/mail-room-ipad-focus-polish-011f` @ `a4ab053` | Primary owner worktree (older tip) |
-| `/agent/repos/plant-your-flag-landing-v1` | `development/v1` @ `436a687` | Dedicated V1 engineering workspace |
+| `/agent/repos/plant-your-flag-landing-v1` | `development/v1` | Dedicated V1 engineering workspace |
 | `/tmp/organic-b-a11y-44-011f` | organic-b (behind remote) | Preserve; disposable risk under `/tmp` |
 | `/tmp/organic-b-hover-ipad-011f` | detached `436a687` | Preserve; disposable risk under `/tmp` |
 
@@ -139,6 +140,9 @@ Merged PRs found in audit: **none**.
 | Organic B resting design (sizes, curves, composition, spacing) | Owner approved / **LOCKED** | Owner statements in scoped assignments |
 | Organic B four supplemental links | Owner confirmed working | Owner testing |
 | Organic B native iPad trackpad hover | Owner confirmed working | Owner iPad testing after Dev CSS deploy |
+| Mail Room approved envelope + opened-letter designs | Owner approved / **LOCKED** (no further redesign) | Owner decision Dec 9, 2026 |
+| Mail Room native iPhone composition | Owner verified — described as perfect | Owner device testing Dec 9, 2026 |
+| Mail Room comprehensive native iPad responsive acceptance | **Not claimed** | Constrained multitasking / in-app defects deferred |
 | Creative authority locks in product/visual docs | Owner/ChatGPT domain | Authority documents (not re-audited line-by-line here) |
 
 Do **not** infer owner visual approval for other features from code presence or Dev deploy alone.
@@ -200,21 +204,35 @@ Previously addressed in code (do not reopen without new evidence):
 - Highlights live verification pass.  
 - Contact abuse-control beyond nonce/honeypot (authority open item).  
 - Mail Room publication backend (later slice).  
-- Crossing legacy vocabulary hygiene (Feature 01 notes).
+- Crossing legacy vocabulary hygiene (Feature 01 notes).  
+- Mail Room constrained-window responsive polish (see §H2) — **STOP** further
+  responsive design work until separately authorized.
+
+### H2. Mail Room deferred responsive defects (acknowledged; not resolved)
+
+Recorded Dec 9, 2026 after owner iPhone acceptance. Do **not** treat as fixed:
+
+1. Extremely small iPad multitasking windows.  
+2. Embedded / in-app browser composition.  
+3. Occasional envelope/shelf misalignment in constrained windows.  
+4. Write to The Mail Room button extending into the footer at constrained dimensions.  
+5. Possible Menu/envelope collision in unusually small resized windows.
+
+Native iPhone visual acceptance is confirmed. Comprehensive native iPad
+responsive acceptance is **not** claimed.
 
 ---
 
 ## I. Outstanding creative assignments (owner + ChatGPT)
 
-Existing implementation ≠ redesign completion:
+Mail Room envelope + opened-letter redesigns: **owner-approved and locked**
+(Dec 9, 2026). Do not redesign further without new creative authorization.
 
-1. Contemporary Mail Room envelope redesign  
-2. Contemporary Mail Room letter redesign  
-3. Historical Mail Room envelope redesign  
-4. Historical Mail Room letter redesign  
-5. Historical correspondence accordion implementation reconciliation  
+Still outstanding / separate from the approved V4 lock:
 
-Engineering must not start these without separate creative authorization.
+1. Historical correspondence accordion implementation reconciliation (if still
+   required by creative authority — confirm before engineering).  
+2. Any future Mail Room creative changes beyond the locked V4 designs.
 
 ---
 
@@ -261,7 +279,10 @@ Avoid unnecessary long-lived side branches from obsolete tips.
 | `.phpput` deletion | Dec 8, 2026 | Dev-only; no repo commit |
 | `development/v1` baseline branch created | Dec 8, 2026 | Points at `436a687` |
 | Dedicated V1 worktree established | Dec 8, 2026 | `/agent/repos/plant-your-flag-landing-v1` |
-| This register prepared (uncommitted pending owner review) | Dec 8, 2026 | — |
+| V1 register + engineering workflow docs | Dec 8–9, 2026 | `a9ee1aa` |
+| Mail Room V4 + responsive corrections on Dev | Dec 8–9, 2026 | Dev theme; `mail-room.css` SHA `6bb942ca…` |
+| Owner native iPhone Mail Room acceptance | Dec 9, 2026 | Device testing (owner) |
+| Mail Room Dev↔repo reconciliation on `development/v1` | Dec 9, 2026 | See latest commit on branch |
 
 ---
 

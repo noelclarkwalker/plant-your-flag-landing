@@ -215,9 +215,18 @@ function noelclark_v1_enqueue_mail_room_assets() {
 
     $theme_uri = get_template_directory_uri();
 
+    // Self-hosted Mail Room correspondence + envelope fonts (no external font CDN).
     wp_enqueue_style(
         'noelclark-v1-mail-room-fonts',
-        'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IM+Fell+Double+Pica&family=Instrument+Sans:wght@400;500;600&family=Roboto+Mono:wght@400&display=swap',
+        $theme_uri . '/assets/css/mail-room-fonts.css',
+        array(),
+        noelclark_v1_asset_version('assets/css/mail-room-fonts.css')
+    );
+
+    // Site chrome still needs Bebas / Instrument / Mono for room UI outside letter chrome.
+    wp_enqueue_style(
+        'noelclark-v1-mail-room-ui-fonts',
+        'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Instrument+Sans:wght@400;500;600&family=Roboto+Mono:wght@400&display=swap',
         array(),
         null
     );
@@ -225,7 +234,19 @@ function noelclark_v1_enqueue_mail_room_assets() {
     wp_enqueue_style('noelclark-v1-reset', $theme_uri . '/assets/css/reset.css', array(), noelclark_v1_asset_version('assets/css/reset.css'));
     wp_enqueue_style('noelclark-v1-variables', $theme_uri . '/assets/css/variables.css', array('noelclark-v1-reset'), noelclark_v1_asset_version('assets/css/variables.css'));
     wp_enqueue_style('noelclark-v1-site', $theme_uri . '/assets/css/site.css', array('noelclark-v1-variables'), noelclark_v1_asset_version('assets/css/site.css'));
-    wp_enqueue_style('noelclark-v1-mail-room', $theme_uri . '/assets/css/mail-room.css', array('noelclark-v1-site'), noelclark_v1_asset_version('assets/css/mail-room.css'));
+    wp_enqueue_style('noelclark-v1-mail-room', $theme_uri . '/assets/css/mail-room.css', array('noelclark-v1-site', 'noelclark-v1-mail-room-ui-fonts'), noelclark_v1_asset_version('assets/css/mail-room.css'));
+    wp_enqueue_style(
+        'noelclark-v1-mail-room-envelopes-v4',
+        $theme_uri . '/assets/css/mail-room-envelopes-v4.css',
+        array('noelclark-v1-mail-room', 'noelclark-v1-mail-room-fonts'),
+        noelclark_v1_asset_version('assets/css/mail-room-envelopes-v4.css')
+    );
+    wp_enqueue_style(
+        'noelclark-v1-mail-room-approved-letters',
+        $theme_uri . '/assets/css/mail-room-approved-letters.css',
+        array('noelclark-v1-mail-room', 'noelclark-v1-mail-room-fonts'),
+        noelclark_v1_asset_version('assets/css/mail-room-approved-letters.css')
+    );
 
     wp_enqueue_script('noelclark-v1-browse-core', $theme_uri . '/assets/js/browse-core.js', array(), noelclark_v1_asset_version('assets/js/browse-core.js'), true);
     wp_enqueue_script('noelclark-v1-mail-room-data', $theme_uri . '/assets/js/mail-room-data.js', array(), noelclark_v1_asset_version('assets/js/mail-room-data.js'), true);
@@ -238,7 +259,8 @@ function noelclark_v1_enqueue_mail_room_assets() {
         'noelclark-v1-mail-room',
         'noelclarkV1MailRoom',
         array(
-            'roomPath' => wp_parse_url(home_url('/mail-room/'), PHP_URL_PATH) ?: '/mail-room/',
+            'roomPath'  => wp_parse_url(home_url('/mail-room/'), PHP_URL_PATH) ?: '/mail-room/',
+            'assetBase' => trailingslashit($theme_uri) . 'assets/',
         )
     );
 
