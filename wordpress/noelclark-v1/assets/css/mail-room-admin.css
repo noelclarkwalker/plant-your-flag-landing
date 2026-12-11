@@ -1,7 +1,8 @@
 /*
  * Mail Room private admin. Visual pass from the approved redesign.
  * Fonts load only on this screen. Full permission is green.
- * Anonymous only is yellow. Private is red. The teal "We can" marks stay teal.
+ * Anonymous only is yellow. Private is red. Inbox permission chips match
+ * the opened-letter verdict banner colors (green / yellow / red).
  */
 
 body.toplevel_page_noelclark-mail-room #wpbody-content {
@@ -204,11 +205,19 @@ body.toplevel_page_noelclark-mail-room #wpbody-content {
   border-color: var(--nc-field);
 }
 
-.nc-mr-admin .btn:hover {
-  color: var(--nc-ink);
+/* Solid ink buttons keep light labels on hover/focus/active (Safari-safe). */
+.nc-mr-admin .btn:hover,
+.nc-mr-admin .btn:focus,
+.nc-mr-admin .btn:focus-visible,
+.nc-mr-admin .btn:active {
+  color: #fff;
 }
 
-.nc-mr-admin .btn.ghost:hover {
+.nc-mr-admin .btn.ghost:hover,
+.nc-mr-admin .btn.ghost:focus,
+.nc-mr-admin .btn.ghost:focus-visible,
+.nc-mr-admin .btn.ghost:active {
+  color: var(--nc-ink);
   border-color: var(--nc-ink);
 }
 
@@ -849,8 +858,8 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin h1.nc-mr-adm
 }
 
 .nc-mr-inbox-card__permit--credit {
-  background: #ddf4f4;
-  color: #00605f;
+  background: #d8f3e4;
+  color: var(--nc-green);
 }
 
 .nc-mr-inbox-card__permit--anonymous {
@@ -859,8 +868,8 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin h1.nc-mr-adm
 }
 
 .nc-mr-inbox-card__permit--private {
-  background: #f1e3ff;
-  color: #7410bf;
+  background: #f7dede;
+  color: var(--nc-red);
 }
 
 .nc-mr-inbox-card__meta {
@@ -1307,6 +1316,7 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin h1.nc-mr-adm
 }
 
 .nc-mr-admin__letter,
+.nc-mr-admin__publication,
 .nc-mr-admin__steps,
 .nc-mr-admin__rules,
 .nc-mr-admin__side {
@@ -1873,11 +1883,18 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin h1.nc-mr-adm
   .nc-mr-admin__detail-grid,
   .nc-mr-admin .verdict-banner,
   .nc-mr-admin__letter,
+  .nc-mr-admin__publication,
+  .nc-mr-admin__editorial-workspace,
+  .nc-mr-admin__reference,
   .nc-mr-admin__steps,
   .nc-mr-admin__rules,
   .nc-mr-admin__side {
     width: 100%;
     max-width: none;
+  }
+
+  .nc-mr-pub__workspace {
+    grid-template-columns: 1fr;
   }
 
   body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin h1.nc-mr-admin__mast-name,
@@ -1930,6 +1947,8 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin h1.nc-mr-adm
   .nc-mr-admin__detail-grid,
   .nc-mr-admin .verdict-banner,
   .nc-mr-admin__letter,
+  .nc-mr-admin__editorial-workspace,
+  .nc-mr-admin__reference,
   .nc-mr-admin__steps,
   .nc-mr-admin__rules,
   .nc-mr-admin__side {
@@ -2078,6 +2097,21 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .btn {
   font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
   font-weight: 600;
+}
+
+/* Beat wp-admin button:hover color cascades on solid Mail Room buttons. */
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .btn:hover,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .btn:focus,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .btn:focus-visible,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .btn:active {
+  color: #fff;
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .btn.ghost:hover,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .btn.ghost:focus,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .btn.ghost:focus-visible,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .btn.ghost:active {
+  color: var(--nc-ink);
 }
 
 body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__guide > summary,
@@ -2268,8 +2302,68 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-inbox
   flex-direction: column;
   gap: 16px;
   width: 100%;
+  max-width: none;
+  min-width: 0;
   box-sizing: border-box;
   padding: 28px 32px 32px;
+}
+
+.nc-mr-pub__workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 28px;
+  align-items: start;
+  width: 100%;
+}
+
+.nc-mr-pub__workspace-preview,
+.nc-mr-pub__workspace-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.nc-mr-admin__recipient-primary,
+.nc-mr-admin__recipient-secondary {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.nc-mr-admin__recipient-secondary {
+  font-size: 15px;
+}
+
+.nc-mr-pub__recovery {
+  margin: 0;
+}
+
+/* Native disclosure marker restored (normal-sized, recognizable). */
+.nc-mr-pub__recovery > summary {
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.nc-mr-pub__approve,
+.nc-mr-pub__unpublish,
+.nc-mr-pub__prepare {
+  margin-top: 8px;
+}
+
+.nc-mr-pub__approve-body {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media (max-width: 1100px) {
+  .nc-mr-pub__workspace {
+    grid-template-columns: 1fr;
+  }
 }
 
 .nc-mr-admin__publication .nc-mr-admin__letter-head {
@@ -2310,7 +2404,7 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-inbox
 
 .nc-mr-pub__body,
 .nc-mr-pub__reason {
-  min-height: 0;
+  min-height: 220px;
   resize: vertical;
 }
 
@@ -2344,4 +2438,700 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-inbox
     grid-template-columns: 1fr;
     gap: 16px;
   }
+}
+
+/* Public-presentation preview mounts (admin only). Envelope/letter look comes from
+   public mail-room.css + envelopes-v4 + approved-letters — not a second system.
+   Public CSS is loaded only on letter-detail screens; these rules contain leakage. */
+.nc-mr-pub__public-preview {
+  isolation: isolate;
+  /* style containment only — layout containment coerces overflow and can clip tall letters. */
+  contain: style;
+  /* Preview mounts outside .mail-envelope-rail; keep the same visitor font tokens. */
+  --font-c1-to: "Caveat", "Segoe Script", cursive;
+  --font-c2-to: "Oswald", "Arial Narrow", sans-serif;
+  --font-c3-to: "Playfair Display", Georgia, serif;
+  --font-c4-to: "Playfair Display", Georgia, serif;
+  --font-h-display: "Cormorant Garamond", Georgia, serif;
+}
+
+.nc-mr-pub__public-preview .mail-envelope {
+  max-width: min(28rem, 100%);
+  margin: 0;
+}
+
+/*
+ * ROOT CAUSE (admin Safari / iPad scroll failure):
+ * Preview reuses public .mail-reading for approved letter chrome, but NOT the
+ * public dialog structure (.mail-reading__panel). Public mail-room.css sizes
+ * .mail-reading as a viewport-locked dialog shell:
+ *   max-height: calc(100vh - 2rem); overflow: hidden;
+ * and under max-width 40rem: height/max-height: 100dvh.
+ * Without an inner scroller, tall letters are clipped; finger/trackpad pans
+ * cannot reach the closing, and failed scroll gestures often become text
+ * selection (iOS white selection handles / “triangle”).
+ *
+ * Fix: treat admin preview .mail-reading as an inline document that grows with
+ * content. Scrolling belongs to the ordinary WordPress admin page — no nested
+ * scrollport, no custom gestures. Do not change public visitor dialog CSS.
+ */
+.nc-mr-pub__public-preview .mail-reading,
+.nc-mr-pub__public-preview .mail-reading.nc-mr-pub__public-letter {
+  position: static;
+  inset: auto;
+  width: 100%;
+  max-width: min(42rem, 100%);
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0;
+  margin: 0;
+  overflow: visible !important;
+  border-radius: 0;
+  /* Prefer vertical page pan over accidental drag-selection during scroll. */
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: auto;
+}
+
+.nc-mr-pub__public-preview .mr-letter.contemporary {
+  max-width: 100%;
+  height: auto;
+  max-height: none;
+  margin: 12px 0 0;
+  overflow: visible;
+  /* Keep intentional copy/selection; avoid edit-caret / callout chrome noise. */
+  -webkit-touch-callout: default;
+  touch-action: pan-y;
+}
+
+/* Beat public @media (max-width: 40rem) .mail-reading { height: 100dvh } lock. */
+@media (max-width: 40rem) {
+  .nc-mr-pub__public-preview .mail-reading,
+  .nc-mr-pub__public-preview .mail-reading.nc-mr-pub__public-letter {
+    position: static;
+    inset: auto;
+    width: 100%;
+    max-width: min(42rem, 100%);
+    height: auto !important;
+    max-height: none !important;
+    margin: 0;
+    overflow: visible !important;
+    border-radius: 0;
+  }
+}
+
+/*
+ * Admin font-force rules (Geist on .nc-mr-admin p/button/…) are higher specificity
+ * than public envelope/letter selectors. Restore approved visitor fonts only inside
+ * the preview island so Public Version chrome stays administrative.
+ */
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mail-envelope--c .mail-envelope__from,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mail-envelope--c .mail-envelope__from p {
+  font-family: "Open Sans", Arial, sans-serif;
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mail-envelope--c1 .mail-envelope__to {
+  font-family: var(--font-c1-to);
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mail-envelope--c2 .mail-envelope__to {
+  font-family: var(--font-c2-to);
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mail-envelope--c3 .mail-envelope__to,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mail-envelope--c4 .mail-envelope__to {
+  font-family: var(--font-c3-to);
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mail-envelope--c4 .mail-envelope__to {
+  font-family: var(--font-c4-to);
+}
+
+/* Approved contemporary letter typography (visitor fonts inside preview only). */
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mr-letter.contemporary,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mr-letter.contemporary .body,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mr-letter.contemporary .body p,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mr-letter.contemporary .meta,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mr-letter.contemporary .back {
+  font-family: "Open Sans", Arial, sans-serif;
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mr-letter.contemporary h1,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mr-letter.contemporary h2 {
+  font-family: "Libre Bodoni", Georgia, serif;
+  font-weight: 400;
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mr-letter.contemporary h1 {
+  font-weight: 700;
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mr-letter.contemporary h2 {
+  font-style: italic;
+}
+
+/* Admin chrome labels inside the preview panel stay Geist / Geist Mono. */
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview > .eyebrow {
+  font-family: "Geist Mono", ui-monospace, monospace;
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview > .nc-mr-pub__preview-note {
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Prefer private admin control chrome over leaked public Mail Room button/type rules. */
+body.toplevel_page_noelclark-mail-room #wpadminbar,
+body.toplevel_page_noelclark-mail-room #adminmenumain,
+body.toplevel_page_noelclark-mail-room #wpfooter {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+body.toplevel_page_noelclark-mail-room .nc-mr-admin__canvas .btn,
+body.toplevel_page_noelclark-mail-room .nc-mr-admin__filter-form select,
+body.toplevel_page_noelclark-mail-room .nc-mr-admin__filter-form input,
+body.toplevel_page_noelclark-mail-room .nc-mr-admin__filter-form label,
+body.toplevel_page_noelclark-mail-room .nc-mr-pub__draft input,
+body.toplevel_page_noelclark-mail-room .nc-mr-pub__draft textarea,
+body.toplevel_page_noelclark-mail-room .nc-mr-pub__recipient input {
+  max-width: 100%;
+}
+
+/* Publication workspace chrome: reuse admin type, not visitor fonts. */
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .nc-mr-admin__letter-title {
+  font-family: "Bebas Neue", Impact, "Arial Narrow", sans-serif;
+  font-weight: 400;
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .btn,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .nc-mr-pub__permission,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .nc-mr-admin__recipient-primary,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .nc-mr-admin__recipient-secondary,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .nc-mr-admin__recipient-option,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .nc-mr-pub__recovery > summary,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .nc-mr-pub__draft textarea,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .nc-mr-pub__draft input,
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .nc-mr-pub__recipient input {
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+
+body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-admin__publication .eyebrow {
+  font-family: "Geist Mono", ui-monospace, monospace;
+}
+
+body.toplevel_page_noelclark-mail-room .nc-mr-admin__canvas {
+  overflow-x: auto;
+}
+
+.nc-mr-pub__recipient-prepare {
+  margin: 16px 0 20px;
+  padding-top: 8px;
+}
+
+.nc-mr-pub__letter-meta {
+  margin: 0 0 10px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.nc-mr-pub__stage {
+  margin-top: 16px;
+}
+
+.nc-mr-admin__recipient-options {
+  border: 0;
+  margin: 0 0 12px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nc-mr-admin__recipient-option {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.nc-mr-admin__recipient-approve {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* Letter-detail editorial hierarchy. */
+.nc-mr-admin__editorial-workspace {
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nc-mr-admin__editorial-workspace .nc-mr-admin__themes {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.nc-mr-admin__editorial-workspace .nc-mr-admin__note {
+  border-top: 1px solid var(--nc-line);
+  padding-top: 18px;
+}
+
+.nc-mr-admin__reference {
+  width: 100%;
+  min-width: 0;
+}
+
+/*
+ * Sharing reference: restore original panel breathing room inside the
+ * collapsed fold. Horizontal padding on the fold inset the black Next Steps
+ * grid and compressed its three columns — bleed steps to the card edges and
+ * keep readable padding on copy / rule blocks.
+ */
+.nc-mr-admin__reference-fold {
+  padding: 20px 0 28px;
+}
+
+.nc-mr-admin__reference-fold > summary {
+  padding: 0 26px;
+}
+
+.nc-mr-admin__reference-fold > .fold-copy,
+.nc-mr-admin__reference-fold > p.muted {
+  margin-left: 26px;
+  margin-right: 26px;
+}
+
+.nc-mr-admin__reference-block {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--nc-line);
+}
+
+.nc-mr-admin__reference-fold > .nc-mr-admin__steps {
+  margin-top: 20px;
+  border-radius: 0;
+}
+
+.nc-mr-admin__reference-fold > .nc-mr-admin__rules {
+  margin-top: 20px;
+  padding: 0 26px;
+  box-sizing: border-box;
+}
+
+.nc-mr-admin__reference-fold > .nc-mr-admin__reference-block {
+  margin: 20px 26px 0;
+  padding-top: 18px;
+}
+
+.nc-mr-admin__rules--nested {
+  gap: 12px;
+}
+
+.nc-mr-admin__rules--nested .nc-mr-admin__reference-block {
+  padding: 4px 0 8px;
+}
+
+.nc-mr-admin__rules--nested .nc-mr-admin__reference-block:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Private editorial themes (admin only). */
+.nc-mr-admin__themes {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.nc-mr-admin__themes-help {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.nc-mr-admin__theme-chips {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.nc-mr-admin__theme-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.nc-mr-admin__theme-chip-remove {
+  display: inline;
+  margin: 0;
+  padding: 0;
+}
+
+.nc-mr-admin__theme-chip-x {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 4px;
+  opacity: 0.7;
+}
+
+.nc-mr-admin__theme-chip-x:hover,
+.nc-mr-admin__theme-chip-x:focus {
+  opacity: 1;
+}
+
+.nc-mr-admin__theme-add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+.nc-mr-admin__theme-add label {
+  flex: 1 1 100%;
+}
+
+.nc-mr-admin__theme-add input[type="text"] {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.nc-mr-admin__theme-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+}
+
+/* Themes management screen — contained, progressive Edit, no permanent action columns. */
+body.mail-room_page_noelclark-mail-room-themes #wpbody-content {
+  background: #f4f4f6;
+}
+
+.nc-mr-admin__canvas--themes {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.nc-mr-admin__themes-panel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 22px 26px 26px;
+  overflow: hidden;
+}
+
+.nc-mr-admin__themes-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nc-mr-admin__themes-table {
+  width: 100%;
+  max-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.nc-mr-admin__themes-table th,
+.nc-mr-admin__themes-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 14px 12px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.nc-mr-admin__themes-table th {
+  font-family: var(--nc-mono);
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+}
+
+.nc-mr-admin__themes-table tr:last-child th,
+.nc-mr-admin__themes-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.nc-mr-admin__themes-col-name {
+  width: 46%;
+}
+
+.nc-mr-admin__themes-col-count {
+  width: 14%;
+  white-space: nowrap;
+}
+
+.nc-mr-admin__themes-col-manage {
+  width: 40%;
+}
+
+.nc-mr-admin__themes-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.nc-mr-admin__theme-edit {
+  margin: 0;
+  min-width: 0;
+}
+
+.nc-mr-admin__theme-edit-summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+  font-size: 14px;
+  list-style: none;
+  color: #7a00d6;
+}
+
+.nc-mr-admin__theme-edit-summary::-webkit-details-marker {
+  display: none;
+}
+
+.nc-mr-admin__theme-edit-summary::after {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  margin-left: 0.45em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  translate: 0 -0.1em;
+}
+
+.nc-mr-admin__theme-edit[open] > .nc-mr-admin__theme-edit-summary::after {
+  transform: rotate(-135deg);
+  translate: 0 0.15em;
+}
+
+.nc-mr-admin__theme-edit-summary:focus-visible {
+  outline: 2px solid var(--nc-ink);
+  outline-offset: 3px;
+}
+
+.nc-mr-admin__theme-edit-panel {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.nc-mr-admin__theme-section {
+  margin: 0;
+  min-width: 0;
+  padding: 0 0 16px;
+}
+
+.nc-mr-admin__theme-section--combine {
+  border-top: 1px solid var(--nc-line);
+  padding-top: 16px;
+  padding-bottom: 4px;
+}
+
+.nc-mr-admin__theme-section-title {
+  margin: 0 0 10px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--nc-ink);
+}
+
+.nc-mr-admin__theme-manage-form {
+  margin: 0;
+  min-width: 0;
+}
+
+.nc-mr-admin__theme-field-label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--nc-muted);
+}
+
+.nc-mr-admin__theme-manage-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+/*
+ * Themes management controls must stay single-line height.
+ * Root cause of the ~200px Safari select: .nc-mr-admin__theme-combine-select
+ * previously shared `flex: 1 1 12rem` and lived in a column flex container,
+ * so flex-grow stretched the control on the vertical main axis.
+ */
+.nc-mr-admin__theme-manage-row .nc-mr-admin__theme-control {
+  flex: 1 1 12rem;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 12rem;
+  align-self: center;
+  min-width: 0;
+  max-width: 100%;
+  width: auto;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--nc-field);
+  border-radius: 12px;
+  padding: 0 14px;
+  margin: 0;
+  font: 500 14px/1 var(--nc-font);
+  background: #fff;
+  color: var(--nc-ink);
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.nc-mr-admin__theme-section--combine .nc-mr-admin__theme-combine-select {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  flex: none;
+  align-self: auto;
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid var(--nc-field);
+  border-radius: 12px;
+  padding: 0 14px;
+  margin: 0 0 10px;
+  font: 500 14px/1 var(--nc-font);
+  background: #fff;
+  color: var(--nc-ink);
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.nc-mr-admin__theme-manage-row .btn {
+  flex: 0 0 auto;
+}
+
+.nc-mr-admin__theme-combine-explain {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  max-width: 42rem;
+}
+
+.nc-mr-admin__theme-combine-submit:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+body.mail-room_page_noelclark-mail-room-themes #wpbody-content .nc-mr-admin .nc-mr-admin__theme-control,
+body.mail-room_page_noelclark-mail-room-themes #wpbody-content .nc-mr-admin .nc-mr-admin__theme-combine-select {
+  height: 44px;
+  min-height: 44px;
+  max-height: 44px;
+  line-height: 1;
+}
+
+@container mailroom (max-width: 720px) {
+  .nc-mr-admin__themes-col-name,
+  .nc-mr-admin__themes-col-count,
+  .nc-mr-admin__themes-col-manage {
+    width: auto;
+  }
+
+  .nc-mr-admin__themes-table,
+  .nc-mr-admin__themes-table thead,
+  .nc-mr-admin__themes-table tbody,
+  .nc-mr-admin__themes-table th,
+  .nc-mr-admin__themes-table td,
+  .nc-mr-admin__themes-table tr {
+    display: block;
+    width: 100%;
+  }
+
+  .nc-mr-admin__themes-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  .nc-mr-admin__themes-table tr {
+    padding: 14px 0;
+    border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
+  }
+
+  .nc-mr-admin__themes-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .nc-mr-admin__themes-table td {
+    padding: 4px 0;
+    border-bottom: 0;
+  }
+
+  .nc-mr-admin__themes-col-count::before {
+    content: "Letters · ";
+    font-family: var(--nc-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+}
+
+.nc-mr-admin__search-field {
+  min-width: min(100%, 220px);
+}
+
+body.mail-room_page_noelclark-mail-room-themes #wpbody-content .nc-mr-admin .btn,
+body.mail-room_page_noelclark-mail-room-themes #wpbody-content .nc-mr-admin input,
+body.mail-room_page_noelclark-mail-room-themes #wpbody-content .nc-mr-admin select,
+body.mail-room_page_noelclark-mail-room-themes #wpbody-content .nc-mr-admin summary {
+  font-family: "Geist", ui-sans-serif, system-ui, sans-serif;
+}
+
+body.mail-room_page_noelclark-mail-room-themes #wpbody-content .nc-mr-admin .btn {
+  font-size: 14px;
+  line-height: 1.2;
 }

@@ -567,3 +567,49 @@ The following post-Manifesto relationships belonged to the superseded mandatory 
 * Opening PLANT YOUR FLAG and closing PLANT YOUR FLAG were **distinct**.
 * Wander followed Arrival; it did not automatically require another cinematic scene.
 * Hero → social world → Manifesto → Portal → Emergence → closing PLANT YOUR FLAG → Wander was one continuous scroll — no page transitions.
+
+
+---
+
+## Mail Room private editorial Themes (December 11, 2026)
+
+**Status:** Owner-approved administrative product decisions; Development owner-verified.
+
+Private editorial Themes are administrative labels for organizing correspondence. They describe letters and experiences — not people.
+
+### Boundaries
+
+- Themes are **private editorial metadata only**. They must never appear as public tags, feeds, REST fields, or visitor-facing UI.
+- Theme storage is **feature-scoped** and independent of the main Mail Room schema version. Main schema remains **4** unless separately authorized.
+- Active Submission Terms remain **prod1**. Prod5 remains parked pending legal review. Schema-5 work remains parked.
+- All sharing permissions (RED / YELLOW / GREEN) may receive Themes.
+
+### Letter-detail administrative hierarchy
+
+Owner-approved order for the private letter-detail screen:
+
+1. Original correspondence and essential permission context.
+2. Active editorial workspace (including Themes and private notes).
+3. Letter-specific information and history.
+4. Collapsible Sharing reference (collapsed by default).
+
+Do not reopen this hierarchy without new owner authorization. This is not a visitor-facing redesign.
+
+### Themes management interface
+
+Owner-approved / owner-verified management list: **Theme · Letters · Manage**.
+
+When **Edit** is expanded:
+
+1. **New Name:** standard-height input + **Save**.
+2. **Combine** — `Combine [source] With:` destination dropdown; named confirmation; **Combine** / **Cancel**.
+
+Combining uses transactional soft consolidation: destination remains active; source is soft-merged; letter associations are preserved; no letters are deleted.
+
+### Deferred
+
+The minor administrative preview **white-arrow** defect remains deferred cosmetic/UX polish — **not** a launch blocker. The separately verified preview scroll unlock must be preserved. Do not reopen approved Themes hierarchy or management decisions without new owner authorization.
+
+### Verification boundaries
+
+Owner browser verification on Development covers create/assign/persist/inbox filter/management/combine. Offline suites cover syntax/static/contract only. Neither claims exhaustive private free-text search coverage nor comprehensive WP/MySQL database-integrity proof.

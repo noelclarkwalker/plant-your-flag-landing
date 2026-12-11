@@ -60,10 +60,62 @@ function noelclark_v1_mail_room_admin_enqueue($hook_suffix) {
         return;
     }
 
+    $theme_uri = get_template_directory_uri();
+    $letter_detail = noelclark_v1_mail_room_admin_normalize_ref(
+        noelclark_v1_mail_room_admin_request_string('mr')
+    ) !== null;
+
+    $admin_deps = array('noelclark-v1-mail-room-admin-fonts');
+
+    // Public presentation CSS/JS only on authenticated letter detail (preview mount).
+    if ($letter_detail) {
+        wp_enqueue_style(
+            'noelclark-v1-mail-room-fonts',
+            $theme_uri . '/assets/css/mail-room-fonts.css',
+            array(),
+            noelclark_v1_asset_version('assets/css/mail-room-fonts.css')
+        );
+        wp_enqueue_style(
+            'noelclark-v1-mail-room-admin-public-css',
+            $theme_uri . '/assets/css/mail-room.css',
+            array('noelclark-v1-mail-room-fonts'),
+            noelclark_v1_asset_version('assets/css/mail-room.css')
+        );
+        wp_enqueue_style(
+            'noelclark-v1-mail-room-envelopes-v4',
+            $theme_uri . '/assets/css/mail-room-envelopes-v4.css',
+            array('noelclark-v1-mail-room-admin-public-css', 'noelclark-v1-mail-room-fonts'),
+            noelclark_v1_asset_version('assets/css/mail-room-envelopes-v4.css')
+        );
+        wp_enqueue_style(
+            'noelclark-v1-mail-room-approved-letters',
+            $theme_uri . '/assets/css/mail-room-approved-letters.css',
+            array('noelclark-v1-mail-room-admin-public-css', 'noelclark-v1-mail-room-fonts'),
+            noelclark_v1_asset_version('assets/css/mail-room-approved-letters.css')
+        );
+        $admin_deps[] = 'noelclark-v1-mail-room-envelopes-v4';
+        $admin_deps[] = 'noelclark-v1-mail-room-approved-letters';
+
+        wp_enqueue_script(
+            'noelclark-v1-mail-room-admin-preview',
+            $theme_uri . '/assets/js/mail-room-admin-preview.js',
+            array(),
+            noelclark_v1_asset_version('assets/js/mail-room-admin-preview.js'),
+            true
+        );
+        wp_localize_script(
+            'noelclark-v1-mail-room-admin-preview',
+            'noelclarkV1MailRoomAdminPreview',
+            array(
+                'assetBase' => trailingslashit($theme_uri) . 'assets/',
+            )
+        );
+    }
+
     wp_enqueue_style(
         'noelclark-v1-mail-room-admin',
-        get_template_directory_uri() . '/assets/css/mail-room-admin.css',
-        array('noelclark-v1-mail-room-admin-fonts'),
+        $theme_uri . '/assets/css/mail-room-admin.css',
+        $admin_deps,
         noelclark_v1_asset_version('assets/css/mail-room-admin.css')
     );
 }
@@ -119,18 +171,24 @@ function noelclark_v1_mail_room_admin_writable_statuses() {
 /**
  * Parse and allowlist inbox filters from the request.
  *
- * @return array{filters: array{status: string, share: string, ref: string}, page: int, ref_invalid: bool, notices: string[]}
+ * @return array{filters: array{status: string, share: string, commercial: string, ref: string, theme: string, q: string}, page: int, ref_invalid: bool, notices: string[]}
  */
 function noelclark_v1_mail_room_admin_parse_filters() {
     $filters = array(
-        'status' => '',
-        'share'  => '',
-        'ref'    => '',
+        'status'      => '',
+        'share'       => '',
+        'commercial'  => '',
+        'ref'         => '',
+        'theme'       => '',
+        'q'           => '',
     );
     $notices     = array();
     $ref_invalid = false;
     $statuses    = noelclark_v1_mail_room_admin_editorial_statuses();
     $answers     = noelclark_v1_mail_room_admin_share_filter_answers();
+    $commercials = function_exists('noelclark_v1_mail_room_admin_commercial_filter_answers')
+        ? noelclark_v1_mail_room_admin_commercial_filter_answers()
+        : array();
 
     $status = sanitize_key(noelclark_v1_mail_room_admin_request_string('status'));
 
@@ -152,6 +210,16 @@ function noelclark_v1_mail_room_admin_parse_filters() {
         }
     }
 
+    $commercial = sanitize_key(noelclark_v1_mail_room_admin_request_string('commercial'));
+
+    if ($commercial !== '') {
+        if (isset($commercials[$commercial])) {
+            $filters['commercial'] = $commercial;
+        } else {
+            $notices[] = 'Unrecognized commercial publication filter was ignored.';
+        }
+    }
+
     $ref_raw = noelclark_v1_mail_room_admin_request_string('ref');
 
     if ($ref_raw !== '') {
@@ -161,6 +229,34 @@ function noelclark_v1_mail_room_admin_parse_filters() {
             $ref_invalid = true;
         } else {
             $filters['ref'] = $ref;
+        }
+    }
+
+    $theme_raw = noelclark_v1_mail_room_admin_request_string('theme');
+
+    if ($theme_raw !== '') {
+        $theme = noelclark_v1_mail_room_admin_normalize_ref($theme_raw);
+
+        if ($theme === null) {
+            $notices[] = 'Unrecognized theme filter was ignored.';
+        } elseif (!function_exists('noelclark_v1_mail_room_themes_available') || !noelclark_v1_mail_room_themes_available()) {
+            $notices[] = 'Theme filter is unavailable until theme storage is installed.';
+        } else {
+            $filters['theme'] = $theme;
+        }
+    }
+
+    $q_raw = noelclark_v1_mail_room_admin_request_string('q');
+
+    if ($q_raw !== '') {
+        $q = function_exists('noelclark_v1_mail_room_admin_sanitize_search_query')
+            ? noelclark_v1_mail_room_admin_sanitize_search_query($q_raw)
+            : '';
+
+        if ($q === '') {
+            $notices[] = 'Search needs at least two characters.';
+        } else {
+            $filters['q'] = $q;
         }
     }
 
@@ -195,16 +291,19 @@ function noelclark_v1_mail_room_admin_url($args = array()) {
 /**
  * Filter args preserved across inbox, pagination, and detail links.
  *
- * @param array{status: string, share: string, ref: string} $filters Validated filters.
+ * @param array{status: string, share: string, commercial?: string, ref: string, theme?: string, q?: string} $filters Validated filters.
  * @param int $page Current page.
  * @return array<string, string|int>
  */
 function noelclark_v1_mail_room_admin_context_args($filters, $page) {
     return array(
-        'status' => $filters['status'],
-        'share'  => $filters['share'],
-        'ref'    => $filters['ref'],
-        'paged'  => (int) $page,
+        'status'      => $filters['status'],
+        'share'       => $filters['share'],
+        'commercial'  => isset($filters['commercial']) ? $filters['commercial'] : '',
+        'ref'         => $filters['ref'],
+        'theme'       => isset($filters['theme']) ? $filters['theme'] : '',
+        'q'           => isset($filters['q']) ? $filters['q'] : '',
+        'paged'       => (int) $page,
     );
 }
 
@@ -498,6 +597,63 @@ function noelclark_v1_mail_room_admin_alert_failed($row) {
 }
 
 /**
+ * Whether a queued or in-progress alert is overdue for a first/next handoff.
+ *
+ * Fresh "Waiting to send" jobs stay quiet. Overdue pending/processing jobs
+ * surface without expanding Email alert details. Failed jobs use alert_failed.
+ *
+ * @param array<string, mixed> $row Submission or inbox row.
+ * @return bool
+ */
+function noelclark_v1_mail_room_admin_alert_overdue($row) {
+    if (noelclark_v1_mail_room_admin_alert_failed($row)) {
+        return false;
+    }
+
+    if (!isset($row['notify_status'])) {
+        return false;
+    }
+
+    $status = (string) $row['notify_status'];
+
+    if (
+        $status !== NOELCLARK_V1_MAIL_ROOM_NOTIFY_PENDING
+        && $status !== NOELCLARK_V1_MAIL_ROOM_NOTIFY_PROCESSING
+    ) {
+        return false;
+    }
+
+    if (!function_exists('noelclark_v1_mail_room_notify_timestamp_is_overdue')) {
+        return false;
+    }
+
+    if ($status === NOELCLARK_V1_MAIL_ROOM_NOTIFY_PROCESSING) {
+        $anchor = isset($row['notify_last_attempt_at']) ? $row['notify_last_attempt_at'] : null;
+
+        if (!is_string($anchor) || $anchor === '') {
+            $anchor = isset($row['notify_created_at']) ? $row['notify_created_at'] : null;
+        }
+
+        return noelclark_v1_mail_room_notify_timestamp_is_overdue($anchor);
+    }
+
+    $created = isset($row['notify_created_at']) ? $row['notify_created_at'] : null;
+
+    return noelclark_v1_mail_room_notify_timestamp_is_overdue($created);
+}
+
+/**
+ * Whether any alert problem should show as a prominent admin flag.
+ *
+ * @param array<string, mixed> $row Submission or inbox row.
+ * @return bool
+ */
+function noelclark_v1_mail_room_admin_alert_needs_attention($row) {
+    return noelclark_v1_mail_room_admin_alert_failed($row)
+        || noelclark_v1_mail_room_admin_alert_overdue($row);
+}
+
+/**
  * Plain label for a stored sharing choice, including a named credit.
  *
  * @param mixed $choice Stored choice.
@@ -707,6 +863,115 @@ function noelclark_v1_mail_room_admin_permission_event_list($rows) {
  * @param array<int, array<string, mixed>> $rows Inbox rows.
  * @return array{ok: true, rows: array<int, array<string, mixed>>}|array{ok: false, code: string}
  */
+/**
+ * Batch-load commercial authorization events for inbox rows (one query).
+ *
+ * @param array<int, array<string, mixed>> $rows Inbox rows with mr_id.
+ * @return array{ok: bool, by_mr_id?: array<int, array<int, array<string, mixed>>>, code?: string}
+ */
+function noelclark_v1_mail_room_admin_load_commercial_events_by_mr_ids($rows) {
+    global $wpdb;
+
+    $ids = array();
+
+    foreach ($rows as $row) {
+        if (!is_array($row) || !isset($row['mr_id'])) {
+            continue;
+        }
+
+        $mr_id = (int) $row['mr_id'];
+
+        if ($mr_id > 0) {
+            $ids[$mr_id] = $mr_id;
+        }
+    }
+
+    $grouped = array();
+
+    foreach ($ids as $mr_id) {
+        $grouped[$mr_id] = array();
+    }
+
+    if ($ids === array()) {
+        return array(
+            'ok'       => true,
+            'by_mr_id' => $grouped,
+        );
+    }
+
+    $events = noelclark_v1_mail_room_table('mr_events');
+    $in     = implode(',', array_map('intval', array_values($ids)));
+    $type   = NOELCLARK_V1_MAIL_ROOM_EVENT_COMMERCIAL_AUTHORIZATION_DOCUMENTED;
+    $wpdb->last_error = '';
+    $found  = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT mr_id, event_type, payload_json, created_at FROM {$events} "
+            . "WHERE mr_id IN ({$in}) AND event_type = %s ORDER BY id ASC",
+            $type
+        ),
+        ARRAY_A
+    );
+
+    if (!is_array($found) || $wpdb->last_error !== '') {
+        noelclark_v1_mail_room_admin_log('commercial_events_read_error');
+
+        return array(
+            'ok'   => false,
+            'code' => 'storage_error',
+        );
+    }
+
+    foreach ($found as $event) {
+        if (!is_array($event) || !isset($event['mr_id'])) {
+            continue;
+        }
+
+        $mr_id = (int) $event['mr_id'];
+
+        if (!isset($grouped[$mr_id])) {
+            continue;
+        }
+
+        $grouped[$mr_id][] = $event;
+    }
+
+    return array(
+        'ok'       => true,
+        'by_mr_id' => $grouped,
+    );
+}
+
+/**
+ * Attach commercial event lists onto inbox rows for authoritative eligibility.
+ *
+ * @param array<int, array<string, mixed>> $rows Inbox rows.
+ * @return array{ok: bool, rows?: array<int, array<string, mixed>>, code?: string}
+ */
+function noelclark_v1_mail_room_admin_attach_commercial_events($rows) {
+    $loaded = noelclark_v1_mail_room_admin_load_commercial_events_by_mr_ids($rows);
+
+    if (empty($loaded['ok'])) {
+        return array(
+            'ok'   => false,
+            'code' => isset($loaded['code']) ? (string) $loaded['code'] : 'storage_error',
+        );
+    }
+
+    $by_mr = isset($loaded['by_mr_id']) && is_array($loaded['by_mr_id']) ? $loaded['by_mr_id'] : array();
+
+    foreach ($rows as $index => $row) {
+        $mr_id = is_array($row) && isset($row['mr_id']) ? (int) $row['mr_id'] : 0;
+        $rows[$index]['commercial_events'] = ($mr_id > 0 && isset($by_mr[$mr_id]))
+            ? $by_mr[$mr_id]
+            : array();
+    }
+
+    return array(
+        'ok'   => true,
+        'rows' => $rows,
+    );
+}
+
 function noelclark_v1_mail_room_admin_attach_pending_permission_requests($rows) {
     $refs = array();
 
@@ -1107,8 +1372,11 @@ function noelclark_v1_mail_room_admin_status_icon($stored) {
 function noelclark_v1_mail_room_admin_render_status_menu($filters, $statuses) {
     $current = $filters['status'];
     $base    = array(
-        'share' => $filters['share'],
-        'ref'   => $filters['ref'],
+        'share'       => $filters['share'],
+        'commercial'  => isset($filters['commercial']) ? $filters['commercial'] : '',
+        'ref'         => $filters['ref'],
+        'theme'       => isset($filters['theme']) ? $filters['theme'] : '',
+        'q'           => isset($filters['q']) ? $filters['q'] : '',
     );
     $current_label = ($current !== '' && isset($statuses[$current])) ? $statuses[$current] : 'All statuses';
     ?>
@@ -1234,8 +1502,11 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
             <div class="seg" role="group" aria-label="View">
                 <?php
                 $seg_args = array(
-                    'share' => $filters['share'],
-                    'ref'   => $filters['ref'],
+                    'share'       => $filters['share'],
+                    'commercial'  => isset($filters['commercial']) ? $filters['commercial'] : '',
+                    'ref'         => $filters['ref'],
+                    'theme'       => isset($filters['theme']) ? $filters['theme'] : '',
+                    'q'           => isset($filters['q']) ? $filters['q'] : '',
                 );
                 $all_url = noelclark_v1_mail_room_admin_url($seg_args);
                 $new_url = noelclark_v1_mail_room_admin_url(array_merge($seg_args, array('status' => NOELCLARK_V1_MAIL_ROOM_EDITORIAL_STATUS_NEW)));
@@ -1249,6 +1520,10 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
                     <label for="nc-mr-ref">Reference ID</label>
                     <input id="nc-mr-ref" type="search" name="ref" value="<?php echo esc_attr($parsed['ref_invalid'] ? '' : $filters['ref']); ?>" maxlength="64" autocomplete="off" spellcheck="false" placeholder="Paste exact ID">
                 </div>
+                <div class="field nc-mr-admin__search-field">
+                    <label for="nc-mr-q">Search letters &amp; notes</label>
+                    <input id="nc-mr-q" type="search" name="q" value="<?php echo esc_attr(isset($filters['q']) ? $filters['q'] : ''); ?>" maxlength="200" autocomplete="off" placeholder="Words from a letter or private note">
+                </div>
                 <?php noelclark_v1_mail_room_admin_render_status_menu($filters, $statuses); ?>
                 <div class="field">
                     <label for="nc-mr-share">Can I share it?</label>
@@ -1259,6 +1534,43 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <div class="field">
+                    <label for="nc-mr-commercial">Commercial publication</label>
+                    <select id="nc-mr-commercial" name="commercial" onchange="this.form.submit()">
+                        <option value="">All correspondence</option>
+                        <?php
+                        $commercial_answers = function_exists('noelclark_v1_mail_room_admin_commercial_filter_answers')
+                            ? noelclark_v1_mail_room_admin_commercial_filter_answers()
+                            : array();
+                        $commercial_current = isset($filters['commercial']) ? $filters['commercial'] : '';
+                        foreach ($commercial_answers as $stored => $label) :
+                            ?>
+                            <option value="<?php echo esc_attr($stored); ?>"<?php selected($commercial_current, $stored); ?>><?php echo esc_html($label); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <?php
+                $theme_current = isset($filters['theme']) ? (string) $filters['theme'] : '';
+                $theme_options = array();
+
+                if (function_exists('noelclark_v1_mail_room_themes_available') && noelclark_v1_mail_room_themes_available()) {
+                    $theme_list = noelclark_v1_mail_room_themes_list_canonical('', 500);
+
+                    if (!empty($theme_list['ok']) && is_array($theme_list['rows'])) {
+                        $theme_options = $theme_list['rows'];
+                    }
+                }
+                ?>
+                <div class="field">
+                    <label for="nc-mr-theme">Theme</label>
+                    <select id="nc-mr-theme" name="theme" onchange="this.form.submit()"<?php echo count($theme_options) === 0 && $theme_current === '' ? ' disabled' : ''; ?>>
+                        <option value="">Any theme</option>
+                        <?php foreach ($theme_options as $theme_row) : ?>
+                            <option value="<?php echo esc_attr((string) $theme_row['theme_ref']); ?>"<?php selected($theme_current, (string) $theme_row['theme_ref']); ?>><?php echo esc_html((string) $theme_row['label']); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <button type="submit" class="btn">Apply</button>
                 <a class="nc-mr-admin__clear" href="<?php echo esc_url(noelclark_v1_mail_room_admin_url()); ?>">Clear</a>
             </form>
         </section>
@@ -1272,7 +1584,9 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
             return;
         }
 
-        $result = noelclark_v1_mail_room_admin_query_inbox($filters, $parsed['page'], $filters['share'] !== '');
+        $commercial_filter = isset($filters['commercial']) ? (string) $filters['commercial'] : '';
+        $post_filter       = ($filters['share'] !== '' || $commercial_filter !== '');
+        $result            = noelclark_v1_mail_room_admin_query_inbox($filters, $parsed['page'], $post_filter);
 
         if (empty($result['ok'])) {
             noelclark_v1_mail_room_admin_notice('error', 'The Mail Room inbox could not be loaded.');
@@ -1292,13 +1606,40 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
             return;
         }
 
+        $inbox_rows = $attached['rows'];
+
+        if ($commercial_filter !== '') {
+            $commercial_attached = noelclark_v1_mail_room_admin_attach_commercial_events($inbox_rows);
+
+            if (empty($commercial_attached['ok'])) {
+                noelclark_v1_mail_room_admin_notice('error', 'The Mail Room inbox could not be loaded.');
+                noelclark_v1_mail_room_admin_render_meanings();
+                echo '</div>';
+
+                return;
+            }
+
+            $inbox_rows = $commercial_attached['rows'];
+        }
+
         $paired = array();
 
-        foreach ($attached['rows'] as $row) {
+        foreach ($inbox_rows as $row) {
             $view = noelclark_v1_mail_room_admin_letter_view($row);
 
             if ($filters['share'] !== '' && $view['verdict'] !== $filters['share']) {
                 continue;
+            }
+
+            if ($commercial_filter !== '' && function_exists('noelclark_v1_mail_room_commercial_publication_status')) {
+                $commercial_events = isset($row['commercial_events']) && is_array($row['commercial_events'])
+                    ? $row['commercial_events']
+                    : array();
+                $commercial = noelclark_v1_mail_room_commercial_publication_status($row, $commercial_events);
+
+                if (($commercial['status'] ?? '') !== $commercial_filter) {
+                    continue;
+                }
             }
 
             $paired[] = array(
@@ -1307,7 +1648,7 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
             );
         }
 
-        if ($filters['share'] !== '') {
+        if ($post_filter) {
             $total       = count($paired);
             $total_pages = max(1, (int) ceil($total / $per_page));
             $page        = min(max(1, (int) $parsed['page']), $total === 0 ? 1 : $total_pages);
@@ -1318,15 +1659,26 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
             $total_pages = (int) $result['total_pages'];
         }
 
-        $has_filters = ($filters['status'] !== '' || $filters['share'] !== '' || $filters['ref'] !== '');
+        $theme_filter = isset($filters['theme']) ? (string) $filters['theme'] : '';
+        $q_filter     = isset($filters['q']) ? (string) $filters['q'] : '';
+        $has_filters  = (
+            $filters['status'] !== ''
+            || $filters['share'] !== ''
+            || $commercial_filter !== ''
+            || $filters['ref'] !== ''
+            || $theme_filter !== ''
+            || $q_filter !== ''
+        );
 
         if ($total === 0) {
             echo '<div class="card nc-mr-admin__empty">';
 
-            if ($filters['ref'] !== '' && ($filters['status'] !== '' || $filters['share'] !== '')) {
+            if ($filters['ref'] !== '' && ($filters['status'] !== '' || $filters['share'] !== '' || $theme_filter !== '' || $q_filter !== '')) {
                 echo '<p>' . esc_html('No letter with that reference ID matches these filters.') . '</p>';
             } elseif ($filters['ref'] !== '') {
                 echo '<p>' . esc_html('No letter found with that reference ID.') . '</p>';
+            } elseif ($q_filter !== '' && $has_filters) {
+                echo '<p>' . esc_html('No letters match this search and these filters.') . '</p>';
             } elseif ($has_filters) {
                 echo '<p>' . esc_html('No letters match these filters.') . '</p>';
             } else {
@@ -1375,6 +1727,10 @@ function noelclark_v1_mail_room_admin_render_flags($row) {
             : 'The new-letter notification failed. No valid alert address is configured. The visitor\'s letter was saved successfully.';
 
         echo '<span class="flag-pair"><span class="pill flag flag-alert">Alert failed</span><span class="flag-note">' . esc_html($note) . '</span></span>';
+    } elseif (noelclark_v1_mail_room_admin_alert_overdue($row)) {
+        echo '<span class="flag-pair"><span class="pill flag flag-alert">Alert delayed</span><span class="flag-note">'
+            . esc_html(noelclark_v1_mail_room_admin_alert_overdue_summary())
+            . '</span></span>';
     }
 }
 
@@ -1399,6 +1755,7 @@ function noelclark_v1_mail_room_admin_render_meanings() {
             <ul class="fold-list">
                 <li><b>Withdrawal pending.</b> A withdrawal request is waiting for a decision. New public sharing is paused. The original and operative permissions are unchanged, and the request is not approved.</li>
                 <li><b>Alert failed.</b> <?php echo esc_html(noelclark_v1_mail_room_admin_alert_failed_summary($recipient)); ?></li>
+                <li><b>Alert delayed.</b> <?php echo esc_html(noelclark_v1_mail_room_admin_alert_overdue_summary()); ?> Fresh queues are not flagged; this appears after about ten minutes without a send attempt finishing.</li>
             </ul>
         </details>
     </div>
@@ -1417,6 +1774,15 @@ function noelclark_v1_mail_room_admin_alert_failed_summary($recipient) {
     }
 
     return 'The new-letter notification to ' . $recipient . ' failed. The visitor\'s letter was saved successfully.';
+}
+
+/**
+ * Owner-facing copy for an overdue queued alert.
+ *
+ * @return string
+ */
+function noelclark_v1_mail_room_admin_alert_overdue_summary() {
+    return 'The new-letter notification is still waiting to send. The visitor\'s letter was saved successfully.';
 }
 
 /**
@@ -1618,12 +1984,20 @@ function noelclark_v1_mail_room_admin_render_pagination($context, $page, $total_
  */
 function noelclark_v1_mail_room_admin_redirect_after_status($mr_ref, $notice) {
     $args = array('mr' => $mr_ref);
-    $statuses = noelclark_v1_mail_room_admin_editorial_statuses();
-    $answers  = noelclark_v1_mail_room_admin_share_filter_answers();
-    $status   = sanitize_key(noelclark_v1_mail_room_admin_post_string('return_status'));
-    $share    = sanitize_key(noelclark_v1_mail_room_admin_post_string('return_share'));
-    $ref      = noelclark_v1_mail_room_admin_normalize_ref(noelclark_v1_mail_room_admin_post_string('return_ref'));
-    $paged    = absint(noelclark_v1_mail_room_admin_post_string('return_paged'));
+    $statuses    = noelclark_v1_mail_room_admin_editorial_statuses();
+    $answers     = noelclark_v1_mail_room_admin_share_filter_answers();
+    $commercials = function_exists('noelclark_v1_mail_room_admin_commercial_filter_answers')
+        ? noelclark_v1_mail_room_admin_commercial_filter_answers()
+        : array();
+    $status      = sanitize_key(noelclark_v1_mail_room_admin_post_string('return_status'));
+    $share       = sanitize_key(noelclark_v1_mail_room_admin_post_string('return_share'));
+    $commercial  = sanitize_key(noelclark_v1_mail_room_admin_post_string('return_commercial'));
+    $ref         = noelclark_v1_mail_room_admin_normalize_ref(noelclark_v1_mail_room_admin_post_string('return_ref'));
+    $theme       = noelclark_v1_mail_room_admin_normalize_ref(noelclark_v1_mail_room_admin_post_string('return_theme'));
+    $q           = function_exists('noelclark_v1_mail_room_admin_sanitize_search_query')
+        ? noelclark_v1_mail_room_admin_sanitize_search_query(noelclark_v1_mail_room_admin_post_string('return_q'))
+        : '';
+    $paged       = absint(noelclark_v1_mail_room_admin_post_string('return_paged'));
 
     if ($status !== '' && isset($statuses[$status])) {
         $args['status'] = $status;
@@ -1633,8 +2007,20 @@ function noelclark_v1_mail_room_admin_redirect_after_status($mr_ref, $notice) {
         $args['share'] = $share;
     }
 
+    if ($commercial !== '' && isset($commercials[$commercial])) {
+        $args['commercial'] = $commercial;
+    }
+
     if ($ref !== null) {
         $args['ref'] = $ref;
+    }
+
+    if ($theme !== null) {
+        $args['theme'] = $theme;
+    }
+
+    if ($q !== '') {
+        $args['q'] = $q;
     }
 
     if ($paged > 1) {
@@ -2263,7 +2649,9 @@ function noelclark_v1_mail_room_admin_begin_request_write($mr_ref) {
     $locked      = $wpdb->get_row(
         $wpdb->prepare(
             'SELECT s.id AS mr_id, s.sharing_choice, s.public_credit, '
-            . 'st.operative_treatment, st.withdrawal_request_status '
+            . 's.recipient_original, s.recipient_display_choice, s.recipient_public_wording, '
+            . 'st.operative_treatment, st.operative_recipient_display, st.operative_recipient_wording, '
+            . 'st.withdrawal_request_status '
             . "FROM {$state} st INNER JOIN {$submissions} s ON s.id = st.mr_id "
             . 'WHERE s.mr_ref = %s LIMIT 1 FOR UPDATE',
             $mr_ref
@@ -2961,6 +3349,168 @@ function noelclark_v1_mail_room_admin_handle_operative_treatment() {
 }
 
 /**
+ * Save approved public recipient within the writer's permission ceiling.
+ *
+ * @return void
+ */
+function noelclark_v1_mail_room_admin_handle_operative_recipient() {
+    global $wpdb;
+
+    if (!noelclark_v1_mail_room_admin_can_read()) {
+        wp_die(esc_html('Sorry, you are not allowed to access this page.'), '', array('response' => 403));
+    }
+
+    $mr_ref = noelclark_v1_mail_room_admin_normalize_ref(noelclark_v1_mail_room_admin_post_string('mr'));
+
+    if ($mr_ref === null) {
+        wp_die(esc_html('Invalid reference ID.'), '', array('response' => 400));
+    }
+
+    check_admin_referer('noelclark_v1_mail_room_operative_recipient_' . $mr_ref);
+
+    $choice  = sanitize_key(noelclark_v1_mail_room_admin_post_string('operative_recipient_display'));
+    $wording = trim((string) noelclark_v1_mail_room_admin_post_string('operative_recipient_wording'));
+    $begun   = noelclark_v1_mail_room_admin_request_write_or_redirect(
+        noelclark_v1_mail_room_admin_begin_request_write($mr_ref),
+        $mr_ref,
+        'or'
+    );
+
+    if ($begun === null) {
+        return;
+    }
+
+    $writer_choice    = isset($begun['row']['recipient_display_choice']) && $begun['row']['recipient_display_choice'] !== null
+        ? (string) $begun['row']['recipient_display_choice']
+        : '';
+    $writer_original  = isset($begun['row']['recipient_original']) && $begun['row']['recipient_original'] !== null
+        ? (string) $begun['row']['recipient_original']
+        : '';
+    $writer_alternate = isset($begun['row']['recipient_public_wording']) && $begun['row']['recipient_public_wording'] !== null
+        ? (string) $begun['row']['recipient_public_wording']
+        : '';
+
+    $validated = function_exists('noelclark_v1_mail_room_operative_recipient_validate')
+        ? noelclark_v1_mail_room_operative_recipient_validate(
+            $writer_choice,
+            $writer_original,
+            $writer_alternate,
+            $choice,
+            $wording
+        )
+        : array('ok' => false, 'code' => 'ceiling');
+
+    if (empty($validated['ok'])) {
+        $wpdb->query('ROLLBACK');
+        $reason = isset($validated['code']) && $validated['code'] !== ''
+            ? (string) $validated['code']
+            : 'ceiling';
+        noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'or', 'error', $reason);
+    }
+
+    if ($choice === 'private') {
+        $wording = '';
+    } elseif ($choice === 'as_written' || $choice === 'alternate') {
+        // Empty wording → authorized original/alternate at display time.
+        // Non-empty different wording → privacy-protective redaction (kept).
+        if ($choice === 'alternate' && $wording === '') {
+            $wording = trim($writer_alternate);
+        }
+    }
+
+    $current_choice = isset($begun['row']['operative_recipient_display']) && $begun['row']['operative_recipient_display'] !== null
+        ? trim((string) $begun['row']['operative_recipient_display'])
+        : '';
+    $current_wording = isset($begun['row']['operative_recipient_wording']) && $begun['row']['operative_recipient_wording'] !== null
+        ? trim((string) $begun['row']['operative_recipient_wording'])
+        : '';
+
+    if ($current_choice === $choice && $current_wording === $wording) {
+        $wpdb->query('ROLLBACK');
+        noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'or', 'same');
+    }
+
+    // Schema 4: ordinary operative edits would mutate a live public letter.
+    $publication = function_exists('noelclark_v1_mail_room_admin_publication_load')
+        ? noelclark_v1_mail_room_admin_publication_load($mr_ref)
+        : null;
+    $lock_row    = $begun['row'];
+
+    if (is_array($publication) && !empty($publication['ok']) && isset($publication['state']) && is_array($publication['state'])) {
+        $lock_row['publication_visibility'] = isset($publication['state']['visibility'])
+            ? (string) $publication['state']['visibility']
+            : '';
+    }
+
+    $live_lock = function_exists('noelclark_v1_mail_room_schema4_live_recipient_edit_allowed')
+        ? noelclark_v1_mail_room_schema4_live_recipient_edit_allowed($lock_row, $choice, $wording)
+        : array('ok' => true, 'code' => '');
+
+    if (empty($live_lock['ok'])) {
+        $wpdb->query('ROLLBACK');
+        $reason = isset($live_lock['code']) && $live_lock['code'] !== ''
+            ? (string) $live_lock['code']
+            : 'schema4_live_lock';
+        noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'or', 'error', $reason);
+    }
+
+    $display_sql = $choice === '' ? 'NULL' : '%s';
+    $wording_sql = $wording === '' ? 'NULL' : '%s';
+    $values      = array();
+
+    if ($choice !== '') {
+        $values[] = $choice;
+    }
+
+    if ($wording !== '') {
+        $values[] = $wording;
+    }
+
+    $values[] = $mr_ref;
+
+    $updated = $wpdb->query(
+        $wpdb->prepare(
+            "UPDATE {$begun['state']} st INNER JOIN " . noelclark_v1_mail_room_table('mr_submissions') . ' s ON s.id = st.mr_id '
+            . 'SET st.operative_recipient_display = ' . $display_sql
+            . ', st.operative_recipient_wording = ' . $wording_sql
+            . ' WHERE s.mr_ref = %s',
+            ...$values
+        )
+    );
+
+    if ($updated === false || $wpdb->last_error !== '' || (int) $updated < 1) {
+        $wpdb->query('ROLLBACK');
+        noelclark_v1_mail_room_admin_log('request_write_error');
+        noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'or', 'error', 'storage');
+    }
+
+    $saved = noelclark_v1_mail_room_admin_insert_request_event(
+        $begun['events_table'],
+        (int) $begun['row']['mr_id'],
+        NOELCLARK_V1_MAIL_ROOM_EVENT_OPERATIVE_RECIPIENT_CHANGED,
+        array(
+            'from_display' => $current_choice,
+            'to_display'   => $choice,
+            'from_wording' => $current_wording,
+            'to_wording'   => $wording,
+        ),
+        current_time('mysql', true)
+    );
+
+    if (!$saved || !noelclark_v1_mail_room_admin_commit_request_write()) {
+        if (!$saved) {
+            $wpdb->query('ROLLBACK');
+            noelclark_v1_mail_room_admin_log('request_write_error');
+        }
+
+        noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'or', 'error', 'storage');
+    }
+
+    noelclark_v1_mail_room_publication_sync_after_permission($mr_ref);
+    noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'or', '1');
+}
+
+/**
  * @return void
  */
 function noelclark_v1_mail_room_admin_reject_request_write() {
@@ -2976,6 +3526,8 @@ add_action('admin_post_noelclark_v1_mail_room_record_permission_decision', 'noel
 add_action('admin_post_nopriv_noelclark_v1_mail_room_record_permission_decision', 'noelclark_v1_mail_room_admin_reject_request_write');
 add_action('admin_post_noelclark_v1_mail_room_set_operative_treatment', 'noelclark_v1_mail_room_admin_handle_operative_treatment');
 add_action('admin_post_nopriv_noelclark_v1_mail_room_set_operative_treatment', 'noelclark_v1_mail_room_admin_reject_request_write');
+add_action('admin_post_noelclark_v1_mail_room_set_operative_recipient', 'noelclark_v1_mail_room_admin_handle_operative_recipient');
+add_action('admin_post_nopriv_noelclark_v1_mail_room_set_operative_recipient', 'noelclark_v1_mail_room_admin_reject_request_write');
 
 /**
  * Confirmation or refusal after a status POST. Opening a letter has no notice.
@@ -3055,6 +3607,37 @@ function noelclark_v1_mail_room_admin_render_note_save_notice() {
 }
 
 /**
+ * Confirmation after assigning or removing a private theme.
+ *
+ * @return void
+ */
+function noelclark_v1_mail_room_admin_render_theme_save_notice() {
+    $notice = sanitize_key(noelclark_v1_mail_room_admin_request_string('theme_notice'));
+
+    if ($notice === 'assigned') {
+        noelclark_v1_mail_room_admin_notice('success', 'Theme added to this letter.');
+
+        return;
+    }
+
+    if ($notice === 'removed') {
+        noelclark_v1_mail_room_admin_notice('success', 'Theme removed from this letter.');
+
+        return;
+    }
+
+    if ($notice === 'invalid') {
+        noelclark_v1_mail_room_admin_notice('error', 'Enter a theme name to add.');
+
+        return;
+    }
+
+    if ($notice === 'error') {
+        noelclark_v1_mail_room_admin_notice('error', 'That theme change could not be saved.');
+    }
+}
+
+/**
  * Confirmation or refusal after a request, decision, or operative-permission save.
  *
  * @return void
@@ -3078,6 +3661,10 @@ function noelclark_v1_mail_room_admin_render_request_save_notice() {
         'op'   => array(
             '1'    => array('success', 'Current sharing permission saved.'),
             'same' => array('success', 'Current sharing permission is unchanged.'),
+        ),
+        'or'   => array(
+            '1'    => array('success', 'Public recipient approval saved.'),
+            'same' => array('success', 'Public recipient approval is unchanged.'),
         ),
         'areq' => array(
             'logged'    => array('success', 'We saved what they asked. The name we use now, and how we share it now, stay as they are.'),
@@ -3118,6 +3705,15 @@ function noelclark_v1_mail_room_admin_render_request_save_notice() {
             'unreadable' => 'We didn\'t save that. We couldn\'t read the sharing history, so we\'re not widening sharing from here.',
             'missing' => 'This letter has no status record, so the current sharing permission was not saved.',
             'storage' => 'The current sharing permission could not be saved.',
+        ),
+        'or'   => array(
+            'ceiling'               => 'That recipient choice is broader than the writer authorized, so it was not saved.',
+            'unauthorized_identity' => 'That recipient wording introduces an unauthorized identity (not an exact authorized match, Name Withheld, or a token-subset privacy redaction), so it was not saved.',
+            'missing_original'      => 'There is no authorized original recipient wording to approve.',
+            'missing_alternate'     => 'There is no authorized alternate recipient wording to approve.',
+            'schema4_live_lock'     => 'This letter is already published. Under the current schema, ordinary recipient edits would change the live public letter. Unpublish first, or use Keep private for immediate protective withholding. Separate draft/live recipient storage requires the prepared schema update.',
+            'missing'               => 'This letter has no status record, so the recipient approval was not saved.',
+            'storage'               => 'The public recipient approval could not be saved.',
         ),
         'areq' => array(
             'invalid'         => 'We couldn\'t log that request.',
@@ -3302,6 +3898,7 @@ function noelclark_v1_mail_room_admin_render_detail($mr_raw, $parsed) {
         $present   = noelclark_v1_mail_room_admin_verdict_presentation($view);
         noelclark_v1_mail_room_admin_render_status_save_notice();
         noelclark_v1_mail_room_admin_render_note_save_notice();
+        noelclark_v1_mail_room_admin_render_theme_save_notice();
         noelclark_v1_mail_room_admin_render_request_save_notice();
         ?>
         <header class="nc-mr-admin__detail-head">
@@ -3322,7 +3919,7 @@ function noelclark_v1_mail_room_admin_render_detail($mr_raw, $parsed) {
                     </div>
                 </div>
             </div>
-            <?php if (noelclark_v1_mail_room_admin_is_withdrawal_pending($row) || noelclark_v1_mail_room_admin_alert_failed($row)) : ?>
+            <?php if (noelclark_v1_mail_room_admin_is_withdrawal_pending($row) || noelclark_v1_mail_room_admin_alert_needs_attention($row)) : ?>
                 <div class="nc-mr-admin__detail-flags">
                     <?php noelclark_v1_mail_room_admin_render_flags($row); ?>
                 </div>
@@ -3330,15 +3927,22 @@ function noelclark_v1_mail_room_admin_render_detail($mr_raw, $parsed) {
         </header>
         <div class="nc-mr-admin__detail-grid">
             <?php
+            // A. Original correspondence + essential permission context.
             noelclark_v1_mail_room_admin_render_verdict($present);
             noelclark_v1_mail_room_admin_render_letter($row, $view);
+
+            // B. Active editorial work (status remains in the detail header above).
+            noelclark_v1_mail_room_admin_render_editorial_workspace($row, $parsed);
             noelclark_v1_mail_room_admin_render_recipient($row);
             if (function_exists('noelclark_v1_mail_room_admin_render_publication')) {
                 noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $events);
             }
-            noelclark_v1_mail_room_admin_render_next_steps($view);
-            noelclark_v1_mail_room_admin_render_rule_folds($view);
-            noelclark_v1_mail_room_admin_render_writer($row, $responses, $events, $view, $parsed);
+
+            // C. Letter-specific information and history.
+            noelclark_v1_mail_room_admin_render_letter_information($row, $responses, $events, $view, $parsed);
+
+            // D. General sharing reference (collapsed by default).
+            noelclark_v1_mail_room_admin_render_sharing_reference($view);
             ?>
         </div>
     </div>
@@ -3363,7 +3967,10 @@ function noelclark_v1_mail_room_admin_render_verdict($present) {
 }
 
 /**
- * Permission explanation and the three rule lists, collapsed.
+ * Permission explanation and the three rule lists (inner content).
+ *
+ * Used inside the consolidated sharing-reference fold. Does not wrap its own
+ * outer section so callers can place it under one collapsed summary.
  *
  * @param array<string, mixed> $view Letter view.
  * @return void
@@ -3376,9 +3983,9 @@ function noelclark_v1_mail_room_admin_render_rule_folds($view) {
         array('Always keep private', 'private', 'pv', 'lock'),
     );
     ?>
-    <section class="nc-mr-admin__rules" aria-label="Sharing rules">
-        <details class="card fold rule-fold">
-            <summary>Can this be shared?</summary>
+    <div class="nc-mr-admin__rules nc-mr-admin__rules--nested" aria-label="Sharing rules">
+        <div class="nc-mr-admin__reference-block">
+            <h4 class="fold-label">Can this be shared?</h4>
             <p class="fold-copy">“<?php echo esc_html((string) $view['explanation']); ?>”</p>
             <?php if ($view['notes'] !== array()) : ?>
                 <ul class="fold-list">
@@ -3387,17 +3994,90 @@ function noelclark_v1_mail_room_admin_render_rule_folds($view) {
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
-        </details>
+        </div>
         <?php foreach ($blocks as $block) : ?>
-            <details class="card fold rule-fold">
-                <summary><span class="eyebrow rule-label rule-label--<?php echo esc_attr($block[2]); ?>"><?php echo esc_html($block[0]); ?></span></summary>
+            <div class="nc-mr-admin__reference-block">
+                <h4 class="fold-label rule-label rule-label--<?php echo esc_attr($block[2]); ?>"><?php echo esc_html($block[0]); ?></h4>
                 <ul class="rules <?php echo esc_attr($block[2]); ?>">
                     <?php foreach ($cards[$block[1]] as $line) : ?>
                         <li><?php echo noelclark_v1_mail_room_admin_icon($block[3]); ?><span><?php echo esc_html($line); ?></span></li>
                     <?php endforeach; ?>
                 </ul>
-            </details>
+            </div>
         <?php endforeach; ?>
+    </div>
+    <?php
+}
+
+/**
+ * General sharing reference for the letter-detail page (collapsed by default).
+ *
+ * Consolidates next steps, rule lists, and Terms guidance. Letter-specific
+ * actionable warnings remain outside this fold.
+ *
+ * @param array<string, mixed> $view Letter view.
+ * @return void
+ */
+function noelclark_v1_mail_room_admin_render_sharing_reference($view) {
+    ?>
+    <section class="nc-mr-admin__reference" aria-label="Sharing reference">
+        <details class="card fold nc-mr-admin__reference-fold">
+            <summary>Sharing reference</summary>
+            <p class="muted fold-copy">General explanations for this letter’s sharing category. Essential permission and open decisions stay above.</p>
+            <?php noelclark_v1_mail_room_admin_render_next_steps($view); ?>
+            <?php noelclark_v1_mail_room_admin_render_rule_folds($view); ?>
+            <div class="nc-mr-admin__reference-block">
+                <h4 class="fold-label">Full sharing &amp; editing terms</h4>
+                <p class="muted fold-copy">Permission does not require publication (Terms §4). The limits below cite the Mail Room Submission Terms that apply to this letter.</p>
+                <h4 class="fold-label">What can be changed</h4>
+                <ul class="fold-list">
+                    <?php foreach ($view['guidance']['change'] as $line) : ?>
+                        <li><?php echo esc_html($line); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+                <h4 class="fold-label">What must stay private</h4>
+                <ul class="fold-list">
+                    <?php foreach ($view['guidance']['private'] as $line) : ?>
+                        <li><?php echo esc_html($line); ?></li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if ($view['notes'] !== array()) : ?>
+                    <h4 class="fold-label">Record notes</h4>
+                    <ul class="fold-list">
+                        <?php foreach ($view['notes'] as $note) : ?>
+                            <li><?php echo esc_html($note); ?></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            </div>
+        </details>
+    </section>
+    <?php
+}
+
+/**
+ * Active editorial workspace: themes and private notes.
+ *
+ * Editorial status remains in the detail header. Publication and recipient
+ * controls stay as their own sections immediately below.
+ *
+ * @param array<string, mixed> $row    Submission row.
+ * @param array{filters: array<string, string>, page: int} $parsed Parsed request.
+ * @return void
+ */
+function noelclark_v1_mail_room_admin_render_editorial_workspace($row, $parsed) {
+    ?>
+    <section class="card nc-mr-admin__editorial-workspace" aria-label="Editorial workspace">
+        <div class="nc-mr-admin__letter-head">
+            <h3 class="nc-mr-admin__letter-title">Editorial workspace</h3>
+        </div>
+        <p class="muted">Organize and annotate this letter. Themes and notes are private to Mail Room administration.</p>
+        <?php
+        if (function_exists('noelclark_v1_mail_room_admin_render_letter_themes')) {
+            noelclark_v1_mail_room_admin_render_letter_themes($row, $parsed);
+        }
+        noelclark_v1_mail_room_admin_render_private_note($row, $parsed);
+        ?>
     </section>
     <?php
 }
@@ -3477,6 +4157,7 @@ function noelclark_v1_mail_room_admin_recipient_choice_label($choice) {
  * @return void
  */
 function noelclark_v1_mail_room_admin_render_recipient($row) {
+    $mr_ref = isset($row['mr_ref']) ? (string) $row['mr_ref'] : '';
     $original = (isset($row['recipient_original']) && $row['recipient_original'] !== null)
         ? (string) $row['recipient_original']
         : '';
@@ -3492,45 +4173,56 @@ function noelclark_v1_mail_room_admin_render_recipient($row) {
     $hold = (isset($row['protective_hold']) && $row['protective_hold'] !== null)
         ? trim((string) $row['protective_hold'])
         : '';
-    $choice_label = noelclark_v1_mail_room_admin_recipient_choice_label($choice);
-    $operative_label = noelclark_v1_mail_room_admin_recipient_choice_label($operative);
 
-    if ($operative_label === '' && $operative !== '') {
-        $operative_label = $operative;
+    $publication_eligible = true;
+
+    if (function_exists('noelclark_v1_mail_room_admin_letter_view')) {
+        $probe_view = noelclark_v1_mail_room_admin_letter_view($row, array('ok' => true, 'rows' => array()));
+        $publication_eligible = isset($probe_view['mode'])
+            && (
+                (string) $probe_view['mode'] === 'anonymous'
+                || (string) $probe_view['mode'] === 'named'
+            );
     }
+
+    $presentation = function_exists('noelclark_v1_mail_room_admin_recipient_presentation')
+        ? noelclark_v1_mail_room_admin_recipient_presentation($row, $publication_eligible)
+        : array(
+            'kind'                 => 'not_provided',
+            'primary'              => 'Recipient: Name Not Provided',
+            'secondary'            => '',
+            'show_public_controls' => false,
+        );
     ?>
-    <section class="card nc-mr-admin__letter" aria-label="Private recipient">
+    <section class="card nc-mr-admin__letter" aria-label="Recipient">
         <div class="nc-mr-admin__letter-head">
             <h3 class="nc-mr-admin__letter-title">Recipient</h3>
         </div>
-        <p class="muted">Private submission data. This is not an approved public recipient.</p>
-        <?php if ($original === '' && $choice === '' && $wording === '') : ?>
-            <p class="muted">Not collected</p>
-        <?php else : ?>
-            <dl class="nc-mr-admin__letter-meta">
-                <div>
-                    <dt>As written</dt>
-                    <dd><?php echo $original !== '' ? esc_html($original) : noelclark_v1_mail_room_admin_muted_html('Not collected'); ?></dd>
-                </div>
-                <div>
-                    <dt>If shared</dt>
-                    <dd><?php echo $choice_label !== '' ? esc_html($choice_label) : noelclark_v1_mail_room_admin_muted_html('Not collected'); ?></dd>
-                </div>
-                <?php if ($choice === 'alternate' || $wording !== '') : ?>
-                    <div>
-                        <dt>Readers see</dt>
-                        <dd><?php echo $wording !== '' ? esc_html($wording) : noelclark_v1_mail_room_admin_muted_html('Not collected'); ?></dd>
-                    </div>
-                <?php endif; ?>
-            </dl>
+        <p class="nc-mr-admin__recipient-primary"><?php echo esc_html((string) $presentation['primary']); ?></p>
+        <?php if ((string) $presentation['secondary'] !== '') : ?>
+            <p class="nc-mr-admin__recipient-secondary"><?php echo esc_html((string) $presentation['secondary']); ?></p>
         <?php endif; ?>
-        <?php if ($operative === '') : ?>
-            <p class="muted">No approved public recipient.</p>
-        <?php else : ?>
-            <p class="muted"><?php echo esc_html('Approved public display: ' . $operative_label); ?></p>
+        <?php if ($publication_eligible && $choice === 'alternate' && $wording !== '' && $original !== '' && $wording !== $original) : ?>
+            <p class="muted"><?php echo esc_html('As written (private): ' . $original); ?></p>
         <?php endif; ?>
         <?php if ($hold !== '') : ?>
             <p class="muted"><?php echo esc_html('Protective hold: ' . $hold); ?></p>
+        <?php endif; ?>
+        <?php if (
+            $publication_eligible
+            && $mr_ref !== ''
+            && noelclark_v1_mail_room_admin_can_read()
+            && $operative !== ''
+            && $operative !== 'private'
+        ) : ?>
+            <form class="nc-mr-admin__recipient-approve" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <?php wp_nonce_field('noelclark_v1_mail_room_operative_recipient_' . $mr_ref); ?>
+                <input type="hidden" name="action" value="noelclark_v1_mail_room_set_operative_recipient">
+                <input type="hidden" name="mr" value="<?php echo esc_attr($mr_ref); ?>">
+                <input type="hidden" name="operative_recipient_display" value="private">
+                <input type="hidden" name="operative_recipient_wording" value="">
+                <button type="submit" class="btn">Withhold — Name Withheld</button>
+            </form>
         <?php endif; ?>
     </section>
     <?php
@@ -3909,7 +4601,26 @@ function noelclark_v1_mail_room_admin_render_new_request($row, $parsed, $withdra
 }
 
 /**
- * Writer card. Private contact, questionnaire, and the editorial note.
+ * Letter-specific information and history (section C).
+ *
+ * Private writer contact, questionnaire, permission records, requests,
+ * submission/admin records, and history. Themes and private notes live in the
+ * editorial workspace above. General Terms reference lives in the collapsed
+ * sharing-reference section below.
+ *
+ * @param array<string, mixed> $row       Submission row.
+ * @param array<string, mixed> $responses Questionnaire loader result.
+ * @param array<string, mixed> $events    Event loader result.
+ * @param array<string, mixed> $view      Letter view.
+ * @param array{filters: array{status: string, share: string, ref: string}, page: int, ref_invalid: bool, notices: string[]} $parsed Parsed request.
+ * @return void
+ */
+function noelclark_v1_mail_room_admin_render_letter_information($row, $responses, $events, $view, $parsed) {
+    noelclark_v1_mail_room_admin_render_writer($row, $responses, $events, $view, $parsed);
+}
+
+/**
+ * Writer card and letter-specific records.
  *
  * @param array<string, mixed> $row       Submission row.
  * @param array<string, mixed> $responses Questionnaire loader result.
@@ -3919,6 +4630,7 @@ function noelclark_v1_mail_room_admin_render_new_request($row, $parsed, $withdra
  * @return void
  */
 function noelclark_v1_mail_room_admin_render_writer($row, $responses, $events, $view, $parsed) {
+    unset($view);
     ?>
     <aside class="nc-mr-admin__side">
             <div class="card nc-mr-admin__writer">
@@ -3937,43 +4649,20 @@ function noelclark_v1_mail_room_admin_render_writer($row, $responses, $events, $
                     <summary>Questionnaire answers <span class="muted fold-note">Private</span></summary>
                     <?php noelclark_v1_mail_room_admin_render_questionnaires($responses, true); ?>
                 </details>
-                <?php noelclark_v1_mail_room_admin_render_private_note($row, $parsed); ?>
-                <details class="fold">
-                    <summary>Full sharing &amp; editing terms <span class="muted fold-note">Mail Room Submission Terms</span></summary>
-                    <p class="muted fold-copy">Permission does not require publication (Terms §4). The limits below cite the Mail Room Submission Terms that apply to this letter.</p>
-                    <h4 class="fold-label">What can be changed</h4>
-                    <ul class="fold-list">
-                        <?php foreach ($view['guidance']['change'] as $line) : ?>
-                            <li><?php echo esc_html($line); ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <h4 class="fold-label">What must stay private</h4>
-                    <ul class="fold-list">
-                        <?php foreach ($view['guidance']['private'] as $line) : ?>
-                            <li><?php echo esc_html($line); ?></li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <?php if ($view['notes'] !== array()) : ?>
-                        <h4 class="fold-label">Record notes</h4>
-                        <ul class="fold-list">
-                            <?php foreach ($view['notes'] as $note) : ?>
-                                <li><?php echo esc_html($note); ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-                </details>
+                <?php
+                // Keep letter-specific permission controls and open decisions visible —
+                // not inside the general sharing-reference fold.
+                noelclark_v1_mail_room_admin_render_author_sharing($row, $parsed);
+                noelclark_v1_mail_room_admin_render_requests($row, $events, $parsed);
+                ?>
                 <details class="fold">
                     <summary>Submission details</summary>
-                    <?php noelclark_v1_mail_room_admin_render_submission_details($row, $responses); ?>
+                    <?php noelclark_v1_mail_room_admin_render_submission_details($row, $responses, $events); ?>
                 </details>
                 <details class="fold">
                     <summary>Email alert details</summary>
                     <?php noelclark_v1_mail_room_admin_render_notification_facts($row); ?>
                 </details>
-                <?php
-                noelclark_v1_mail_room_admin_render_author_sharing($row, $parsed);
-                noelclark_v1_mail_room_admin_render_requests($row, $events, $parsed);
-                ?>
                 <details class="fold">
                     <summary>History</summary>
                     <?php noelclark_v1_mail_room_admin_render_events($events, true); ?>
@@ -4000,9 +4689,10 @@ function noelclark_v1_mail_room_admin_render_requests($row, $events, $parsed) {
  *
  * @param array<string, mixed> $row       Submission row.
  * @param array<string, mixed> $responses Questionnaire loader result.
+ * @param array<string, mixed>|null $events Optional events loader result for documented grants.
  * @return void
  */
-function noelclark_v1_mail_room_admin_render_submission_details($row, $responses) {
+function noelclark_v1_mail_room_admin_render_submission_details($row, $responses, $events = null) {
     $meaning = noelclark_v1_mail_room_admin_status_meaning($row['editorial_status']);
     echo '<dl class="nc-mr-admin__facts-list">';
     noelclark_v1_mail_room_admin_fact(
@@ -4011,6 +4701,18 @@ function noelclark_v1_mail_room_admin_render_submission_details($row, $responses
     );
     noelclark_v1_mail_room_admin_fact('Terms agreed', noelclark_v1_mail_room_admin_time_html($row['terms_accepted_at']));
     noelclark_v1_mail_room_admin_fact('Terms version', noelclark_v1_mail_room_admin_terms_version_html($row['legal_document_version']));
+
+    if (function_exists('noelclark_v1_mail_room_commercial_publication_status')) {
+        $event_rows = (is_array($events) && isset($events['rows']) && is_array($events['rows']))
+            ? $events['rows']
+            : null;
+        $commercial = noelclark_v1_mail_room_commercial_publication_status($row, $event_rows);
+        noelclark_v1_mail_room_admin_fact(
+            'Commercial publication',
+            esc_html((string) $commercial['label'])
+            . noelclark_v1_mail_room_admin_help_html('Derived from accepted Terms, sharing permission, and protective restrictions. Not an editorial selection decision. Private — never shown publicly.')
+        );
+    }
 
     if ($meaning !== '') {
         noelclark_v1_mail_room_admin_fact('Status', esc_html($meaning));
@@ -4813,15 +5515,24 @@ function noelclark_v1_mail_room_admin_render_notification_facts($row) {
     $statuses = noelclark_v1_mail_room_admin_notify_statuses();
     $stored   = (string) $row['notify_status'];
     $failed   = ($stored === NOELCLARK_V1_MAIL_ROOM_NOTIFY_FAILED);
+    $overdue  = noelclark_v1_mail_room_admin_alert_overdue($row);
 
     if (!isset($statuses[$stored])) {
         $status_html = noelclark_v1_mail_room_admin_muted_html('Unrecognized status') . ' '
             . noelclark_v1_mail_room_admin_code_html($stored);
     } else {
-        $status_html = ($failed
-                ? '<span class="nc-mr-admin__badge nc-mr-admin__badge--alert">' . esc_html($statuses[$stored]['label']) . '</span>'
-                : esc_html($statuses[$stored]['label']))
-            . noelclark_v1_mail_room_admin_help_html($statuses[$stored]['meaning']);
+        $label = $statuses[$stored]['label'];
+        $help  = $statuses[$stored]['meaning'];
+
+        if ($overdue) {
+            $label = 'Delayed — still waiting to send';
+            $help  = noelclark_v1_mail_room_admin_alert_overdue_summary();
+        }
+
+        $status_html = (($failed || $overdue)
+                ? '<span class="nc-mr-admin__badge nc-mr-admin__badge--alert">' . esc_html($label) . '</span>'
+                : esc_html($label))
+            . noelclark_v1_mail_room_admin_help_html($help);
     }
 
     noelclark_v1_mail_room_admin_fact('Status', $status_html);

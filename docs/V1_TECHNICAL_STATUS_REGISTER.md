@@ -19,11 +19,12 @@ Status vocabulary used below (do not collapse into a generic COMPLETE):
 - Integrated
 - Promoted
 
-Last register preparation: **December 9, 2026** (America/New_York).  
-Evidence basis: Master Project Reconciliation; Project Stabilization;
-Mail Room Security Cleanup; Consolidated V1 Development Baseline;
-Organic B final reconciliation / Dev deploy / iPad hover confirmation;
-Mail Room envelope/letter V4 Development acceptance + GitHub reconciliation.
+Last register preparation: **December 11, 2026** (America/New_York).  
+Evidence basis: prior Dec 8–9 baseline plus Mail Room private editorial
+Themes workstream (Development deploy + owner verification Dec 11);
+administrative letter-detail hierarchy; Themes management UI;
+transactional soft consolidation; administrative preview scroll correction
+(separately verified; minor white-arrow defect deferred).
 
 ---
 
@@ -85,8 +86,10 @@ Statuses are technical/evidence statuses, not creative sign-off unless noted.
 | Contemporary Mail Room visitor frontend | Implemented (approved V4 envelopes + letters) | Deployed on Dev; runtime hashes matched worktree Dec 9 | Owner: native **iPhone** experience approved Dec 9 |
 | Historical Mail Room correspondence (seed + V4 envelopes/letters) | Implemented (approved V4 + postage eligibility) | Deployed on Dev; runtime hashes matched worktree Dec 9 | Owner: native **iPhone** experience approved Dec 9; constrained iPad/in-app defects **deferred** |
 | Mail Room submission backend | Implemented | Present | Destructive retests not authorized Dec 8 |
-| Mail Room private admin | Implemented in code (`admin-inbox.php` et al.) | Present; hashes matched baseline for `admin-inbox.php` | wp-admin visual smoke **OUTSTANDING**; Handoff text stale vs code |
-| Mail Room publication backend | Not implemented (seed `mail-room-data.js`) | Seed-driven WHAT ARRIVED | Deferred |
+| Mail Room private admin | Implemented (`admin-inbox.php` et al.) | Present on Dev | Letter-detail hierarchy + Themes management **Owner verified** Dec 11; Handoff text still stale vs code |
+| Mail Room private editorial Themes | **Implemented locally** + **Deployed to Development** (feature-scoped storage; assign/persist; inbox filter/search; soft consolidate; management UI) | **Installed** on Dev (owner-triggered installer after DB backup); runtime files hash-matched Dec 11 | **Owner verified** on Development Dec 11 (create/assign/persist/inbox/filter/management/combine). Offline suite PASS. Private-only — never public tags/REST/feeds. See §F Themes |
+| Mail Room publication backend | **Implemented locally** (admin → `nc_mr_publications` → allowlisted `publishedArtifacts` merge with seed; Name Withheld; recipient approval; correspondence-date prep; no render-time slug) | **Deployed to Development** Dec 9, 2026 (limited runtime package; remote SHA matched) | Offline **143 PASS / 0 FAIL**; non-mutating public HTTP smoke done; **authenticated admin / owner E2E pending**; Terms prod3 pending legal review / not active |
+| Mail Room commercial publication rights | **Owner-approved product direction**; derived private indicator + inbox filter (batch events; filter-before-pagination) + dormant submission notice under prod1; synthetic Terms offline-only | **Deployed to Development** (module + wiring); **Terms not activated**; **Not legally effective** | Runtime allowlist empty; commercial notice gated off on Dev; qualified legal review + distinct Terms version still required; documented-grant UI **not** activated |
 | P.S. Journey | Implemented | Present | Owner approval **UNKNOWN** beyond copy commits |
 | Writing / Music / Art formats | Templates + browse registry present | Present | Collective room completion **UNKNOWN** |
 | EGO/VULNERABILITY (Invisible Thread) | Page/assets present | Template present | Owner approval **UNKNOWN** |
@@ -164,11 +167,110 @@ Do **not** infer owner visual approval for other features from code presence or 
 | Live WP save/reopen for smaller icon combinations | Not separately verified |
 | Prior HTTP 429 under heavy Dev testing | Risk remains |
 
+### Mail Room administrative publication workflow (Dec 9, 2026)
+
+| Checkpoint | Status |
+|---|---|
+| Product / editorial decisions (Name Withheld; independent recipient privacy; three date records; Terms revisions A–E) | **Owner-approved** product/editorial direction; **Pending legal review** for Terms |
+| Local implementation (Public Version visibility, chips, public feed, Name Withheld, operative recipient approval, correspondence-date prep, draft/live separation helpers, admin envelope/letter preview, destination correction, Terms prod3 snapshot, schema v5 prep) | **Implemented locally** on `development/v1` @ HEAD `2cb7b77` (**Uncommitted**) |
+| Phase B / final local corrections / deploy-turn corrections (shared preview; **no render-time slug**; Save-draft identity; admin CSS isolation; schema-4 live lock; strict redaction) | **Implemented locally** + **Deployed to Development** Dec 9, 2026 |
+| Offline suite `tests/mail-room-publication/run-offline-checks.php` | **Offline tested** — **149 PASS / 0 FAIL** after runtime-failure corrections (offline/simulation only; not WP/MySQL integration) |
+| Active Terms | Still `mail-room-submission-terms-2026-10-11-prod1` (SHA `22c2a8c7…`) — **unchanged** (code/config + Dev submit localization) |
+| Proposed Terms snapshot | `mail-room-submission-terms-2026-12-09-prod3` (SHA `8540b31e…`) — **Pending legal review**; **Pending Terms activation authorization**; seed prepared, **not executed**; **not uploaded** |
+| Schema v5 (correspondence_date + publication draft/live presentation columns) | Prepared in `schema-v5-pending.php` only — **not** wired into `install.php` / `functions.php`; `SCHEMA_VERSION` remains **4** — **Pending migration authorization**; **not uploaded** |
+| Development deploy / remote checksum verification | **Deployed to Development**; 16/16 runtime files remote SHA **MATCH**; protected public CSS **unchanged**; excluded files **not** uploaded |
+| Non-mutating public HTTP smoke | **Performed** on `[REDACTED_DEV_HOST].wpengine.com` (landing/home/Mail Room/submit localization/assets/seed data); no fatals observed |
+| Authenticated wp-admin / publication E2E | **Deferred to owner** (no authorized admin session in this assignment) |
+| Owner device testing of new publication controls | **Suspended Dec 9** after iPad Safari submission failures; **agent Chrome interactive retest PASS** after Terms-panel wiring; **owner iPad retest still pending** |
+| Edge-cache verification after publish/unpublish | **Pending** (page `cache-control` headers observed ≠ edge proof) |
+| Commit / push / PR | **Not authorized** — cumulative work remains **uncommitted** |
+| Deferred constrained iPad / embedded-browser defects | **Not fixed** (unchanged) |
+
+Deploy-turn local corrections notes (Dec 9, 2026):
+
+- Permanent `public_slug` is **not** allocated when Public Version merely renders; explicit **Save draft** (or other existing explicit publication-prep writes) inserts the publication row and assigns identity. Pre-save note instructs the owner to save once for stable public presentation.
+- Admin public CSS/JS enqueue is limited to authenticated letter-detail; `mail-room-admin.css` adds containment / WP chrome font restoration; public `mail-room.css` SHA unchanged.
+- Recipient private card remains reference + protective withhold; Approve and publish remains explicit.
+- Schema 4: ordinary operative recipient edits blocked while published; protective private withhold allowed.
+- Redaction validation remains token-subset based; initials inventing new tokens are **not** auto-accepted — documented policy gap.
+- Recipient-specific author-request handling is **not** implemented; protective withhold/unpublish remain available.
+
+### Mail Room commercial publication rights (Dec 9, 2026)
+
+| Aspect | Status |
+|---|---|
+| Owner-approved product direction | **Recorded** — commercial eligibility from existing sharing permission + accepted Terms + documented restrictions; no separate writer commercial question |
+| Approved submission notice wording | **Prepared** in submit JS; **inactive** on Dev (`commercialNoticeEnabled` empty; prod1 active) |
+| Local implementation (derived private indicator + inbox filter + dormant notice + legal schedule + fail-closed grants + offline-only synthetic Terms) | **Implemented locally** / **Uncommitted** / **Deployed to Development** |
+| Detail/filter consistency | Same `noelclark_v1_mail_room_commercial_publication_status()` for detail + inbox; inbox batches commercial events; commercial/share filters run on unpaged population then paginate |
+| Offline tests | **149 PASS / 0 FAIL** including commercial provenance / synthetic isolation / notice gating / Terms panel wiring / CONTINUE+Send gates |
+| Legal drafting | **Pending** — see `MAIL_ROOM_SUBMISSION_TERMS-COMMERCIAL-CHANGE-SCHEDULE.md`; prod3 needs further commercial revision; do not overwrite prod1/prod3 |
+| Qualified legal review | **Pending** |
+| Commercial evidence / documented-grant admin control | **Inspected / documented**; **not activated** (no new recording UI; no actual grants created) |
+| Schema implications | **No new DB columns** for the indicator (derived). Event type `commercial_authorization_documented` (trusted only with provenance). Schema-5 unrelated. |
+| Deployment | **Deployed to Development** (runtime module present; remote SHA matched) |
+| Runtime verification (admin indicator/filter) | **Pending owner** authenticated checks |
+| Terms activation | **Pending** — administrative indicator is **not** legal effectiveness |
+
+Do **not** treat commercial publishing rights as legally effective merely because the administrative indicator exists.
+
+### Mail Room private editorial Themes (Dec 11, 2026)
+
+Owner-verified private administrative vocabulary for organizing correspondence.
+Themes describe letters/experiences — not people. **Private editorial metadata
+only** (never public tags, feeds, REST, or visitor UI).
+
+| Checkpoint | Status |
+|---|---|
+| Product direction (organic vocabulary; soft consolidate; private-only; RED/YELLOW/GREEN letters all eligible) | **Owner approved** |
+| Letter-detail administrative hierarchy A–D (correspondence → editorial workspace → letter info → collapsed Sharing reference) | **Owner approved** (browser evaluation; not a visitor redesign) |
+| Themes management interface (Theme / Letters / Manage; Edit → New Name + Combine sections; named combine confirmation) | **Owner approved** / **Owner verified** on Development Dec 11 |
+| Feature-scoped schema (`schema-themes-pending.php`; option `noelclark_v1_mail_room_themes_schema_version`) | **Installed on Development** by owner after WP Engine DB backup; **does not** advance main `SCHEMA_VERSION` |
+| Main Mail Room schema | Remains **4** |
+| Active Submission Terms | Remain **prod1** |
+| Prod5 / legal review | **Parked** — not activated |
+| Schema-5 pending work | **Unchanged / parked** |
+| Local implementation (`themes.php`, `admin-themes.php`, `schema-themes-pending.php`, admin-read/inbox wiring, `mail-room-admin.css`, offline tests) | **Committed** on `development/v1` (scoped Themes reconcile; commercial help-text hunk kept uncommitted locally) |
+| Development deployments (successive scoped uploads Dec 11) | Themes storage UI → assignment POST fix + hierarchy → management workflow → sections/select-height refinement; final stamp `themes-mgmt-sections-dev-deploy-20261211T220733Z` |
+| Theme create / assign / persist / inbox Theme filter / Themes management / combine | **Owner verified** on Development Dec 11 (**owner browser** on authenticated Dev — not agent WP/MySQL E2E) |
+| Transactional soft consolidation (InnoDB; associations preserved; no letter deletion; source soft-merged into destination) | **Deployed**; owner exercised combine path; offline contract coverage PASS — **not** a claim of comprehensive database-integrity proof under injected failures |
+| Administrative preview scroll unlock | **Separately verified** earlier; preserved through Themes CSS deploys |
+| Deferred minor white-arrow administrative preview defect | **Deferred** cosmetic/UX polish — **not** a launch blocker; do not reopen with Themes work |
+| Offline suite `tests/mail-room-themes/run-offline-checks.php` | **Offline tested** — all checks PASS (syntax/static/contract only; **not** WP/MySQL integration; **not** exhaustive private free-text search coverage) |
+| Public Mail Room / private-boundary smoke after deploys | **Runtime checked** (HTTP 200; no public fatals; no private Themes markup on public HTML) |
+| Authenticated agent WP/MySQL E2E | **Not performed** in agent sessions (owner browser covered management/assign/combine paths on Dev) |
+| Comment-only Development/runtime discrepancy | Dev `admin-inbox.php` still has mangled PHPDoc fragments (`Next steps/**`, `Changes the writer asked for/**`) from hierarchy package assembly. **Local/commit copy repairs comments only.** Executable hierarchy owner-verified. **No separate comment-repair deploy authorized.** |
+| Unrelated commercial help-text (local) | Pending wording refinement preserved **uncommitted** in worktree (`Documented authorization…`); excluded from Themes commit |
+| Repository reconcile commit / push | **Commit authorized and completed** on `development/v1`; **push not authorized** |
+| Staging / Production | **Not deployed** |
+
+**Boundaries (do not collapse):** installed Themes storage ≠ main schema migration;
+owner-verified admin UX ≠ Staging/Production promotion; offline PASS ≠ full
+WP/MySQL integration proof; owner browser verification ≠ exhaustive free-text search or DB integrity audit;
+administrative hierarchy approval ≠ visitor-facing redesign;
+deferred white-arrow ≠ launch blocker.
+
+### Mail Room owner runtime test failures + corrections (Dec 9, 2026)
+
+| Item | Status |
+|---|---|
+| Alternate hostname `[REDACTED_DEV_HOST].wpengine.com` initialization | Owner reported no envelopes / WRITE inert on iPad Safari. Agent Chrome with CDP Basic Auth **did** render envelopes; fonts still CORS-blocked from powered.com absolute URLs. **Canonical siteurl/home is powered.com** — alternate host is **not** the intended complete interactive target; do not change siteurl/home/DNS/auth without separate authorization. |
+| Owner powered.com hostname observations | Envelopes + WRITE worked; REVIEW & SEND blocked by Terms-unavailable message; after back-nav, age checkbox checked but CONTINUE reportedly inert on actual iPad Safari. |
+| Submission Terms retrieval failure | **Root cause:** `#mail-submit-terms` never rendered — `noelclark_v1_mail_room_render_terms_panel()` existed but was **never called** from `page-mail-room.php` (pre-existing wiring gap; **not** introduced by the 16-file publication package). No Terms HTTP fetch exists; fail-closed JS requires `data-terms-status="ok"`. |
+| Correction | Wired `noelclark_v1_mail_room_render_terms_panel()` into `page-mail-room.php` submit dialog. After deploy: `data-terms-status="ok"`; prod1 body present via legal registry (application HTML evidence; no DB mutation). |
+| CONTINUE / back-navigation | Agent Chrome could not reproduce dead CONTINUE after back-nav. Hardened anyway: Continue uses `aria-disabled` (not `disabled`) so WebKit clicks fire; age checkbox DOM/state sync on click+change; goNext still enforces age. |
+| Send enablement | SEND now `disabled` until Terms accepted; re-render on agreement checkbox change. |
+| Deployment | Development-only upload of `page-mail-room.php` + `assets/js/mail-room-submit.js`; remote SHA MATCH; scoped backup `backups/dev-mail-room-20261209-1635ET-runtime-fix`; original `backups/dev-mail-room-20261209-1620ET` preserved. |
+| Interactive browser verification | Agent Chrome (820px, not actual iPad): items 1–15, 17–23 PASS; item 16 PASS after Send-gate revision. **No actual submission.** |
+| Recipient/date collection | **Intentionally inactive** under schema 4 / prod1 — not a defect. |
+| Commercial notice | Remains inactive under prod1. |
+| Owner iPad verification | **Remaining** — owner testing suspended pending retest on powered.com. |
+
 ### Other
 
 | Checkpoint | Status |
 |---|---|
-| Private Mail Room wp-admin menu visual smoke | **OUTSTANDING** |
+| Private Mail Room wp-admin menu visual smoke | Partially superseded Dec 11 — Themes + letter-detail hierarchy **Owner verified**; broader menu chrome smoke still not claimed |
 | Pull Quotes editor/runtime owner verification | **UNKNOWN** / outstanding |
 | Highlights live submit/display owner verification | **UNKNOWN** / outstanding |
 | Full recursive Dev↔repo theme hash | Not done |
@@ -203,10 +305,21 @@ Previously addressed in code (do not reopen without new evidence):
 - Pull Quotes Phase 1 verification + PR housekeeping.  
 - Highlights live verification pass.  
 - Contact abuse-control beyond nonce/honeypot (authority open item).  
-- Mail Room publication backend (later slice).  
+- Mail Room publication workflow **owner E2E on Development** (limited schema-4/prod1 runtime package **deployed** Dec 9, 2026; migration / Terms activation still separately authorized).
+- Mail Room Terms prod3 **qualified legal review**, registry verification, then authorized seed + activation order.
+- Mail Room commercial evidence workflow UI activation (after legal/evidence requirements approved).
+- Mail Room schema v5 migration authorization (keep SCHEMA_VERSION at 4 until approved).
+- Recipient-specific author-request / privacy lifecycle review (broader assignment; not implemented here).
+- Policy decision on whether initials/abbreviations that invent new tokens may count as privacy redactions.
+- Verify `hi@noelclark.com` operational monitoring before Terms activation dependency claims.
+- WP Engine edge-cache fresh-load tests after publication / unpublication / permission changes (HTTP headers ≠ edge proof).
+
 - Crossing legacy vocabulary hygiene (Feature 01 notes).  
 - Mail Room constrained-window responsive polish (see §H2) — **STOP** further
   responsive design work until separately authorized.
+- Mail Room administrative preview **white-arrow** minor defect — **deferred**
+  cosmetic/UX polish (**not** a launch blocker; preview scroll unlock separately
+  verified; do not bundle with Themes).
 
 ### H2. Mail Room deferred responsive defects (acknowledged; not resolved)
 
@@ -282,7 +395,21 @@ Avoid unnecessary long-lived side branches from obsolete tips.
 | V1 register + engineering workflow docs | Dec 8–9, 2026 | `a9ee1aa` |
 | Mail Room V4 + responsive corrections on Dev | Dec 8–9, 2026 | Dev theme; `mail-room.css` SHA `6bb942ca…` |
 | Owner native iPhone Mail Room acceptance | Dec 9, 2026 | Device testing (owner) |
-| Mail Room Dev↔repo reconciliation on `development/v1` | Dec 9, 2026 | See latest commit on branch |
+| Mail Room Dev↔repo reconciliation on `development/v1` | Dec 9, 2026 | `2cb7b775cd7cea3b884f8e9a6f2c47004f442b62` |
+| Administrative publication workflow local implementation | Dec 9, 2026 | Local only @ baseline `2cb7b77`; not committed/deployed |
+| Publication workflow Phase A completion (Name Withheld, recipient approval, date prep, Terms prod3, preview) | Dec 9, 2026 | Local only @ `2cb7b77`; uncommitted; Terms not active; migration not run |
+| Publication workflow Phase B predeployment review | Dec 9, 2026 | Local corrections + offline review; uncommitted |
+| Publication workflow final local corrections | Dec 9, 2026 | Shared preview, schema-4 live lock, strict redaction, Dev package prep; uncommitted |
+| Commercial publication rights local implementation | Dec 9, 2026 | Derived indicator + filter + dormant notice + legal schedule; uncommitted; Terms not activated |
+| Controlled Development deployment (16-file runtime manifest) | Dec 9, 2026 | Scoped backup `backups/dev-mail-room-20261209-1620ET`; remote SHA MATCH; offline 143 PASS; public HTTP smoke; uncommitted; no Staging/Production |
+| Owner runtime Terms/CONTINUE failures + Dev correction deploy | Dec 9, 2026 | Wired Terms panel in `page-mail-room.php`; submit.js Continue/Send gates; backup `…1635ET-runtime-fix`; offline 149 PASS; Chrome interactive verify; owner iPad retest pending; uncommitted |
+| Private editorial Themes local implementation | Dec 11, 2026 | Feature-scoped schema + helpers + admin UI; offline suite; uncommitted |
+| Themes Dev install (owner) + assignment blocker investigation | Dec 11, 2026 | Storage installed after DB backup; `mr_id` load + POST `mr` fix |
+| Letter-detail hierarchy + Sharing reference spacing on Dev | Dec 11, 2026 | Owner-approved hierarchy; spacing refinement deployed |
+| Themes management UI final refinement on Dev | Dec 11, 2026 | Stamp `themes-mgmt-sections-dev-deploy-20261211T220733Z`; Safari select height fix |
+| Themes workstream owner verification on Development | Dec 11, 2026 | Create/assign/persist/inbox/management/combine **Owner verified** |
+| Themes repository reconciliation preparation | Dec 11, 2026 | Dev↔worktree alignment + register update; prep only |
+| Themes scoped reconcile commit on `development/v1` | Dec 11, 2026 | Owner-verified Themes workstream + admin preview correction + docs; commercial help-text hunk excluded; **no push** |
 
 ---
 

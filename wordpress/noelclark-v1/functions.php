@@ -33,11 +33,15 @@ require get_template_directory() . '/inc/mail-room/rest-questionnaire.php';
 require get_template_directory() . '/inc/mail-room/terms-display.php';
 require get_template_directory() . '/inc/mail-room/window-scenes.php';
 require get_template_directory() . '/inc/social/reactions.php';
+// Private themes: feature-scoped schema defs + helpers. Install is NOT auto-run.
+require get_template_directory() . '/inc/mail-room/schema-themes-pending.php';
+require get_template_directory() . '/inc/mail-room/themes.php';
 
 if (is_admin()) {
     require get_template_directory() . '/inc/mail-room/admin-read.php';
     require get_template_directory() . '/inc/mail-room/admin-inbox.php';
     require get_template_directory() . '/inc/mail-room/admin-publish.php';
+    require get_template_directory() . '/inc/mail-room/admin-themes.php';
 }
 
 /**

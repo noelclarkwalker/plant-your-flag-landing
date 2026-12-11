@@ -192,6 +192,7 @@ function noelclark_v1_mail_room_admin_event_labels() {
         NOELCLARK_V1_MAIL_ROOM_EVENT_PERMISSION_CHANGE_REQUESTED => 'Asked to change sharing permission',
         NOELCLARK_V1_MAIL_ROOM_EVENT_PERMISSION_CHANGE_DECIDED   => 'Decision on changing sharing permission',
         NOELCLARK_V1_MAIL_ROOM_EVENT_OPERATIVE_TREATMENT_CHANGED => 'Current sharing permission changed',
+        NOELCLARK_V1_MAIL_ROOM_EVENT_OPERATIVE_RECIPIENT_CHANGED => 'Public recipient approval changed',
         NOELCLARK_V1_MAIL_ROOM_EVENT_AUTHOR_REQUEST_LOGGED       => 'Request logged',
         NOELCLARK_V1_MAIL_ROOM_EVENT_AUTHOR_REQUEST_PROGRESS     => 'Request progress recorded',
         NOELCLARK_V1_MAIL_ROOM_EVENT_AUTHOR_CREDIT_CONFIRMED     => 'Public credit confirmation recorded',
@@ -238,14 +239,49 @@ function noelclark_v1_mail_room_admin_prepare($sql, $args) {
 }
 
 /**
+ * Sanitize administrative free-text search input.
+ *
+ * Private inbox only. Not registered with public WordPress search.
+ *
+ * @param mixed $raw Raw query.
+ * @return string Empty when unusable; max 200 characters.
+ */
+function noelclark_v1_mail_room_admin_sanitize_search_query($raw) {
+    if (!is_string($raw)) {
+        return '';
+    }
+
+    $query = trim(preg_replace('/\s+/u', ' ', $raw));
+
+    if ($query === '') {
+        return '';
+    }
+
+    $length = function_exists('mb_strlen') ? mb_strlen($query) : strlen($query);
+
+    if ($length < 2) {
+        return '';
+    }
+
+    if ($length > 200) {
+        $query = function_exists('mb_substr') ? mb_substr($query, 0, 200) : substr($query, 0, 200);
+    }
+
+    return $query;
+}
+
+/**
  * WHERE fragment + args for validated inbox filters.
  *
  * Filters must already be allowlisted by the caller.
+ * Theme and free-text (`q`) combine with status/ref; share/commercial stay PHP-side.
  *
- * @param array{status: string, share: string, ref: string} $filters Validated filters.
+ * @param array{status: string, share: string, commercial?: string, ref: string, theme?: string, q?: string} $filters Validated filters.
  * @return array{0: string, 1: mixed[]}
  */
 function noelclark_v1_mail_room_admin_inbox_where($filters) {
+    global $wpdb;
+
     $where = '';
     $args  = array();
 
@@ -259,8 +295,30 @@ function noelclark_v1_mail_room_admin_inbox_where($filters) {
         $args[] = $filters['ref'];
     }
 
+    $theme_ref = isset($filters['theme']) ? (string) $filters['theme'] : '';
+
+    if ($theme_ref !== '' && function_exists('noelclark_v1_mail_room_themes_available') && noelclark_v1_mail_room_themes_available()) {
+        $tables = noelclark_v1_mail_room_themes_table_names();
+        $where .= ' AND EXISTS ('
+            . "SELECT 1 FROM {$tables['links']} tl "
+            . "INNER JOIN {$tables['themes']} tt ON tt.id = tl.theme_id "
+            . 'WHERE tl.mr_id = s.id AND tt.theme_ref = %s AND tt.merged_into_id IS NULL'
+            . ')';
+        $args[] = $theme_ref;
+    }
+
+    $search = isset($filters['q']) ? (string) $filters['q'] : '';
+
+    if ($search !== '') {
+        $like    = '%' . $wpdb->esc_like($search) . '%';
+        $where  .= ' AND (s.letter_body LIKE %s OR (st.private_note IS NOT NULL AND st.private_note LIKE %s))';
+        $args[]  = $like;
+        $args[]  = $like;
+    }
+
     return array($where, $args);
 }
+
 
 /**
  * One page of inbox rows, newest accepted first.
@@ -326,9 +384,12 @@ function noelclark_v1_mail_room_admin_query_inbox($filters, $page, $unpaged = fa
 
     $rows = $wpdb->get_results(
         $wpdb->prepare(
-            "SELECT s.mr_ref, s.accepted_at, s.sharing_choice, s.public_credit, LEFT(s.letter_body, %d) AS excerpt, "
-            . 'st.editorial_status, st.operative_treatment, st.operative_public_credit, st.withdrawal_request_status, '
-            . 'j.status AS notify_status, '
+            "SELECT s.id AS mr_id, s.mr_ref, s.accepted_at, s.sharing_choice, s.public_credit, "
+            . 's.legal_document_version, LEFT(s.letter_body, %d) AS excerpt, '
+            . 'st.editorial_status, st.operative_treatment, st.operative_public_credit, '
+            . 'st.withdrawal_request_status, st.protective_hold, '
+            . 'j.status AS notify_status, j.attempts AS notify_attempts, '
+            . 'j.created_at AS notify_created_at, j.last_attempt_at AS notify_last_attempt_at, '
             . "(SELECT COUNT(*) FROM {$responses} q WHERE q.associated_mr_id = s.id) AS q_count "
             . "FROM {$submissions} s "
             . "LEFT JOIN {$state} st ON st.mr_id = s.id "
@@ -441,7 +502,7 @@ function noelclark_v1_mail_room_admin_load_submission($mr_ref) {
 
     $row = $wpdb->get_row(
         $wpdb->prepare(
-            'SELECT s.mr_ref, s.letter_body, s.sharing_choice, s.public_credit, s.age_attested, '
+            'SELECT s.id AS mr_id, s.mr_ref, s.letter_body, s.sharing_choice, s.public_credit, s.age_attested, '
             . 's.legal_document_version, s.terms_accepted_at, s.accepted_at, '
             . 's.recipient_original, s.recipient_display_choice, s.recipient_public_wording, '
             . 'ld.id IS NOT NULL AS legal_on_record, '
@@ -450,6 +511,7 @@ function noelclark_v1_mail_room_admin_load_submission($mr_ref) {
             . 'st.operative_recipient_display, st.operative_recipient_wording, st.protective_hold, '
             . 'st.withdrawal_request_status, st.private_note, st.updated_at AS state_updated_at, '
             . 'j.status AS notify_status, j.attempts AS notify_attempts, '
+            . 'j.created_at AS notify_created_at, '
             . 'j.last_attempt_at AS notify_last_attempt_at, j.last_error_code AS notify_last_error_code '
             . "FROM {$submissions} s "
             . "LEFT JOIN {$participants} p ON p.id = s.accepted_participant_id "
