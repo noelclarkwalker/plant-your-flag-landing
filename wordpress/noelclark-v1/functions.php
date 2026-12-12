@@ -10,6 +10,7 @@ if (!defined('ABSPATH')) {
 }
 
 require get_template_directory() . '/inc/enqueue.php';
+require get_template_directory() . '/inc/seo.php';
 require get_template_directory() . '/inc/ps-journey.php';
 require get_template_directory() . '/inc/ps-highlights.php';
 require get_template_directory() . '/inc/ps-pull-quotes.php';

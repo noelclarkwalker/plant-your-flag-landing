@@ -241,7 +241,7 @@ only** (never public tags, feeds, REST, or visitor UI).
 | Authenticated agent WP/MySQL E2E | **Not performed** in agent sessions (owner browser covered management/assign/combine paths on Dev) |
 | Comment-only Development/runtime discrepancy | Dev `admin-inbox.php` still has mangled PHPDoc fragments (`Next steps/**`, `Changes the writer asked for/**`) from hierarchy package assembly. **Local/commit copy repairs comments only.** Executable hierarchy owner-verified. **No separate comment-repair deploy authorized.** |
 | Unrelated commercial help-text (local) | Pending wording refinement preserved **uncommitted** in worktree (`Documented authorization…`); excluded from Themes commit |
-| Repository reconcile commit / push | **Commit authorized and completed** on `development/v1`; **push not authorized** |
+| Repository reconcile commit / push | **Committed and pushed** to `origin/development/v1` (`f72a37e`) |
 | Staging / Production | **Not deployed** |
 
 **Boundaries (do not collapse):** installed Themes storage ≠ main schema migration;
@@ -249,6 +249,33 @@ owner-verified admin UX ≠ Staging/Production promotion; offline PASS ≠ full
 WP/MySQL integration proof; owner browser verification ≠ exhaustive free-text search or DB integrity audit;
 administrative hierarchy approval ≠ visitor-facing redesign;
 deferred white-arrow ≠ launch blocker.
+
+### Website SEO / social metadata foundation (Dec 12, 2026)
+
+Theme-owned `inc/seo.php` (Person + WebSite JSON-LD; Jetpack OG suppressed via filter).
+
+| Checkpoint | Status |
+|---|---|
+| Owner-approved destination descriptions (7 revised + preserved John Clark / Return to Nature / Contact) | **Owner approved** Dec 12, 2026 — implemented exactly; **confirmed on Development HTML** |
+| Automation default for future eligible public works | **Owner approved** — public catalog summary / safe fallbacks; no routine owner SEO fields |
+| P.S. medium query URLs | Distinct social title/description/image; **canonical = `/ps/`**; **`og:url` = `/ps/?medium=…`** (local refinement); **out of sitemap** |
+| Individual public P.S. work pages | Independent canonical + automatic metadata **confirmed on Dev** (representative works) |
+| Mail Room | Page-level meta only; `?letter=` → canonical `/mail-room/` + noindex; letter body/private fields **not** in `<head>` |
+| Document titles | Existing approved parts **preserved**; WP Engine tagline **absent** on verified destinations |
+| Nonproduction indexing | Basic Auth 401 without credentials; `robots.txt` `Disallow: /`; meta `noindex,nofollow`; `wp-sitemap.xml` **404** |
+| Production indexing | **Not activated** — launch authorization required |
+| Local offline SEO suite | **120 PASS / 0 FAIL** |
+| Development runtime verification | **16 PASS** (stamp `seo-canonical-og-dev-deploy-20261212T093936Z` final `seo.php`) |
+| Homepage canonical | Dev runtime: exactly one `link rel=canonical` → environment `home_url('/')` |
+| Platform social preview crawlers | **Not verified** |
+| Protected / members SEO boundaries | Offline fixtures; Dev `/ps/lavender-nostalgia/` → **404**; public `<head>` + letter deep-link privacy runtime-verified |
+| Deferred | Per-letter SEO/share cards (owner approval); dedicated landscape share asset |
+| Entrance restructuring (Two Doors) | Owner direction recorded for **separate** workstream; homepage/PYF metadata revisit then — **not** changed here |
+| Production Jetpack coexistence | Filter coded; **Production verification outstanding** |
+| Production indexing | **Not activated** — separate launch authorization |
+| Repository reconciliation | **Prepared** — SEO-only proposed inclusion; Dev publication drift in `functions.php`/`enqueue.php` **excluded** and documented; **no commit/push yet** |
+
+Do not treat correspondence-led positioning discussion or Dec 11 manifesto copy as Product Model amendments here.
 
 ### Mail Room owner runtime test failures + corrections (Dec 9, 2026)
 
@@ -409,7 +436,13 @@ Avoid unnecessary long-lived side branches from obsolete tips.
 | Themes management UI final refinement on Dev | Dec 11, 2026 | Stamp `themes-mgmt-sections-dev-deploy-20261211T220733Z`; Safari select height fix |
 | Themes workstream owner verification on Development | Dec 11, 2026 | Create/assign/persist/inbox/management/combine **Owner verified** |
 | Themes repository reconciliation preparation | Dec 11, 2026 | Dev↔worktree alignment + register update; prep only |
-| Themes scoped reconcile commit on `development/v1` | Dec 11, 2026 | Owner-verified Themes workstream + admin preview correction + docs; commercial help-text hunk excluded; **no push** |
+| Themes scoped reconcile commit on `development/v1` | Dec 11, 2026 | Owner-verified Themes workstream + admin preview correction + docs; commercial help-text hunk excluded |
+| Themes push to `origin/development/v1` | Dec 11, 2026 | Remote HEAD `f72a37e` |
+| SEO foundation local implementation + owner description approval | Dec 12, 2026 | `inc/seo.php`; approved copy + medium canonical `/ps/`; offline PASS |
+| SEO foundation scoped Development deploy + runtime verification | Dec 12, 2026 | Stamp `seo-foundation-dev-deploy-20261212T092522Z`; 3 files; backups + SHA MATCH; Basic Auth HTML/HTTP verify; no Staging/Production; no commit/push |
+| SEO local refinement (home canonical + medium og:url) | Dec 12, 2026 | `inc/seo.php` + offline suite; no commit/push |
+| SEO canonical/og refinement scoped Development deploy | Dec 12, 2026 | Stamp `seo-canonical-og-dev-deploy-20261212T093936Z`; `inc/seo.php` only; backup prior SHA `41087cf4…`; deployed `6e47c702…`; runtime 16/16 PASS; no commit/push |
+| SEO repository reconciliation preparation | Dec 12, 2026 | SEO-only proposed commit from `f72a37e`; Dev publication drift excluded; offline SEO 120 + Themes suite; docs updated; **no commit/push** |
 
 ---
 

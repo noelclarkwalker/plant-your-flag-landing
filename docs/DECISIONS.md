@@ -613,3 +613,75 @@ The minor administrative preview **white-arrow** defect remains deferred cosmeti
 ### Verification boundaries
 
 Owner browser verification on Development covers create/assign/persist/inbox filter/management/combine. Offline suites cover syntax/static/contract only. Neither claims exhaustive private free-text search coverage nor comprehensive WP/MySQL database-integrity proof.
+
+## Mail Room / site SEO metadata foundation (December 12, 2026)
+
+**Status:** Owner-approved editorial descriptions + automation default; **Development runtime deployed and verified** (foundation stamp `seo-foundation-dev-deploy-20261212T092522Z`; canonical/`og:url` refinement stamp `seo-canonical-og-dev-deploy-20261212T093936Z`). Offline suite **120 PASS**; Dev runtime checks **16 PASS**. **Repository reconciliation prepared** (SEO-only inclusion; no commit/push in this assignment). No Staging/Production deploy. No Production indexing activation.
+
+**Entrance note (deferred workstream):** NoelClark.com will open directly to the Two Doors of Curiosity experience; Plant Your Flag will become an independently accessible page elsewhere. Corresponding homepage / Plant Your Flag metadata changes belong to that upcoming workstream and are **not** implemented here.
+
+### Website-wide automated metadata architecture
+
+Theme-owned generator in `inc/seo.php`, required from `functions.php`. Legacy per-page title/description emitters removed from `inc/enqueue.php` so one module owns:
+
+- Document titles (approved parts; WP Engine tagline stripped)
+- Meta descriptions
+- Canonical URLs (`home_url()` / permalinks — environment-specific, never hard-coded Production hosts)
+- Open Graph + Twitter card tags
+- Person + WebSite JSON-LD (not Organization)
+- Nonproduction indexing / sitemap guards
+- Jetpack Open Graph suppression via `jetpack_enable_open_graph → false` (plugin remains installed)
+
+**Automation is the default** for future eligible public content. The owner is not required to write routine per-work SEO fields. Public P.S. catalog summaries and safe image fallbacks are used. Protected, private editorial, member-only, and unpublished material must never feed public metadata, image fallbacks, or structured data.
+
+### Owner-approved destination descriptions (Dec 12, 2026)
+
+Use these strings exactly for search and social description fields:
+
+- **Homepage:** A living investigation of being human through curiosity, correspondence and creative work by Noèl Clark.
+- **The Mail Room:** Explore correspondence from the past and present. Discover the experiences, thoughts and observations that connect us across lives and time.
+- **Personal Seal, P.S.:** The writing, music and art of Noèl Clark, connected by curiosity and the experiences of being human.
+- **Writing:** Essays, letters and reflections by Noèl Clark.
+- **Music:** Original music by Noèl Clark.
+- **Art:** Visual art, photography and film by Noèl Clark.
+- **About Noèl Clark:** Multidisciplinary artist and creator of NoelClark.com, exploring the human experience through correspondence, writing, music and art.
+
+Previously approved descriptions **preserved** unchanged:
+
+- **John Clark:** John Clark — journalist, educator, father, and one of the smartest people Noèl Clark has ever known.
+- **Return to Nature:** Return to Nature by Noèl Clark — a journey through traumatic loss and chronic illness, and the empowering magic of nature.
+- **Contact:** General inquiries for Noèl Clark and NoelClark.com — press, collaborations, speaking, rights, and website questions.
+
+### Public creative works
+
+Eligible individual public P.S. works receive independent canonical URLs, automatic descriptions/images from the public catalog (with monogram fallback), and sitemap eligibility when public. Members-only catalog entries are noindex and sitemap-excluded (offline fixture verified; no live members public route on Dev as of Dec 12).
+
+### Mail Room and private correspondence
+
+Mail Room SEO is **page-level** only. `?letter=` deep links keep canonical `/mail-room/`, share the Mail Room description, and do not expose letter body, private notes, themes, association tokens, or protected identities through metadata.
+
+### Homepage canonical and P.S. medium Open Graph
+
+- Homepage emits exactly one `<link rel="canonical">` via theme `home_url('/')` (core `rel_canonical` suppressed on the front-page experience only).
+- P.S. medium query URLs: **search canonical = `/ps/`** (out of XML sitemap); **`og:url` = stable `/ps/?medium=writing|music|art`** via environment `home_url()`. Invalid medium values and tracking parameters are excluded from Open Graph identity.
+
+### Development verification (Dec 12, 2026)
+
+| Layer | Result |
+|---|---|
+| Offline SEO suite | **120 PASS / 0 FAIL** |
+| Dev runtime (Basic Auth HTML/HTTP) | **16 PASS** including homepage canonical, medium canonical/`og:url` separation, approved copy, work canonicals, auth/robots/sitemap, Mail Room letter privacy |
+| Protected / members boundaries | **Offline fixtures** (+ Dev 404 for `/ps/lavender-nostalgia/`); not a live members-page HTTP meta proof |
+| External social-platform previews | **Not tested** |
+| Production Jetpack coexistence | Coded filter only — **outstanding** on Production |
+| Production indexing activation | **Requires separate launch authorization** |
+
+### Deferred enhancements
+
+- Individual letter search-engine discovery and sharing previews (pending owner approval; post-V1 proposal).
+- Dedicated landscape social-sharing asset.
+
+### Repository reconciliation note
+
+Proposed SEO commit isolates SEO-only deltas from `f72a37e`. Development runtime `functions.php` / `enqueue.php` also contain **pre-existing publication** requires/localize not present at the repository baseline; that drift is **documented and excluded** from the SEO commit scope.
+
