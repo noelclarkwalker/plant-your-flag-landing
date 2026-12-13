@@ -7,6 +7,50 @@
  * The bridge sentence never disappears.
  */
 document.addEventListener("DOMContentLoaded", () => {
+  const presentationActive = document.body.classList.contains("presentation-active");
+
+  /* #home-doors marks the top of the homepage doors experience (hero + doors). */
+  const homepageDestination =
+    document.getElementById("home-doors") || document.querySelector("#scene-03");
+
+  /*
+   * Default Two Doors entrance: do not run Flag → social → manifesto choreography.
+   * Still wire Home / replay helpers so interior and footer controls keep working.
+   */
+  if (!presentationActive) {
+    document.body.classList.add("homepage-entered");
+
+    document.querySelectorAll("[data-home-replay]").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        try {
+          localStorage.removeItem("noelclark-v1-homepage-entered");
+        } catch {
+          /* ignore */
+        }
+        try {
+          sessionStorage.removeItem("noelclark-v1-homepage-entered");
+        } catch {
+          /* ignore */
+        }
+        window.location.assign(link.getAttribute("href") || "/?replay=1");
+      });
+    });
+
+    const homeHeaderBrand = document.querySelector(".home-header__brand");
+    if (homeHeaderBrand && homepageDestination) {
+      homeHeaderBrand.addEventListener("click", (event) => {
+        const href = homeHeaderBrand.getAttribute("href") || "";
+        if (href.charAt(0) === "#") {
+          event.preventDefault();
+          homepageDestination.scrollIntoView({ behavior: "auto", block: "start" });
+        }
+      });
+    }
+
+    return;
+  }
+
   const experienceBridge = document.querySelector("#scene-02 .experience-bridge");
   const continuousSurface = document.querySelector("#scene-02 .continuous-surface");
   const storyRing = document.querySelector("#scene-02 .story-ring");
@@ -30,9 +74,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const monogramControl = document.querySelector(
     "#scene-02 .portal-signature__control",
   );
-  /* #home-doors marks the top of the homepage doors experience (hero + doors). */
-  const homepageDestination =
-    document.getElementById("home-doors") || document.querySelector("#scene-03");
 
   if (
     !experienceBridge ||
@@ -535,6 +576,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     document.body.classList.add("homepage-entered");
+    document.body.classList.remove("presentation-active");
 
     if (options.persist !== false) {
       persistHomepageEntered();
@@ -917,21 +959,17 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   /*
-   * Doors restore when:
-   * - persistent/local returning-visitor flag is set, or
-   * - body already marked homepage-entered (early script / doors hash), or
-   * - URL hash explicitly targets the Two Doors section.
-   * Never strip #home-doors / #scene-03 (that caused iPhone Home → Flag loops).
+   * Presentation/replay mode always runs the former sequence unless the visitor
+   * has already completed handoff in this document (homepage-entered).
+   * Doors-hash restore must not cancel an intentional ?replay=1 presentation.
    */
   const doorsIntent = isDoorsHash();
   const sessionRestored =
     document.body.classList.contains("homepage-entered") ||
-    readHomepageEntered() ||
-    doorsIntent;
+    (!presentationActive && (readHomepageEntered() || doorsIntent));
 
   if (sessionRestored) {
-    if (doorsIntent && !readHomepageEntered()) {
-      /* Explicit Home/doors navigation counts as a voluntary skip of Flag. */
+    if (!presentationActive && doorsIntent && !readHomepageEntered()) {
       persistHomepageEntered();
     } else if (readHomepageEntered()) {
       persistHomepageEntered();

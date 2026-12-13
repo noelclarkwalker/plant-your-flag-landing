@@ -614,11 +614,60 @@ The minor administrative preview **white-arrow** defect remains deferred cosmeti
 
 Owner browser verification on Development covers create/assign/persist/inbox filter/management/combine. Offline suites cover syntax/static/contract only. Neither claims exhaustive private free-text search coverage nor comprehensive WP/MySQL database-integrity proof.
 
+## Two Doors direct homepage entrance (December 12, 2026)
+
+**Status:** Owner-approved entrance direction; **Development runtime deployed**; **owner browser verification complete** (all five checks passed; homepage appearance and functionality approved on Development). Stamp `two-doors-entrance-dev-deploy-20261212T100856Z`. Interim `?replay=1` preservation of former sequence. **Repository reconciliation prepared** (entrance-only inclusion; publication drift excluded from commit scope). **No commit/push yet.** No Staging/Production.
+
+**Terminology:** “Two Doors of Curiosity” is **internal engineering/authority terminology** only. It must not appear in public headings, navigation, metadata, taglines, or explanatory copy. The public homepage retains its existing approved design and wording (including “TWO DOORS. TWO KINDS OF CURIOSITY.”).
+
+### Owner-approved entrance direction
+
+- NoelClark.com opens **directly** to the existing homepage for first-time and returning visitors.
+- No mandatory Plant Your Flag, social-media presentation, manifesto, ENTER action, splash, or cinematic gateway precedes the Homepage.
+- The Mail Room and Personal Seal, P.S. remain the two primary destinations.
+- Home returns to the beginning of the Homepage (clean `/`; `/#home-doors` remains compatible).
+- Homepage remains available without JavaScript; approved composition preserved.
+- The former Plant Your Flag experience becomes independently accessible once its separate creative/architectural treatment is finalized.
+
+### Interim technical implementation (not permanent nav)
+
+- Former scenes 01–02 remain in `front-page.php` and are reachable only via temporary `?replay=1` (and existing Replay presentation links that use it).
+- Replay is **not** approved as permanent public navigation and is **non-indexable** (`noindex`) as an alternate of the root URL.
+- No new standalone route, title, or nav destination was created.
+- Existing Like and Save totals / REST semantics preserved (no reset).
+- Development HTML cache isolation verified (`private` / non-cacheable page responses; home vs replay body classes correct both request orders).
+- **Production cache isolation remains outstanding** (no Production deploy; no cache configuration changes).
+
+### Unresolved standalone creative decisions
+
+- Public title, URL/slug, and navigation placement for the optional experience.
+- Typography, vocabulary, animation, and final visual treatment (including black/handwritten “IS HUMAN.” exploration).
+- When to implement the December 11, 2026 manifesto as live copy.
+- Do **not** promote exploratory creative summaries to approved project authority.
+
+### December 11, 2026 manifesto — approved copy, not implemented
+
+Preserve exactly (including punctuation and the P.S. closing) for future authorized implementation:
+
+What’s funny about life is how connected we all are. And yet, as connected as we’ve become through advancements in technology, connection sometimes feels more elusive than ever. We are socially connected through platforms filled with bots and algorithms curating our experiences.
+
+The power of connection is in our hands, and it’s always been there. In the smile of a stranger, in the random encounter that changes your whole day, in the words of a hopeful young person written centuries ago…
+
+We are all experiences of each other. We experience life individually, yet we are part of one another’s experiences. We don’t even have to meet to recognize something of ourselves in one another. There is recognition across lives, across cultures, across time.
+
+P.S. Curiosity is human. Explore frequently. You never know when you may see yourself in someone else.
+
+### Historical / superseded
+
+Mandatory Flag → social → manifesto → ENTER → Homepage as the **required public entrance** is superseded. Retain audit references in Product Model §14 historical notes and prior handoff docs without treating them as current entrance requirements.
+
+---
+
 ## Mail Room / site SEO metadata foundation (December 12, 2026)
 
 **Status:** Owner-approved editorial descriptions + automation default; **Development runtime deployed and verified** (foundation stamp `seo-foundation-dev-deploy-20261212T092522Z`; canonical/`og:url` refinement stamp `seo-canonical-og-dev-deploy-20261212T093936Z`). Offline suite **120 PASS**; Dev runtime checks **16 PASS**. **Repository reconciliation prepared** (SEO-only inclusion; no commit/push in this assignment). No Staging/Production deploy. No Production indexing activation.
 
-**Entrance note (deferred workstream):** NoelClark.com will open directly to the Two Doors of Curiosity experience; Plant Your Flag will become an independently accessible page elsewhere. Corresponding homepage / Plant Your Flag metadata changes belong to that upcoming workstream and are **not** implemented here.
+**Entrance note:** See **Two Doors direct homepage entrance (December 12, 2026)** above. Root document/social title is **NoelClark.com** (no duplicated site name); homepage description unchanged.
 
 ### Website-wide automated metadata architecture
 

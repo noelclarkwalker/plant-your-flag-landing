@@ -7,6 +7,11 @@
  * WordPress REST configuration (static prototype), counts are in-memory only.
  */
 document.addEventListener("DOMContentLoaded", () => {
+  /* Ordinary homepage visits do not initialize entrance social counters. */
+  if (!document.body.classList.contains("presentation-active")) {
+    return;
+  }
+
   const OBSOLETE_STORAGE_KEYS = [
     "pyf-social-metrics",
     "pyf-guestbook-entries",

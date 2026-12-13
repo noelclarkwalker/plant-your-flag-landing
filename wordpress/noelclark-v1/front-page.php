@@ -1,6 +1,9 @@
 <?php
 /**
- * Front page — approved landing + Homepage experience (three-scene transplant).
+ * Front page — Two Doors homepage is the immediate public entrance.
+ *
+ * Scenes 01–02 (Plant Your Flag → social → manifesto) remain in-document for
+ * interim ?replay=1 access only; they are not part of the default entrance.
  *
  * @package NoelClark_V1
  */
@@ -10,7 +13,7 @@ if (!defined('ABSPATH')) {
 }
 
 $theme_uri      = get_template_directory_uri();
-/* Same-document hash on the front page; interior pages use noelclark_v1_home_doors_url(). */
+/* Same-document doors anchor; interior pages prefer clean root via home_doors_url(). */
 $home_doors_url = '#home-doors';
 $replay_url     = noelclark_v1_presentation_replay_url();
 $mail_room_url  = home_url('/mail-room/');
@@ -37,11 +40,12 @@ $save_total     = is_array($social_totals) ? $social_totals['saves'] : 0;
     (function () {
         try {
             var key = "noelclark-v1-homepage-entered";
-            var completed = false;
             var params = new URLSearchParams(location.search);
             var replayIntent = params.get("replay") === "1";
 
             if (replayIntent) {
+                document.body.classList.add("presentation-active");
+                document.body.classList.remove("homepage-entered");
                 try {
                     localStorage.removeItem(key);
                 } catch (eClearLocal) {}
@@ -51,43 +55,19 @@ $save_total     = is_array($social_totals) ? $social_totals['saves'] : 0;
                 try {
                     params.delete("replay");
                     var cleanQuery = params.toString();
+                    /* Keep replay discoverable via history state; URL cleans for shareability. */
                     history.replaceState(
-                        null,
+                        { noelclarkPresentationReplay: true },
                         "",
-                        location.pathname + (cleanQuery ? "?" + cleanQuery : "")
+                        location.pathname + (cleanQuery ? "?" + cleanQuery : "") + location.hash
                     );
                 } catch (eClean) {}
+                return;
             }
 
-            var doorsIntent =
-                !replayIntent &&
-                (location.hash === "#home-doors" || location.hash === "#scene-03");
-
-            try {
-                completed = localStorage.getItem(key) === "1";
-            } catch (eLocal) {}
-
-            if (!completed) {
-                try {
-                    completed = sessionStorage.getItem(key) === "1";
-                } catch (eSession) {}
-            }
-
-            if (completed) {
-                try {
-                    sessionStorage.setItem(key, "1");
-                } catch (eMirror) {}
-            }
-
-            /* Returning visitors OR explicit Home/doors hash: show Two Doors, never Flag. */
-            if (!replayIntent && (completed || doorsIntent)) {
-                document.body.classList.add("homepage-entered");
-                document.documentElement.setAttribute("data-homepage-restore", "pending");
-                document.documentElement.style.visibility = "hidden";
-                if ("scrollRestoration" in history) {
-                    history.scrollRestoration = "manual";
-                }
-            }
+            /* Default entrance: Two Doors. No storage gate and no intro flash. */
+            document.body.classList.add("homepage-entered");
+            document.body.classList.remove("presentation-active");
         } catch (e) {}
     })();
 </script>

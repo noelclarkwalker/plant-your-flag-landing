@@ -84,9 +84,18 @@ add_action('after_setup_theme', 'noelclark_v1_setup');
  * @return string[] Body classes.
  */
 function noelclark_v1_body_classes($classes) {
-    /* First paint: homepage/arrival nav chrome is available (no delayed reveal). */
+    /* First paint: homepage chrome is available without JS (no delayed reveal). */
     if (function_exists('noelclark_v1_is_front_page_experience') && noelclark_v1_is_front_page_experience()) {
         $classes[] = 'nav-visible';
+
+        $replay = isset($_GET['replay']) && (string) wp_unslash($_GET['replay']) === '1';
+        if ($replay) {
+            /* Interim ?replay=1 access to the former Flag → social → manifesto sequence. */
+            $classes[] = 'presentation-active';
+        } else {
+            /* Default public entrance: homepage without storage/JS unlock. */
+            $classes[] = 'homepage-entered';
+        }
     }
 
     if (noelclark_v1_is_contact_page()) {
@@ -125,16 +134,20 @@ function noelclark_v1_body_classes($classes) {
 add_filter('body_class', 'noelclark_v1_body_classes');
 
 /**
- * Front-page URL that lands on the Two Doors section (never restarts Flag).
+ * Public Home URL — clean root (homepage).
+ *
+ * Existing /#home-doors links remain compatible; ordinary Home nav prefers /.
  *
  * @return string
  */
 function noelclark_v1_home_doors_url() {
-    return home_url('/#home-doors');
+    return home_url('/');
 }
 
 /**
- * Front-page URL that voluntarily restarts PLANT YOUR FLAG.
+ * Interim URL that restarts the former Flag → social → manifesto sequence.
+ *
+ * Temporary preservation access only — not permanent public navigation.
  *
  * @return string
  */

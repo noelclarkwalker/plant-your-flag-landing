@@ -6,6 +6,15 @@
  * Static Social Post authority follows meaningful social-post presence, not Story Ring activation.
  */
 (function () {
+  /* Skip Feature 01 state machine outside interim presentation/replay mode. */
+  if (
+    typeof document !== "undefined" &&
+    document.body &&
+    !document.body.classList.contains("presentation-active")
+  ) {
+    return;
+  }
+
   const STATE_VOCABULARY = Object.freeze([
     "plantYourFlag",
     "borrowedLand",

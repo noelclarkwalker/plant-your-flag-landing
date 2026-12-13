@@ -319,13 +319,25 @@ function nc_reset_query(array $over = array()): void {
 nc_reset_query(array('is_front_page' => true));
 $home = noelclark_v1_seo_resolve_context();
 assert_true($home['key'] === 'home', 'home context key');
-assert_true($home['title'] === 'Plant Your Flag', 'home preserves approved title');
+assert_true($home['title'] === 'NoelClark.com', 'home document title is NoelClark.com');
+assert_true($home['site'] === '', 'home site part empty to avoid duplicated site name');
 assert_true(
     $home['description'] === 'A living investigation of being human through curiosity, correspondence and creative work by Noèl Clark.',
     'home uses owner-approved description exactly'
 );
 assert_true($home['description_status'] === 'owner_approved_2026-12-12', 'home description marked owner-approved');
 assert_true(strpos($home['image']['url'], 'homepage-hero-paint.png') !== false, 'home prefers public hero image');
+assert_true($home['robots_extra'] === '', 'ordinary home has no extra robots');
+
+nc_reset_query(array('is_front_page' => true, 'get' => array('replay' => '1')));
+$home_replay = noelclark_v1_seo_resolve_context();
+assert_true($home_replay['key'] === 'home', 'replay remains home context');
+assert_true($home_replay['canonical'] === home_url('/'), 'replay keeps root canonical');
+assert_true($home_replay['robots_extra'] === 'noindex, follow', 'replay is non-indexable alternate');
+assert_true(
+    $home_replay['description'] === $home['description'],
+    'replay preserves homepage description'
+);
 
 nc_reset_query(array('is_page_mail_room' => true, 'template' => 'page-mail-room.php'));
 $mr = noelclark_v1_seo_resolve_context();
@@ -516,12 +528,13 @@ assert_true(strpos($rtn['image']['url'], 'rtn-cover-image.png') !== false, 'rtn 
 echo "\n=== Title tagline contamination ===\n";
 nc_reset_query(array('is_front_page' => true));
 $parts = noelclark_v1_seo_document_title_parts(array(
-    'title' => 'Plant Your Flag',
+    'title' => 'Old Title',
     'tagline' => 'Your SUPER-powered WP Engine Site',
     'site' => 'Noel Clark',
 ));
 assert_true(!isset($parts['tagline']), 'tagline stripped from document_title_parts');
-assert_true($parts['title'] === 'Plant Your Flag', 'front title preserved after strip');
+assert_true($parts['title'] === 'NoelClark.com', 'front title becomes NoelClark.com');
+assert_true($parts['site'] === '', 'front site part cleared to avoid Title – Site duplication');
 
 echo "\n=== Nonproduction indexing protection ===\n";
 $GLOBALS['nc_options']['blog_public'] = '1';

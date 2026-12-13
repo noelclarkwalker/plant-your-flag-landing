@@ -109,6 +109,10 @@
       return;
     }
 
+    if (!document.body.classList.contains("presentation-active")) {
+      return;
+    }
+
     const elements = document.querySelectorAll(
       "#scene-02 .cinema-manifesto__declaration [data-manifesto-thought]",
     );

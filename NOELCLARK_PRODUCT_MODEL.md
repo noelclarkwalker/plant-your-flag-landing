@@ -785,39 +785,45 @@ The following are product/editorial principles, not detailed visual design speci
 
 ## 14. CURRENT LANDING / HOMEPAGE PRODUCT RELATIONSHIP
 
-The current intended landing spine is:
+### Owner-approved entrance direction (December 12, 2026)
+
+**NoelClark.com opens directly to the existing homepage** (internal name: Two Doors of Curiosity — not public copy).
+
+No mandatory introductory sequence precedes the Homepage. Visitors must not be required to pass through Plant Your Flag, the social-media presentation, the manifesto, an ENTER action, a splash, or a cinematic gateway before reaching the Homepage.
+
+The Mail Room and Personal Seal, P.S. remain the two primary destinations on the Homepage.
+
+Home navigation from interior destinations returns directly to the beginning of the Homepage experience.
+
+The former Plant Your Flag → social-media → manifesto sequence becomes an **optional, separately accessible experience** once its separate creative and architectural treatment is finalized (public title, URL, and navigation placement remain unresolved and must not be invented by engineering).
+
+December 11, 2026 manifesto copy is **owner-approved** for that eventual experience and is **not yet implemented** as live content.
+
+### Interim technical implementation (not permanent product architecture)
+
+Until the standalone experience’s title, URL, and navigation are resolved, the former entrance scenes may remain preserved in the codebase and reachable only through a temporary technical replay mechanism (`?replay=1`). That mechanism is an interim preservation measure — **not** approval of “Replay” as permanent public navigation and **not** a permanent SEO destination.
+
+### Superseded mandatory entrance spine (retained for audit)
+
+The following earlier **mandatory** Version 1.0 entrance spine is superseded as the public default:
 
 Opening **PLANT YOUR FLAG**
 → social-media experience
 → Manifesto
-→ final colorful NC monogram
-→ visitor clicks the monogram
+→ final colorful NC monogram / ENTER
 → NoelClark.com Homepage
 
-The opening PLANT YOUR FLAG is a declaration.
+Historical notes about the monogram as signature/threshold remain useful for the optional experience’s creative lineage; they no longer define the required public entrance.
 
-The final colorful NC monogram is the concluding signature/mark after the Manifesto.
+Do not restore mandatory Portal, Emergence, Geography of Curiosity, night-to-day progression, white-field choreography, or Wander into the public entrance.
 
-The monogram has two compatible meanings:
+Do not add mandatory landing chapters before or after the Homepage doors.
 
-1. It functions as Noèl's signature after the Manifesto.
-2. It functions as the actionable threshold directly into NoelClark.com.
+Geography of Curiosity remains a **preserved project concept**. Its placement in Version 1.0 is **unresolved**.
 
-The visitor clicks the monogram to enter the NoelClark.com Homepage.
+### Superseded landing continuation (earlier)
 
-Do not restore mandatory Portal, Emergence, Geography of Curiosity, night-to-day progression, white-field choreography, or Wander into this spine.
-
-Do not add mandatory landing chapters after the monogram.
-
-The Mail Room and Personal Seal, P.S. are **not** mandatory post-monogram landing chapters.
-
-There is **no** closing **PLANT YOUR FLAG** after the monogram in the current Version 1.0 landing sequence.
-
-Geography of Curiosity remains a **preserved project concept**. Its placement in Version 1.0 is **unresolved**. It must not be restored as a mandatory Portal or Emergence stage, must not be assumed to occur between the NC monogram and the NoelClark.com Homepage, and its eventual placement, form, or use must be decided separately.
-
-### Superseded landing continuation
-
-The following earlier landing continuation is superseded:
+The following earlier landing continuation remains superseded:
 
 NC monogram
 → The Mail Room
@@ -825,19 +831,9 @@ NC monogram
 → closing clickable **PLANT YOUR FLAG**
 → Homepage
 
-### Landing completion — Version 1.0
-
-The existing landing experience through the final colorful NC monogram is **approved as creatively complete** for Version 1.0.
-
-The only remaining landing implementation requirement created by this architecture is making that final monogram **clickable/actionable** and routing it **directly to the NoelClark.com Homepage**.
-
-This statement does **not** freeze implementation bugs or prevent accessibility, responsive, performance, or necessary engineering corrections.
-
-It means the approved creative experience and sequence should not be redesigned, expanded, or given additional chapters without a future explicit human decision.
-
 ### Homepage relationship
 
-The NoelClark.com Homepage is encountered after the visitor clicks the monogram.
+The NoelClark.com Homepage **is** the immediate public root experience.
 
 The Homepage presents The Mail Room and Personal Seal, P.S. as the two primary choices for entering NoelClark.com.
 

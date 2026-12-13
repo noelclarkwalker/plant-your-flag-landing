@@ -23,10 +23,34 @@
   justify-content: flex-start;
 }
 
-body:not(.homepage-entered) #scene-03 {
+/*
+ * Default public entrance: Two Doors homepage (#scene-03) is visible without JS.
+ * Former Flag → social → manifesto scenes stay in the document for interim ?replay=1
+ * access (body.presentation-active) and remain hidden on ordinary homepage visits.
+ */
+body:not(.presentation-active) #scene-01,
+body:not(.presentation-active) #scene-02 {
+  display: none !important;
+}
+
+body:not(.presentation-active) #scene-03 {
+  display: block;
+
+  z-index: 2;
+
+  max-height: none;
+
+  overflow: visible;
+
+  scroll-margin-top: 0;
+}
+
+/* Replay / presentation mode restores the prior gate until ENTER handoff. */
+body.presentation-active:not(.homepage-entered) #scene-03 {
   display: none;
 }
 
+body.presentation-active.homepage-entered #scene-03,
 body.homepage-entered #scene-03 {
   display: block;
 

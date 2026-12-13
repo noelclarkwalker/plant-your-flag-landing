@@ -186,17 +186,17 @@ Do **not** promote ImageGen placeholder content into product, editorial, or corr
 
 ## 8. LANDING / HOMEPAGE HANDOFF
 
-This visual authority applies to the NoelClark.com Homepage encountered **after** the Version 1 landing experience.
+This visual authority applies to the NoelClark.com Homepage as the **immediate public entrance** (internal engineering name: Two Doors of Curiosity — not public copy).
 
-Per the amended **`NOELCLARK_PRODUCT_MODEL.md`**:
+Per the amended **`NOELCLARK_PRODUCT_MODEL.md`** §14 (December 12, 2026):
 
-- The Version 1 landing is **creatively complete** through the final colorful NC monogram.
-- The final monogram becomes **clickable/actionable** and leads **directly** to the NoelClark.com Homepage represented by this visual authority.
+- The Homepage is the default root experience — not a post-landing destination.
 - The Mail Room and Personal Seal, P.S. are **primary Homepage destinations**.
 - They are **not** additional mandatory landing chapters.
-- There is **no** second closing **PLANT YOUR FLAG** between the monogram and Homepage.
+- No mandatory introductory Flag / social / manifesto / ENTER sequence precedes the Homepage.
+- The former landing sequence may persist as an optional separately accessible experience once its title, URL, and treatment are resolved; interim technical replay access is not permanent navigation.
 
-Do **not** introduce Portal, Emergence, Geography of Curiosity, Wander, or another transition into this handoff within the scope of this visual authority.
+Do **not** introduce Portal, Emergence, Geography of Curiosity, Wander, or another mandatory transition before the Homepage within the scope of this visual authority.
 
 ---
 

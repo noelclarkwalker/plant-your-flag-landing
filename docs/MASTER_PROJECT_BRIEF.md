@@ -121,11 +121,9 @@ White
 
 ### CURRENT V1 LANDING AUTHORITY — `NOELCLARK_PRODUCT_MODEL.md` §14
 
-The current Version 1.0 landing sequence is:
+**Current (December 12, 2026):** NoelClark.com opens **directly** to the existing homepage (“Two Doors of Curiosity” = internal name only). No mandatory Flag / social / manifesto / ENTER sequence precedes it. Product Model §14 governs.
 
-PLANT YOUR FLAG → social-media remembered-world experience → Manifesto ("I'M PLANTING MY FLAG.") → ENTER NOELCLARK.COM → NoelClark.com Homepage
-
-The entrance is intentionally monogram-free: **ENTER NOELCLARK.COM** is the direct landing-to-Homepage threshold (commit `97cab27`). The landing, entrance, and Homepage are implemented. Product Model §14 still describes a final colorful NC monogram threshold and has not been amended (see `PROJECT_HANDOFF_v2.0.md` §3).
+**Superseded mandatory entrance (audit only):** PLANT YOUR FLAG → social-media remembered-world experience → Manifesto → ENTER NOELCLARK.COM → Homepage. The former sequence may remain optionally accessible pending standalone title/URL/treatment decisions; interim `?replay=1` is technical preservation only.
 
 Crossing remains an approved social-to-Manifesto transition/mechanic — not a separate Product Model architectural node.
 
@@ -293,9 +291,9 @@ The visitor is free to wander.
 
 Returning Visitors
 
-Returning visitors may skip directly into the website.
+First-time and returning visitors both encounter the homepage at the root URL.
 
-First-time visitors always experience the current approved Version 1.0 landing journey (through the monogram-free ENTER NOELCLARK.COM → Homepage handoff).
+The former introductory sequence is no longer the required first-time journey.
 
 ---
 

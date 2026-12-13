@@ -1,10 +1,17 @@
 gsap.registerPlugin(ScrollTrigger);
 
-console.log("NoelClark.com initialized");
+/* Hero title belongs to the interim presentation sequence only. */
+if (!document.body.classList.contains("presentation-active")) {
+  /* Two Doors homepage entrance — no Flag hero animation. */
+} else {
+  console.log("NoelClark.com initialized");
 
-const heroTitle = document.querySelector(".hero-title");
+  const heroTitle = document.querySelector(".hero-title");
 
-gsap.set(heroTitle, {
-  opacity: 1,
-  y: 0,
-});
+  if (heroTitle) {
+    gsap.set(heroTitle, {
+      opacity: 1,
+      y: 0,
+    });
+  }
+}

@@ -61,8 +61,9 @@ function noelclark_v1_seo_destination_catalog() {
 
     $catalog = array(
         'home' => array(
-            'title'       => 'Plant Your Flag',
-            'site'        => 'Noel Clark',
+            /* Root experience is Two Doors; avoid “Title – NoelClark.com” duplication. */
+            'title'       => 'NoelClark.com',
+            'site'        => '',
             'description' => 'A living investigation of being human through curiosity, correspondence and creative work by Noèl Clark.',
             'description_status' => 'owner_approved_2026-12-12',
             'og_type'     => 'website',
@@ -70,7 +71,7 @@ function noelclark_v1_seo_destination_catalog() {
                 'url'    => noelclark_v1_seo_theme_image_url('homepage-hero-paint.png'),
                 'width'  => 1672,
                 'height' => 941,
-                'alt'    => 'Painted entrance artwork for Plant Your Flag',
+                'alt'    => 'Painted entrance artwork for NoelClark.com',
             ),
             'sitemap'     => true,
         ),
@@ -324,6 +325,10 @@ function noelclark_v1_seo_resolve_context() {
     if (function_exists('noelclark_v1_is_front_page_experience') && noelclark_v1_is_front_page_experience()) {
         $apply('home');
         $context['canonical'] = home_url('/');
+        /* Interim ?replay=1 is a non-indexable alternate of the same root URL. */
+        if (isset($_GET['replay']) && (string) wp_unslash($_GET['replay']) === '1') {
+            $context['robots_extra'] = 'noindex, follow';
+        }
         return $context;
     }
 
@@ -608,7 +613,9 @@ function noelclark_v1_seo_document_title_parts($parts) {
     if ($context['title'] !== '') {
         $parts['title'] = $context['title'];
     }
-    if ($context['site'] !== '') {
+    // Apply site for resolved destinations even when empty (e.g. root NoelClark.com
+    // must not become “NoelClark.com – Noel Clark”).
+    if ($context['key'] !== 'fallback') {
         $parts['site'] = $context['site'];
     }
 

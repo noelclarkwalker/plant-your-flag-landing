@@ -270,10 +270,11 @@ Theme-owned `inc/seo.php` (Person + WebSite JSON-LD; Jetpack OG suppressed via f
 | Platform social preview crawlers | **Not verified** |
 | Protected / members SEO boundaries | Offline fixtures; Dev `/ps/lavender-nostalgia/` → **404**; public `<head>` + letter deep-link privacy runtime-verified |
 | Deferred | Per-letter SEO/share cards (owner approval); dedicated landscape share asset |
-| Entrance restructuring (Two Doors) | Owner direction recorded for **separate** workstream; homepage/PYF metadata revisit then — **not** changed here |
+| Entrance restructuring (homepage direct) | **Owner-verified on Development** (stamp `two-doors-entrance-dev-deploy-20261212T100856Z`); HTTP + browser PASS; interim `?replay=1`; Dev cache isolation verified; **Production cache isolation outstanding**; **reconcile prepared / no commit/push**; no Staging/Production |
 | Production Jetpack coexistence | Filter coded; **Production verification outstanding** |
 | Production indexing | **Not activated** — separate launch authorization |
-| Repository reconciliation | **Prepared** — SEO-only proposed inclusion; Dev publication drift in `functions.php`/`enqueue.php` **excluded** and documented; **no commit/push yet** |
+| Repository reconciliation (SEO foundation) | SEO-only inclusion previously prepared; Dev publication drift in `functions.php`/`enqueue.php` excluded |
+| Repository reconciliation (homepage entrance) | **Prepared** — entrance runtime + tests + authority docs; `functions.php` entrance-only construct (publication requires **excluded**); `enqueue.php` untouched; **no commit/push yet** |
 
 Do not treat correspondence-led positioning discussion or Dec 11 manifesto copy as Product Model amendments here.
 

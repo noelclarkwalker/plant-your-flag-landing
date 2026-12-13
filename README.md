@@ -34,7 +34,7 @@ Only complete, working features are committed.
 
 Current Version 1.0 landing authority: **`NOELCLARK_PRODUCT_MODEL.md` §14** (see `docs/FEATURE_PROGRESS.md`).
 
-**Landing architecture:** PLANT YOUR FLAG → social-media remembered-world experience → Manifesto ("I'M PLANTING MY FLAG.") → ENTER NOELCLARK.COM → NoelClark.com Homepage. The entrance is intentionally monogram-free (commit `97cab27`); Product Model §14 still describes a monogram threshold and has not been amended (see `PROJECT_HANDOFF_v2.0.md` §3).
+**Entrance architecture (Dec 12, 2026):** NoelClark.com opens directly to the existing homepage. “Two Doors of Curiosity” is internal terminology only. The former PLANT YOUR FLAG → social → manifesto → ENTER sequence is superseded as a mandatory entrance and may remain optionally accessible pending standalone treatment (see Product Model §14).
 
 Production is the WordPress theme `wordpress/noelclark-v1`; current implementation status for all areas is in `PROJECT_HANDOFF_v2.0.md` §13.
 
