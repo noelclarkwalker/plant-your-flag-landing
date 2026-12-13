@@ -150,8 +150,8 @@ function noelclark_v1_mail_room_admin_post_string($key) {
 }
 
 /**
- * Statuses an editor may save. Published is omitted until a real public
- * Mail Room piece can be linked to the letter.
+ * Statuses an editor may save manually. Published is omitted: it is set only
+ * by successful publication (SELECTED → PUBLISHED) and is terminal (§15–§16).
  *
  * @return array<string, string> Stored value => label.
  */
@@ -169,23 +169,74 @@ function noelclark_v1_mail_room_admin_writable_statuses() {
 }
 
 /**
+ * Manual next-status choices from the current status (§16).
+ *
+ * Published is never offered here. Empty when the status is terminal or unknown.
+ *
+ * @param string $current Current stored editorial status.
+ * @return array<string, string> Stored value => label.
+ */
+function noelclark_v1_mail_room_admin_next_writable_statuses($current) {
+    $current  = trim((string) $current);
+    $writable = noelclark_v1_mail_room_admin_writable_statuses();
+    $next     = array();
+
+    if ($current === '' || !function_exists('noelclark_v1_mail_room_editorial_allowed_transitions')) {
+        return $next;
+    }
+
+    $map = noelclark_v1_mail_room_editorial_allowed_transitions();
+
+    if (!isset($map[$current]) || !is_array($map[$current])) {
+        return $next;
+    }
+
+    foreach ($map[$current] as $stored) {
+        if (isset($writable[$stored])) {
+            $next[$stored] = $writable[$stored];
+        }
+    }
+
+    return $next;
+}
+
+/**
+ * Public Availability filter options (§20). Plain owner wording.
+ *
+ * Withdrawn and Removed require a typed unpublish event payload. Historical
+ * unpublished rows without that payload do not match either bucket.
+ *
+ * @return array<string, string> Stored value => label.
+ */
+function noelclark_v1_mail_room_admin_public_availability_answers() {
+    return array(
+        NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_PUBLIC    => 'Currently Public',
+        NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_WITHDRAWN => 'Withdrawn',
+        NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_REMOVED   => 'Removed',
+        NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_NEVER     => 'Never Published',
+    );
+}
+
+/**
  * Parse and allowlist inbox filters from the request.
  *
- * @return array{filters: array{status: string, share: string, commercial: string, ref: string, theme: string, q: string}, page: int, ref_invalid: bool, notices: string[]}
+ * @return array{filters: array{status: string, availability: string, share: string, commercial: string, ref: string, theme: string, q: string}, page: int, ref_invalid: bool, notices: string[]}
  */
 function noelclark_v1_mail_room_admin_parse_filters() {
     $filters = array(
-        'status'      => '',
-        'share'       => '',
-        'commercial'  => '',
-        'ref'         => '',
-        'theme'       => '',
-        'q'           => '',
+        'status'       => '',
+        'availability' => '',
+        'share'        => '',
+        'commercial'   => '',
+        'ref'          => '',
+        'theme'        => '',
+        'q'            => '',
     );
     $notices     = array();
     $ref_invalid = false;
     $statuses    = noelclark_v1_mail_room_admin_editorial_statuses();
     $answers     = noelclark_v1_mail_room_admin_share_filter_answers();
+    $availability_answers = noelclark_v1_mail_room_admin_public_availability_answers();
     $commercials = function_exists('noelclark_v1_mail_room_admin_commercial_filter_answers')
         ? noelclark_v1_mail_room_admin_commercial_filter_answers()
         : array();
@@ -197,6 +248,16 @@ function noelclark_v1_mail_room_admin_parse_filters() {
             $filters['status'] = $status;
         } else {
             $notices[] = 'Unrecognized status filter was ignored.';
+        }
+    }
+
+    $availability = sanitize_key(noelclark_v1_mail_room_admin_request_string('availability'));
+
+    if ($availability !== '') {
+        if (isset($availability_answers[$availability])) {
+            $filters['availability'] = $availability;
+        } else {
+            $notices[] = 'Unrecognized public availability filter was ignored.';
         }
     }
 
@@ -291,19 +352,20 @@ function noelclark_v1_mail_room_admin_url($args = array()) {
 /**
  * Filter args preserved across inbox, pagination, and detail links.
  *
- * @param array{status: string, share: string, commercial?: string, ref: string, theme?: string, q?: string} $filters Validated filters.
+ * @param array{status: string, availability?: string, share: string, commercial?: string, ref: string, theme?: string, q?: string} $filters Validated filters.
  * @param int $page Current page.
  * @return array<string, string|int>
  */
 function noelclark_v1_mail_room_admin_context_args($filters, $page) {
     return array(
-        'status'      => $filters['status'],
-        'share'       => $filters['share'],
-        'commercial'  => isset($filters['commercial']) ? $filters['commercial'] : '',
-        'ref'         => $filters['ref'],
-        'theme'       => isset($filters['theme']) ? $filters['theme'] : '',
-        'q'           => isset($filters['q']) ? $filters['q'] : '',
-        'paged'       => (int) $page,
+        'status'       => $filters['status'],
+        'availability' => isset($filters['availability']) ? $filters['availability'] : '',
+        'share'        => $filters['share'],
+        'commercial'   => isset($filters['commercial']) ? $filters['commercial'] : '',
+        'ref'          => $filters['ref'],
+        'theme'        => isset($filters['theme']) ? $filters['theme'] : '',
+        'q'            => isset($filters['q']) ? $filters['q'] : '',
+        'paged'        => (int) $page,
     );
 }
 
@@ -1372,11 +1434,12 @@ function noelclark_v1_mail_room_admin_status_icon($stored) {
 function noelclark_v1_mail_room_admin_render_status_menu($filters, $statuses) {
     $current = $filters['status'];
     $base    = array(
-        'share'       => $filters['share'],
-        'commercial'  => isset($filters['commercial']) ? $filters['commercial'] : '',
-        'ref'         => $filters['ref'],
-        'theme'       => isset($filters['theme']) ? $filters['theme'] : '',
-        'q'           => isset($filters['q']) ? $filters['q'] : '',
+        'availability' => isset($filters['availability']) ? $filters['availability'] : '',
+        'share'        => $filters['share'],
+        'commercial'   => isset($filters['commercial']) ? $filters['commercial'] : '',
+        'ref'          => $filters['ref'],
+        'theme'        => isset($filters['theme']) ? $filters['theme'] : '',
+        'q'            => isset($filters['q']) ? $filters['q'] : '',
     );
     $current_label = ($current !== '' && isset($statuses[$current])) ? $statuses[$current] : 'All statuses';
     ?>
@@ -1502,11 +1565,12 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
             <div class="seg" role="group" aria-label="View">
                 <?php
                 $seg_args = array(
-                    'share'       => $filters['share'],
-                    'commercial'  => isset($filters['commercial']) ? $filters['commercial'] : '',
-                    'ref'         => $filters['ref'],
-                    'theme'       => isset($filters['theme']) ? $filters['theme'] : '',
-                    'q'           => isset($filters['q']) ? $filters['q'] : '',
+                    'availability' => isset($filters['availability']) ? $filters['availability'] : '',
+                    'share'        => $filters['share'],
+                    'commercial'   => isset($filters['commercial']) ? $filters['commercial'] : '',
+                    'ref'          => $filters['ref'],
+                    'theme'        => isset($filters['theme']) ? $filters['theme'] : '',
+                    'q'            => isset($filters['q']) ? $filters['q'] : '',
                 );
                 $all_url = noelclark_v1_mail_room_admin_url($seg_args);
                 $new_url = noelclark_v1_mail_room_admin_url(array_merge($seg_args, array('status' => NOELCLARK_V1_MAIL_ROOM_EDITORIAL_STATUS_NEW)));
@@ -1525,6 +1589,18 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
                     <input id="nc-mr-q" type="search" name="q" value="<?php echo esc_attr(isset($filters['q']) ? $filters['q'] : ''); ?>" maxlength="200" autocomplete="off" placeholder="Words from a letter or private note">
                 </div>
                 <?php noelclark_v1_mail_room_admin_render_status_menu($filters, $statuses); ?>
+                <div class="field">
+                    <label for="nc-mr-availability">Public availability</label>
+                    <select id="nc-mr-availability" name="availability" onchange="this.form.submit()">
+                        <option value="">All correspondence</option>
+                        <?php
+                        $availability_current = isset($filters['availability']) ? $filters['availability'] : '';
+                        foreach (noelclark_v1_mail_room_admin_public_availability_answers() as $stored => $label) :
+                            ?>
+                            <option value="<?php echo esc_attr($stored); ?>"<?php selected($availability_current, $stored); ?>><?php echo esc_html($label); ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
                 <div class="field">
                     <label for="nc-mr-share">Can I share it?</label>
                     <select id="nc-mr-share" name="share" onchange="this.form.submit()">
@@ -1661,8 +1737,10 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
 
         $theme_filter = isset($filters['theme']) ? (string) $filters['theme'] : '';
         $q_filter     = isset($filters['q']) ? (string) $filters['q'] : '';
+        $availability_filter = isset($filters['availability']) ? (string) $filters['availability'] : '';
         $has_filters  = (
             $filters['status'] !== ''
+            || $availability_filter !== ''
             || $filters['share'] !== ''
             || $commercial_filter !== ''
             || $filters['ref'] !== ''
@@ -1673,7 +1751,7 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
         if ($total === 0) {
             echo '<div class="card nc-mr-admin__empty">';
 
-            if ($filters['ref'] !== '' && ($filters['status'] !== '' || $filters['share'] !== '' || $theme_filter !== '' || $q_filter !== '')) {
+            if ($filters['ref'] !== '' && ($filters['status'] !== '' || $availability_filter !== '' || $filters['share'] !== '' || $theme_filter !== '' || $q_filter !== '')) {
                 echo '<p>' . esc_html('No letter with that reference ID matches these filters.') . '</p>';
             } elseif ($filters['ref'] !== '') {
                 echo '<p>' . esc_html('No letter found with that reference ID.') . '</p>';
@@ -2279,6 +2357,16 @@ function noelclark_v1_mail_room_admin_update_editorial_status($mr_ref, $status) 
         return array(
             'ok'        => true,
             'unchanged' => true,
+        );
+    }
+
+    if (
+        !function_exists('noelclark_v1_mail_room_editorial_transition_allowed')
+        || !noelclark_v1_mail_room_editorial_transition_allowed((string) $current, $status)
+    ) {
+        return array(
+            'ok'   => false,
+            'code' => 'invalid',
         );
     }
 
@@ -3789,7 +3877,8 @@ function noelclark_v1_mail_room_admin_render_request_save_notice() {
 }
 
 /**
- * Editable editorial status. Published is not a choice.
+ * Editable editorial status. Only §16-valid next states are offered.
+ * Published is terminal and is set by publication, not this control.
  *
  * @param array<string, mixed> $row Submission row.
  * @param array{filters: array{status: string, share: string, ref: string}, page: int, ref_invalid: bool, notices: string[]} $parsed Parsed request.
@@ -3802,7 +3891,7 @@ function noelclark_v1_mail_room_admin_render_status_editor($row, $parsed) {
 
     $current  = (string) $row['editorial_status'];
     $known    = noelclark_v1_mail_room_admin_editorial_statuses();
-    $writable = noelclark_v1_mail_room_admin_writable_statuses();
+    $writable = noelclark_v1_mail_room_admin_next_writable_statuses($current);
     $label    = isset($known[$current]) ? $known[$current] : 'Unrecognized';
     $mr_ref   = (string) $row['mr_ref'];
     ?>
@@ -3817,6 +3906,15 @@ function noelclark_v1_mail_room_admin_render_status_editor($row, $parsed) {
             <input type="hidden" name="return_<?php echo esc_attr($key); ?>" value="<?php echo esc_attr((string) $value); ?>">
         <?php endforeach; ?>
         <p class="eyebrow" id="nc-mr-editorial-label">Editorial status</p>
+        <?php if ($writable === array()) : ?>
+            <div class="nc-mr-admin__status-menu nc-mr-admin__status-menu--readonly" aria-labelledby="nc-mr-editorial-label">
+                <?php echo noelclark_v1_mail_room_admin_status_icon($current); ?>
+                <span class="nc-mr-admin__status-current"><?php echo esc_html($label); ?></span>
+            </div>
+            <?php if ($current === 'published') : ?>
+                <p class="nc-mr-admin__muted">Published is kept as editorial history. Public availability is controlled separately.</p>
+            <?php endif; ?>
+        <?php else : ?>
         <details class="nc-mr-admin__status-menu">
             <summary aria-labelledby="nc-mr-editorial-label">
                 <?php echo noelclark_v1_mail_room_admin_status_icon($current); ?>
@@ -3832,6 +3930,7 @@ function noelclark_v1_mail_room_admin_render_status_editor($row, $parsed) {
                 <?php endforeach; ?>
             </div>
         </details>
+        <?php endif; ?>
     </form>
     <?php
 }
@@ -4083,6 +4182,7 @@ function noelclark_v1_mail_room_admin_render_editorial_workspace($row, $parsed) 
 }
 
 /**
+ * Next steps/**
  * Next steps. The letter is already above these steps.
  *
  * @param array<string, mixed> $view Letter view.
@@ -4673,6 +4773,7 @@ function noelclark_v1_mail_room_admin_render_writer($row, $responses, $events, $
 }
 
 /**
+ * Changes the writer asked for/**
  * Changes the writer asked for, and the decision on each.
  *
  * @param array<string, mixed> $row    Submission row.

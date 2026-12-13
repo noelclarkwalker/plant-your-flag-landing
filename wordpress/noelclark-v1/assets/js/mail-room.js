@@ -2,7 +2,38 @@
   "use strict";
 
   var core = window.BrowseCore;
-  var artifacts = window.MAIL_ROOM_ARTIFACTS || [];
+  var seedArtifacts = window.MAIL_ROOM_ARTIFACTS || [];
+  var publishedArtifacts =
+    (window.noelclarkV1MailRoom &&
+      Array.isArray(window.noelclarkV1MailRoom.publishedArtifacts) &&
+      window.noelclarkV1MailRoom.publishedArtifacts) ||
+    [];
+  var artifacts = (function mergeMailRoomArtifacts(seed, published) {
+    var merged = [];
+    var seen = Object.create(null);
+    var lists = [seed, published];
+    var li;
+    var i;
+    var item;
+    var id;
+
+    for (li = 0; li < lists.length; li++) {
+      for (i = 0; i < lists[li].length; i++) {
+        item = lists[li][i];
+        if (!item || typeof item !== "object") {
+          continue;
+        }
+        id = String(item.id || "");
+        if (!id || seen[id]) {
+          continue;
+        }
+        seen[id] = true;
+        merged.push(item);
+      }
+    }
+
+    return merged;
+  })(seedArtifacts, publishedArtifacts);
   var threads = window.MAIL_ROOM_THREADS || {};
 
   /* Horizontal sill rail: reveal the full curated set; no separate “load more” stack. */
@@ -1941,4 +1972,23 @@
   if (core.isFilterActive(state)) {
     scrollToWhatArrived();
   }
+
+  /* Optional deep-open for an already-loaded public artifact id. Not a dedicated route. */
+  (function openLetterFromQuery() {
+    try {
+      var params = new URLSearchParams(window.location.search);
+      var letterId = String(params.get("letter") || "").trim();
+      if (!letterId) {
+        return;
+      }
+      var match = artifacts.find(function (item) {
+        return item && String(item.id) === letterId;
+      });
+      if (match) {
+        openReading(letterId, null, { fromKeyboard: false });
+      }
+    } catch (err) {
+      /* ignore malformed query */
+    }
+  })();
 })();

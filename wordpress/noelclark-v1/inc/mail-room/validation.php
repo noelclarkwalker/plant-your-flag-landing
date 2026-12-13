@@ -24,10 +24,19 @@ const NOELCLARK_V1_MAIL_ROOM_EMAIL_MAX = 254;
 const NOELCLARK_V1_MAIL_ROOM_PUBLIC_CREDIT_MAX = 200;
 
 /**
- * Terms version that discloses and collects recipient information.
- * Matches the prod2 snapshot label. The active constant stays prod1 until that snapshot is activated.
+ * Terms version that discloses and collects recipient information and
+ * optional correspondence date.
+ *
+ * Points at the proposed 2026-12-09 prod3 snapshot. Historic prod2 was never
+ * recovered or activated. Active submit constant stays prod1 until explicitly
+ * authorized activation of prod3.
  */
-const NOELCLARK_V1_MAIL_ROOM_RECIPIENT_TERMS_VERSION = 'mail-room-submission-terms-2026-10-16-prod2';
+const NOELCLARK_V1_MAIL_ROOM_RECIPIENT_TERMS_VERSION = 'mail-room-submission-terms-2026-12-09-prod3';
+
+/**
+ * Same gate as recipient collection — correspondence date stays inactive on prod1.
+ */
+const NOELCLARK_V1_MAIL_ROOM_CORRESPONDENCE_DATE_TERMS_VERSION = 'mail-room-submission-terms-2026-12-09-prod3';
 
 /** @var int Maximum UTF-8 characters for one recipient line. */
 const NOELCLARK_V1_MAIL_ROOM_RECIPIENT_TEXT_MAX = 200;
@@ -77,6 +86,17 @@ function noelclark_v1_mail_room_recipient_payload_keys() {
         'recipient_original',
         'recipient_display_choice',
         'recipient_public_wording',
+    );
+}
+
+/**
+ * Payload keys for optional correspondence date (gated with prod3 Terms).
+ *
+ * @return string[]
+ */
+function noelclark_v1_mail_room_correspondence_date_payload_keys() {
+    return array(
+        'correspondence_date',
     );
 }
 
@@ -372,9 +392,11 @@ function noelclark_v1_mail_room_validate_letter_accept($input) {
     }
 
     $recipient_active = $legal_version === NOELCLARK_V1_MAIL_ROOM_RECIPIENT_TERMS_VERSION;
+    $date_active      = $legal_version === NOELCLARK_V1_MAIL_ROOM_CORRESPONDENCE_DATE_TERMS_VERSION;
     $stored_recipient_original = null;
     $stored_recipient_choice   = null;
     $stored_recipient_wording  = null;
+    $stored_correspondence_date = null;
 
     if (!$recipient_active) {
         foreach (noelclark_v1_mail_room_recipient_payload_keys() as $recipient_key) {
@@ -448,6 +470,45 @@ function noelclark_v1_mail_room_validate_letter_accept($input) {
         $stored_recipient_choice   = $recipient_choice;
     }
 
+    if (!$date_active) {
+        foreach (noelclark_v1_mail_room_correspondence_date_payload_keys() as $date_key) {
+            if (array_key_exists($date_key, $input)) {
+                return array(
+                    'ok'   => false,
+                    'code' => 'validation_error',
+                );
+            }
+        }
+    } else {
+        $date_raw = noelclark_v1_mail_room_unslash_string($input, 'correspondence_date');
+
+        if ($date_raw === false) {
+            return array(
+                'ok'   => false,
+                'code' => 'validation_error',
+            );
+        }
+
+        if (!function_exists('noelclark_v1_mail_room_correspondence_date_normalize')) {
+            return array(
+                'ok'   => false,
+                'code' => 'validation_error',
+            );
+        }
+
+        $normalized_date = noelclark_v1_mail_room_correspondence_date_normalize($date_raw);
+
+        if ($normalized_date === null) {
+            return array(
+                'ok'   => false,
+                'code' => 'validation_error',
+            );
+        }
+
+        // Empty string is allowed (optional → public Undated). Store null when empty.
+        $stored_correspondence_date = $normalized_date === '' ? null : $normalized_date;
+    }
+
     $payload = array(
         'idempotency_key'         => $idempotency_key,
         'letter_body'             => $letter_body,
@@ -463,6 +524,10 @@ function noelclark_v1_mail_room_validate_letter_accept($input) {
         $payload['recipient_original']        = $stored_recipient_original;
         $payload['recipient_display_choice']  = $stored_recipient_choice;
         $payload['recipient_public_wording']  = $stored_recipient_wording;
+    }
+
+    if ($date_active) {
+        $payload['correspondence_date'] = $stored_correspondence_date;
     }
 
     return array(

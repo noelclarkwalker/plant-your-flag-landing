@@ -195,13 +195,32 @@ Deploy-turn local corrections notes (Dec 9, 2026):
 - Redaction validation remains token-subset based; initials inventing new tokens are **not** auto-accepted — documented policy gap.
 - Recipient-specific author-request handling is **not** implemented; protective withhold/unpublish remain available.
 
+
+
+### Mail Room publication + status/availability (Dec 13, 2026)
+
+| Layer | Status |
+|---|---|
+| Automatic offline tests | **PASS** — publication, notify, Themes, SEO/public-feed probes; PHP lint of publication runtime files (isolated candidate @ schema 4 / prod1) |
+| Development deploy of status/availability correction | **Deployed** Dec 13, 2026 (4 runtime files; checksum-matched) |
+| Owner browser verification on Development | **PASS** — RED restrictions; YELLOW anonymous attribution; manual identifying-detail removal; YELLOW publish; Published editorial status + filter; Currently Public; draft≠live; unpublish + Published retained; Removed filter; GREEN credited public name |
+| Production | **Not deployed / not verified** |
+
+**Automatically tested vs owner-verified:** Offline suites prove code/simulation invariants. Owner browser checks prove Dev admin/public behavior. They are not substitutes for each other.
+
+**Remaining unresolved verification:** live DB transaction/storage-engine proof; withdrawal-linked public availability enforcement; Production cache invalidation; complete public-content provenance; legal/privacy/accessibility launch reviews.
+
+**Upcoming (recorded, not implemented):** icon-driven editorial status with confirmation; auto review history without mandatory manual Reviewed; Published icon → Unpublish; no availability control beside status icon; preserve editorial≠availability distinction; publish still requires public-version review + permissions. Version history / Review All / revision storage / original-vs-edited / identifying-detail detection / publication confirmation / schema 5 / withdrawal-hold enforcement / prelaunch privacy — coordinated later.
+
+**Boundaries:** schema remains **4**; active Terms **prod1**; **prod5** parked; no authority amendment claiming unimplemented admin refinements as current behavior. Dev-verified `commercial-publication.php` (empty capable-Terms allowlist) is a required runtime dependency of this publication commit; pending prod5 commercial wording/allowlist and Terms seeds remain local/uncommitted.
+
 ### Mail Room commercial publication rights (Dec 9, 2026)
 
 | Aspect | Status |
 |---|---|
 | Owner-approved product direction | **Recorded** — commercial eligibility from existing sharing permission + accepted Terms + documented restrictions; no separate writer commercial question |
 | Approved submission notice wording | **Prepared** in submit JS; **inactive** on Dev (`commercialNoticeEnabled` empty; prod1 active) |
-| Local implementation (derived private indicator + inbox filter + dormant notice + legal schedule + fail-closed grants + offline-only synthetic Terms) | **Implemented locally** / **Uncommitted** / **Deployed to Development** |
+| Local implementation (derived private indicator + inbox filter + dormant notice + legal schedule + fail-closed grants + offline-only synthetic Terms) | **Dev-verified empty-allowlist module committed with publication stack (Dec 13)**; pending prod5 commercial wording/allowlist **still local/uncommitted**; **Deployed to Development** |
 | Detail/filter consistency | Same `noelclark_v1_mail_room_commercial_publication_status()` for detail + inbox; inbox batches commercial events; commercial/share filters run on unpaged population then paginate |
 | Offline tests | **149 PASS / 0 FAIL** including commercial provenance / synthetic isolation / notice gating / Terms panel wiring / CONTINUE+Send gates |
 | Legal drafting | **Pending** — see `MAIL_ROOM_SUBMISSION_TERMS-COMMERCIAL-CHANGE-SCHEDULE.md`; prod3 needs further commercial revision; do not overwrite prod1/prod3 |

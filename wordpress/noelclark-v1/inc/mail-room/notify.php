@@ -31,6 +31,13 @@ const NOELCLARK_V1_MAIL_ROOM_NOTIFY_FAILED = 'failed';
 /** @var int Stale-processing window in seconds. */
 const NOELCLARK_V1_MAIL_ROOM_NOTIFY_STALE_SECONDS = 600;
 
+/**
+ * Pending/processing jobs older than this are overdue for admin attention.
+ *
+ * Two safety-tick intervals (300s). Fresh queues under this age stay quiet.
+ */
+const NOELCLARK_V1_MAIL_ROOM_NOTIFY_OVERDUE_SECONDS = 600;
+
 /** @var int Maximum failed-job backoff in minutes. */
 const NOELCLARK_V1_MAIL_ROOM_NOTIFY_BACKOFF_CAP_MINUTES = 60;
 
@@ -639,15 +646,50 @@ function noelclark_v1_mail_room_notify_after_accept() {
 }
 
 /**
- * Release the confirmation, then attempt one existing handoff.
+ * Best-effort non-blocking WP-Cron spawn (loopback). May fail under Basic Auth.
+ *
+ * @return void
+ */
+function noelclark_v1_mail_room_notify_spawn_cron() {
+    if (function_exists('spawn_cron')) {
+        spawn_cron(time());
+    }
+}
+
+/**
+ * Schedule a near-term safety tick when prompt handoff could not detach.
+ *
+ * @return void
+ */
+function noelclark_v1_mail_room_notify_kick_urgent() {
+    $next = wp_next_scheduled(NOELCLARK_V1_MAIL_ROOM_NOTIFY_CRON_HOOK);
+
+    if ($next && $next <= time() + 15) {
+        noelclark_v1_mail_room_notify_spawn_cron();
+
+        return;
+    }
+
+    wp_schedule_single_event(time() + 1, NOELCLARK_V1_MAIL_ROOM_NOTIFY_CRON_HOOK);
+    noelclark_v1_mail_room_notify_spawn_cron();
+}
+
+/**
+ * Release the confirmation when possible, then attempt one existing handoff.
+ *
+ * If FastCGI detach is unavailable, still attempt the handoff on shutdown.
+ * Holding the already-committed confirmation briefly is preferable to leaving
+ * the job pending when WP-Cron loopback is blocked (e.g. Dev Basic Auth) or
+ * the site has little visitor traffic to trigger cron.
  *
  * @return void
  */
 function noelclark_v1_mail_room_notify_after_accept_send() {
-    if (!function_exists('fastcgi_finish_request') || !fastcgi_finish_request()) {
-        noelclark_v1_mail_room_notify_log('after_accept_not_detached');
+    $detached = function_exists('fastcgi_finish_request') && fastcgi_finish_request();
 
-        return;
+    if (!$detached) {
+        noelclark_v1_mail_room_notify_log('after_accept_not_detached');
+        noelclark_v1_mail_room_notify_kick_urgent();
     }
 
     ignore_user_abort(true);
@@ -656,6 +698,7 @@ function noelclark_v1_mail_room_notify_after_accept_send() {
         noelclark_v1_mail_room_notify_process_one();
     } catch (Throwable $e) {
         noelclark_v1_mail_room_notify_log('after_accept_error');
+        noelclark_v1_mail_room_notify_kick_urgent();
     }
 }
 
@@ -714,10 +757,33 @@ function noelclark_v1_mail_room_notify_kick() {
     $next = wp_next_scheduled(NOELCLARK_V1_MAIL_ROOM_NOTIFY_CRON_HOOK);
 
     if ($next && $next <= time() + 60) {
+        noelclark_v1_mail_room_notify_spawn_cron();
+
         return;
     }
 
     wp_schedule_single_event(time() + 30, NOELCLARK_V1_MAIL_ROOM_NOTIFY_CRON_HOOK);
+    noelclark_v1_mail_room_notify_spawn_cron();
+}
+
+/**
+ * Whether a notification job timestamp is older than the overdue threshold.
+ *
+ * @param mixed $gmt_datetime MySQL GMT datetime string.
+ * @return bool
+ */
+function noelclark_v1_mail_room_notify_timestamp_is_overdue($gmt_datetime) {
+    if (!is_string($gmt_datetime) || $gmt_datetime === '') {
+        return false;
+    }
+
+    $ts = strtotime($gmt_datetime . ' UTC');
+
+    if ($ts === false) {
+        return false;
+    }
+
+    return (time() - $ts) >= (int) NOELCLARK_V1_MAIL_ROOM_NOTIFY_OVERDUE_SECONDS;
 }
 
 add_filter('cron_schedules', 'noelclark_v1_mail_room_notify_cron_schedules');

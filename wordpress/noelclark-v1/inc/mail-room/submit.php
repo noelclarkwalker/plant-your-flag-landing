@@ -49,6 +49,7 @@ const NOELCLARK_V1_MAIL_ROOM_EVENT_PERMISSION_CHANGE_DECIDED = 'permission_chang
 
 /** @var string Append-only operative-treatment change. */
 const NOELCLARK_V1_MAIL_ROOM_EVENT_OPERATIVE_TREATMENT_CHANGED = 'operative_treatment_changed';
+const NOELCLARK_V1_MAIL_ROOM_EVENT_OPERATIVE_RECIPIENT_CHANGED = 'operative_recipient_changed';
 
 /** @var string Append-only author request. Logging does not carry the request out. */
 const NOELCLARK_V1_MAIL_ROOM_EVENT_AUTHOR_REQUEST_LOGGED = 'author_request_logged';
@@ -232,6 +233,17 @@ function noelclark_v1_mail_room_persist_accepted_letter($payload, $legal, $now) 
         $submission_formats[] = '%s';
     }
 
+    // Correspondence date persists only when the column exists (schema v5 pending)
+    // and the payload was accepted under the authorized Terms version.
+    if (
+        array_key_exists('correspondence_date', $payload)
+        && function_exists('noelclark_v1_mail_room_table_column_exists')
+        && noelclark_v1_mail_room_table_column_exists('mr_submissions', 'correspondence_date')
+    ) {
+        $submission_row['correspondence_date'] = $payload['correspondence_date'];
+        $submission_formats[]                  = '%s';
+    }
+
     $mr_id = noelclark_v1_mail_room_insert_with_opaque_ref(
         $mr_submissions,
         $submission_row,
@@ -401,6 +413,10 @@ function noelclark_v1_mail_room_accept_letter($input) {
         noelclark_v1_mail_room_ensure_notification_job((int) $existing->mr_id);
         noelclark_v1_mail_room_notify_after_accept();
 
+        if (function_exists('noelclark_v1_mail_room_publication_prepare_after_accept')) {
+            noelclark_v1_mail_room_publication_prepare_after_accept((int) $existing->mr_id);
+        }
+
         $association_token = noelclark_v1_mail_room_ensure_association_token((int) $existing->mr_id);
         $replay['association_token'] = (is_string($association_token) && $association_token !== '')
             ? $association_token
@@ -462,6 +478,10 @@ function noelclark_v1_mail_room_accept_letter($input) {
 
     noelclark_v1_mail_room_ensure_notification_job((int) $persisted['mr_id']);
     noelclark_v1_mail_room_notify_after_accept();
+
+    if (function_exists('noelclark_v1_mail_room_publication_prepare_after_accept')) {
+        noelclark_v1_mail_room_publication_prepare_after_accept((int) $persisted['mr_id']);
+    }
 
     $association_token = noelclark_v1_mail_room_ensure_association_token((int) $persisted['mr_id']);
 

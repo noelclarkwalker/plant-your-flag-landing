@@ -75,7 +75,9 @@ function noelclark_v1_mail_room_questionnaire_frontend_config() {
         'submitUrl'         => esc_url_raw(
             rest_url($namespace . NOELCLARK_V1_MAIL_ROOM_REST_QUESTIONNAIRE_ROUTE)
         ),
-        'nonce'             => wp_create_nonce(NOELCLARK_V1_MAIL_ROOM_QUESTIONNAIRE_NONCE_ACTION),
+        'nonce'             => function_exists('noelclark_v1_mail_room_create_public_form_nonce')
+            ? noelclark_v1_mail_room_create_public_form_nonce(NOELCLARK_V1_MAIL_ROOM_QUESTIONNAIRE_NONCE_ACTION)
+            : wp_create_nonce(NOELCLARK_V1_MAIL_ROOM_QUESTIONNAIRE_NONCE_ACTION),
         'questionnaireRef'  => NOELCLARK_V1_MAIL_ROOM_QUESTIONNAIRE_REF,
         'versionLabel'      => NOELCLARK_V1_MAIL_ROOM_QUESTIONNAIRE_VERSION,
     );
@@ -110,7 +112,11 @@ function noelclark_v1_mail_room_rest_map_questionnaire_input(WP_REST_Request $re
         }
     }
 
-    if ($nonce === '' || !wp_verify_nonce($nonce, NOELCLARK_V1_MAIL_ROOM_QUESTIONNAIRE_NONCE_ACTION)) {
+    $nonce_ok = function_exists('noelclark_v1_mail_room_verify_public_form_nonce')
+        ? noelclark_v1_mail_room_verify_public_form_nonce($nonce, NOELCLARK_V1_MAIL_ROOM_QUESTIONNAIRE_NONCE_ACTION)
+        : (bool) wp_verify_nonce($nonce, NOELCLARK_V1_MAIL_ROOM_QUESTIONNAIRE_NONCE_ACTION);
+
+    if ($nonce === '' || !$nonce_ok) {
         return array(
             'ok'     => false,
             'code'   => 'nonce_error',

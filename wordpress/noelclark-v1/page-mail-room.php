@@ -40,6 +40,12 @@ get_header();
             <span class="visually-hidden" id="mail-submit-step-live" aria-live="polite"></span>
         </div>
         <div class="mail-submit__body" id="mail-submit-body"></div>
+        <?php
+        // Server-rendered prod1 Terms snapshot for REVIEW & SEND. Fail-closed when unavailable.
+        if (function_exists('noelclark_v1_mail_room_render_terms_panel')) {
+            noelclark_v1_mail_room_render_terms_panel();
+        }
+        ?>
     </div>
 </dialog>
 

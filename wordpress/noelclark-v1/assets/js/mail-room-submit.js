@@ -3,7 +3,8 @@
 
   var LETTER_MAX = 50000;
   var RECIPIENT_TEXT_MAX = 200;
-  var RECIPIENT_TERMS_VERSION = "mail-room-submission-terms-2026-10-16-prod2";
+  var RECIPIENT_TERMS_VERSION = "mail-room-submission-terms-2026-12-09-prod3";
+  var CORRESPONDENCE_DATE_TERMS_VERSION = "mail-room-submission-terms-2026-12-09-prod3";
 
   var PERMISSION_OPTIONS = [
     {
@@ -73,6 +74,7 @@
       recipientOriginal: "",
       recipientDisplayChoice: "",
       recipientPublicWording: "",
+      correspondenceDate: "",
       permissionTier: "",
       publicCreditName: "",
       displayName: "",
@@ -92,16 +94,6 @@
 
   function getSubmitConfig() {
     return window.noelclarkV1MailRoomSubmit || null;
-  }
-
-  function getRestNonce() {
-    var submitConfig = getSubmitConfig();
-
-    if (!submitConfig || typeof submitConfig.restNonce !== "string") {
-      return "";
-    }
-
-    return submitConfig.restNonce;
   }
 
   function getQuestionnaireConfig() {
@@ -171,6 +163,72 @@
     var config = getSubmitConfig();
 
     return !!(config && config.legalDocumentVersion === RECIPIENT_TERMS_VERSION);
+  }
+
+  function correspondenceDateEnabled() {
+    var config = getSubmitConfig();
+
+    return !!(
+      config &&
+      config.legalDocumentVersion === CORRESPONDENCE_DATE_TERMS_VERSION
+    );
+  }
+
+  function commercialSubmissionNoticeEnabled() {
+    var config = getSubmitConfig();
+
+    return !!(config && config.commercialNoticeEnabled);
+  }
+
+  function commercialSubmissionNoticeHtml() {
+    var config = getSubmitConfig();
+    var text =
+      (config && config.commercialNoticeText) ||
+      "By submitting, you agree that letters authorized for public sharing may be considered for and, if selected, published, reproduced and distributed on NoelClark.com and in future publications, projects, exhibitions and other creative works, including but not limited to commercially distributed works, subject to your selected sharing and attribution preferences and the Submission Terms.";
+
+    if (!commercialSubmissionNoticeEnabled()) {
+      return "";
+    }
+
+    // Reuse existing discreet submit-note styling; do not alter approved mail-room.css.
+    return (
+      '<p class="mail-submit__commercial-notice mail-submit__crisis-note">' +
+      escapeHtml(text) +
+      "</p>"
+    );
+  }
+
+  function normalizeCorrespondenceDateInput(raw) {
+    var value = String(raw || "").trim();
+    if (!value) {
+      return { ok: true, value: "" };
+    }
+    if (/^\d{4}$/.test(value)) {
+      return { ok: true, value: value };
+    }
+    if (/^\d{4}-\d{2}$/.test(value)) {
+      var month = Number(value.split("-")[1]);
+      if (month < 1 || month > 12) {
+        return { ok: false, value: value };
+      }
+      return { ok: true, value: value };
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+      var parts = value.split("-");
+      var y = Number(parts[0]);
+      var m = Number(parts[1]);
+      var d = Number(parts[2]);
+      var dt = new Date(Date.UTC(y, m - 1, d));
+      if (
+        dt.getUTCFullYear() !== y ||
+        dt.getUTCMonth() !== m - 1 ||
+        dt.getUTCDate() !== d
+      ) {
+        return { ok: false, value: value };
+      }
+      return { ok: true, value: value };
+    }
+    return { ok: false, value: value };
   }
 
   function totalSteps() {
@@ -269,11 +327,13 @@
       ? '<button type="button" class="mail-submit__back">Back</button>'
       : "";
 
+    // Use aria-disabled (not the disabled attribute) so Safari/iPad still delivers
+    // the click. goNext() re-syncs checkbox DOM state and enforces the age gate.
     return (
       '<div class="mail-submit__nav">' +
       back +
       '<button type="button" class="mail-submit__continue"' +
-      (continueDisabled ? ' disabled aria-disabled="true"' : "") +
+      (continueDisabled ? ' aria-disabled="true"' : "") +
       ">" +
       escapeHtml(continueLabel) +
       " →</button>" +
@@ -360,9 +420,18 @@
       escapeHtml(state.recipientPublicWording) +
       '" />' +
       '<p class="mail-submit__helper">Readers see this instead of what you wrote above.</p>' +
-      "</div>" +
-      navButtons(true, "Continue", false) +
-      "</section>";
+      "</div>";
+
+    if (correspondenceDateEnabled()) {
+      html +=
+        '<label class="mail-submit__label" for="mail-submit-correspondence-date">Correspondence date (optional)</label>' +
+        '<input type="text" id="mail-submit-correspondence-date" class="mail-submit__input" data-field="correspondenceDate" autocomplete="off" maxlength="32" placeholder="2026-12-09, 2026-12, or 2026" value="' +
+        escapeHtml(state.correspondenceDate) +
+        '" />' +
+        '<p class="mail-submit__helper">If known, the date your letter was written. Leave blank to present as Undated if published. Do not invent missing day or month parts.</p>';
+    }
+
+    html += navButtons(true, "Continue", false) + "</section>";
 
     return html;
   }
@@ -509,6 +578,7 @@
       "</dd>" +
       "<dt>18+ affirmation</dt><dd>Confirmed</dd>" +
       "</dl>" +
+      commercialSubmissionNoticeHtml() +
       '<label class="mail-submit__check mail-submit__check--terms">' +
       '<input type="checkbox" class="mail-submit__check-input" data-field="termsAccepted"' +
       (state.termsAccepted ? " checked" : "") +
@@ -523,7 +593,9 @@
       (state.sendInFlight ? " disabled" : "") +
       ">Back</button>" +
       '<button type="button" class="mail-submit__send"' +
-      (state.sendInFlight || !termsAvailable() ? " disabled" : "") +
+      (state.sendInFlight || !termsAvailable() || !state.termsAccepted
+        ? " disabled"
+        : "") +
       ">SEND A LETTER →</button>" +
       "</div>";
 
@@ -586,6 +658,12 @@
 
     if (recipientWording) {
       state.recipientPublicWording = recipientWording.value;
+    }
+
+    var correspondenceDate = submitBody.querySelector('[data-field="correspondenceDate"]');
+
+    if (correspondenceDate) {
+      state.correspondenceDate = correspondenceDate.value;
     }
 
     var age = submitBody.querySelector('[data-field="ageAttestation"]');
@@ -891,6 +969,7 @@
   function mapSendErrorCode(code) {
     switch (code) {
       case "nonce_error":
+      case "rest_cookie_invalid_nonce":
         return "Security verification failed. Refresh the page and try again.";
       case "validation_error":
       case "invalid_json":
@@ -908,6 +987,7 @@
   function mapQuestionnaireErrorCode(code) {
     switch (code) {
       case "nonce_error":
+      case "rest_cookie_invalid_nonce":
         return "Security verification failed. Refresh the page and try again.";
       case "validation_error":
       case "invalid_json":
@@ -1166,16 +1246,15 @@
       qError = "";
       renderArrivalPanel();
 
+      // Public questionnaire route authenticates with its own Mail Room nonce.
+      // Do not send X-WP-Nonce: a stale WP REST nonce with logged-in cookies
+      // makes WordPress reject the request as rest_cookie_invalid_nonce before
+      // our callback runs.
       var headers = {
         "Content-Type": "application/json",
         Accept: "application/json",
         "X-NoelClark-Mail-Room-Questionnaire-Nonce": config.nonce,
       };
-      var restNonce = getRestNonce();
-
-      if (restNonce) {
-        headers["X-WP-Nonce"] = restNonce;
-      }
 
       fetch(config.submitUrl, {
         method: "POST",
@@ -1359,16 +1438,22 @@
           : "";
     }
 
+    if (correspondenceDateEnabled()) {
+      var dateCheck = normalizeCorrespondenceDateInput(state.correspondenceDate);
+      payload.correspondence_date = dateCheck.ok ? dateCheck.value : "";
+    }
+
+    // Public letter-submit authenticates with X-NoelClark-Mail-Room-Nonce /
+    // payload.nonce only. Sending X-WP-Nonce is harmful here: if the writer
+    // later opens wp-admin in the same browser, WordPress cookie auth activates
+    // and a page-load restNonce that no longer matches yields
+    // rest_cookie_invalid_nonce before accept_letter runs — generic Send failure
+    // with no letter stored.
     var headers = {
       "Content-Type": "application/json",
       Accept: "application/json",
       "X-NoelClark-Mail-Room-Nonce": config.nonce,
     };
-    var restNonce = getRestNonce();
-
-    if (restNonce) {
-      headers["X-WP-Nonce"] = restNonce;
-    }
 
     fetch(config.submitUrl, {
       method: "POST",
@@ -2016,8 +2101,29 @@
       });
     }
 
+    function syncAgeAttestationFrom(target) {
+      var next;
+
+      if (!target || !target.matches || !target.matches('[data-field="ageAttestation"]')) {
+        return false;
+      }
+
+      next = !!target.checked;
+
+      if (state.ageAttestation === next) {
+        return true;
+      }
+
+      state.ageAttestation = next;
+      render();
+      saveDraft();
+      return true;
+    }
+
     submitBody.addEventListener("click", function (event) {
       var reviewToggle;
+      var ageLabel;
+      var ageInput;
 
       if (event.target.closest(".mail-submit__terms-open")) {
         event.preventDefault();
@@ -2056,16 +2162,28 @@
       if (event.target.closest(".mail-submit__send")) {
         event.preventDefault();
         attemptSend();
+        return;
+      }
+
+      // WebKit/iPad: keep age checkbox DOM and application state aligned after the toggle.
+      ageLabel = event.target.closest(".mail-submit__check");
+      ageInput = event.target.closest('[data-field="ageAttestation"]');
+
+      if (!ageInput && ageLabel) {
+        ageInput = ageLabel.querySelector('[data-field="ageAttestation"]');
+      }
+
+      if (ageInput) {
+        window.setTimeout(function () {
+          syncAgeAttestationFrom(ageInput);
+        }, 0);
       }
     });
 
     submitBody.addEventListener("change", function (event) {
       var target = event.target;
 
-      if (target.matches('[data-field="ageAttestation"]')) {
-        state.ageAttestation = target.checked;
-        render();
-        saveDraft();
+      if (syncAgeAttestationFrom(target)) {
         return;
       }
 
@@ -2078,7 +2196,9 @@
 
       if (target.matches('[data-field="termsAccepted"]')) {
         state.termsAccepted = target.checked;
+        render({ preserveFocus: true });
         saveDraft();
+        return;
       }
     });
 

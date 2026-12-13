@@ -32,6 +32,59 @@ const NOELCLARK_V1_MAIL_ROOM_SUBMIT_NONCE_ACTION = 'noelclark_v1_mail_room_lette
 const NOELCLARK_V1_MAIL_ROOM_SUBMIT_LEGAL_VERSION = 'mail-room-submission-terms-2026-10-11-prod1';
 
 /**
+ * Build a public Mail Room form nonce that is not bound to WP user/session.
+ *
+ * wp_create_nonce() hashes the current user id and session token. That breaks
+ * the owner workflow where the public Mail Room HTML is rendered for a
+ * logged-in admin (after visiting the inbox) but the public REST POST omits
+ * X-WP-Nonce — WordPress then forces the REST user to 0, so user-scoped
+ * verification fails as nonce_error. Public letter/questionnaire CSRF only
+ * needs a time-limited site secret token from the rendered form.
+ *
+ * @param string $action Nonce action.
+ * @return string
+ */
+function noelclark_v1_mail_room_create_public_form_nonce($action) {
+    $action = is_string($action) ? $action : '';
+    $tick   = function_exists('wp_nonce_tick') ? (int) wp_nonce_tick() : 0;
+
+    return substr(wp_hash($tick . '|' . $action . '|mail-room-public', 'nonce'), -12, 10);
+}
+
+/**
+ * Verify a public Mail Room form nonce (current or previous tick).
+ *
+ * @param string $nonce  Candidate nonce.
+ * @param string $action Nonce action.
+ * @return bool
+ */
+function noelclark_v1_mail_room_verify_public_form_nonce($nonce, $action) {
+    if (!is_string($nonce) || $nonce === '' || !is_string($action) || $action === '') {
+        return false;
+    }
+
+    if (!function_exists('wp_nonce_tick') || !function_exists('wp_hash')) {
+        return false;
+    }
+
+    $tick = (int) wp_nonce_tick();
+
+    foreach (array($tick, $tick - 1) as $candidate_tick) {
+        if ($candidate_tick < 1) {
+            continue;
+        }
+
+        $expected = substr(wp_hash($candidate_tick . '|' . $action . '|mail-room-public', 'nonce'), -12, 10);
+
+        if (hash_equals($expected, $nonce)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
  * Register Mail Room REST routes.
  *
  * @return void
@@ -55,13 +108,26 @@ add_action('rest_api_init', 'noelclark_v1_mail_room_register_rest_routes');
  * @return array<string, string>
  */
 function noelclark_v1_mail_room_submit_frontend_config() {
+    $commercial_notice = function_exists('noelclark_v1_mail_room_commercial_submission_notice_active')
+        ? noelclark_v1_mail_room_commercial_submission_notice_active(NOELCLARK_V1_MAIL_ROOM_SUBMIT_LEGAL_VERSION)
+        : false;
+
     return array(
-        'submitUrl'              => esc_url_raw(
+        'submitUrl'               => esc_url_raw(
             rest_url(NOELCLARK_V1_MAIL_ROOM_REST_NAMESPACE . NOELCLARK_V1_MAIL_ROOM_REST_SUBMIT_ROUTE)
         ),
-        'nonce'                  => wp_create_nonce(NOELCLARK_V1_MAIL_ROOM_SUBMIT_NONCE_ACTION),
-        'restNonce'              => wp_create_nonce('wp_rest'),
-        'legalDocumentVersion'   => NOELCLARK_V1_MAIL_ROOM_SUBMIT_LEGAL_VERSION,
+        'nonce'                   => noelclark_v1_mail_room_create_public_form_nonce(
+            NOELCLARK_V1_MAIL_ROOM_SUBMIT_NONCE_ACTION
+        ),
+        // Localized for compatibility only. Public submit JS must not send
+        // X-WP-Nonce; a stale wp_rest nonce with admin cookies yields
+        // rest_cookie_invalid_nonce before Mail Room validation runs.
+        'restNonce'               => wp_create_nonce('wp_rest'),
+        'legalDocumentVersion'    => NOELCLARK_V1_MAIL_ROOM_SUBMIT_LEGAL_VERSION,
+        'commercialNoticeEnabled' => $commercial_notice ? '1' : '',
+        'commercialNoticeText'    => function_exists('noelclark_v1_mail_room_commercial_submission_notice_text')
+            ? noelclark_v1_mail_room_commercial_submission_notice_text()
+            : '',
     );
 }
 
@@ -94,7 +160,7 @@ function noelclark_v1_mail_room_rest_map_submit_input(WP_REST_Request $request) 
         }
     }
 
-    if ($nonce === '' || !wp_verify_nonce($nonce, NOELCLARK_V1_MAIL_ROOM_SUBMIT_NONCE_ACTION)) {
+    if ($nonce === '' || !noelclark_v1_mail_room_verify_public_form_nonce($nonce, NOELCLARK_V1_MAIL_ROOM_SUBMIT_NONCE_ACTION)) {
         return array(
             'ok'     => false,
             'code'   => 'nonce_error',
@@ -113,6 +179,8 @@ function noelclark_v1_mail_room_rest_map_submit_input(WP_REST_Request $request) 
 
     $input = array();
     $recipient_active = NOELCLARK_V1_MAIL_ROOM_SUBMIT_LEGAL_VERSION === NOELCLARK_V1_MAIL_ROOM_RECIPIENT_TERMS_VERSION;
+    $date_active      = defined('NOELCLARK_V1_MAIL_ROOM_CORRESPONDENCE_DATE_TERMS_VERSION')
+        && NOELCLARK_V1_MAIL_ROOM_SUBMIT_LEGAL_VERSION === NOELCLARK_V1_MAIL_ROOM_CORRESPONDENCE_DATE_TERMS_VERSION;
 
     foreach (noelclark_v1_mail_room_recipient_payload_keys() as $recipient_key) {
         $present = array_key_exists($recipient_key, $params);
@@ -126,6 +194,26 @@ function noelclark_v1_mail_room_rest_map_submit_input(WP_REST_Request $request) 
         }
 
         if ($recipient_active && (!$present || !is_string($params[$recipient_key]))) {
+            return array(
+                'ok'     => false,
+                'code'   => 'validation_error',
+                'status' => 400,
+            );
+        }
+    }
+
+    foreach (noelclark_v1_mail_room_correspondence_date_payload_keys() as $date_key) {
+        $present = array_key_exists($date_key, $params);
+
+        if (!$date_active && $present) {
+            return array(
+                'ok'     => false,
+                'code'   => 'validation_error',
+                'status' => 400,
+            );
+        }
+
+        if ($date_active && $present && !is_string($params[$date_key])) {
             return array(
                 'ok'     => false,
                 'code'   => 'validation_error',
@@ -150,6 +238,13 @@ function noelclark_v1_mail_room_rest_map_submit_input(WP_REST_Request $request) 
         foreach (noelclark_v1_mail_room_recipient_payload_keys() as $recipient_key) {
             $input[$recipient_key] = $params[$recipient_key];
         }
+    }
+
+    if ($date_active) {
+        // Optional: missing key treated as empty Undated intent once Terms are active.
+        $input['correspondence_date'] = array_key_exists('correspondence_date', $params)
+            ? (string) $params['correspondence_date']
+            : '';
     }
 
     // Server-enforced Terms version — ignore any client-supplied value.

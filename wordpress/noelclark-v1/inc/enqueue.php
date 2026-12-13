@@ -255,13 +255,25 @@ function noelclark_v1_enqueue_mail_room_assets() {
     wp_enqueue_script('noelclark-v1-mail-room-questions', $theme_uri . '/assets/js/mail-room-questions.js', array(), noelclark_v1_asset_version('assets/js/mail-room-questions.js'), true);
     wp_enqueue_script('noelclark-v1-mail-room-submit', $theme_uri . '/assets/js/mail-room-submit.js', array(), noelclark_v1_asset_version('assets/js/mail-room-submit.js'), true);
 
+    $mail_room_localize = array(
+        'roomPath'  => wp_parse_url(home_url('/mail-room/'), PHP_URL_PATH) ?: '/mail-room/',
+        'assetBase' => trailingslashit($theme_uri) . 'assets/',
+    );
+
+    // Allowlisted approved publications only. Seed artifacts stay in mail-room-data.js.
+    // Mail Room HTML is already served with DONOTCACHEPAGE / no-store headers so
+    // unpublish and permission withdrawal are reflected on the next fresh load.
+    if (function_exists('noelclark_v1_mail_room_public_frontend_publications')) {
+        $mail_room_localize = array_merge(
+            $mail_room_localize,
+            noelclark_v1_mail_room_public_frontend_publications()
+        );
+    }
+
     wp_localize_script(
         'noelclark-v1-mail-room',
         'noelclarkV1MailRoom',
-        array(
-            'roomPath'  => wp_parse_url(home_url('/mail-room/'), PHP_URL_PATH) ?: '/mail-room/',
-            'assetBase' => trailingslashit($theme_uri) . 'assets/',
-        )
+        $mail_room_localize
     );
 
     if (function_exists('noelclark_v1_mail_room_window_frontend_config')) {
@@ -595,6 +607,7 @@ function noelclark_v1_theme_resource_hints($urls, $relation_type) {
     return $urls;
 }
 add_filter('wp_resource_hints', 'noelclark_v1_theme_resource_hints', 10, 2);
+
 
 // Document titles, meta descriptions, Open Graph, Twitter cards, and JSON-LD
 // live in inc/seo.php to keep a single theme-owned metadata generator.

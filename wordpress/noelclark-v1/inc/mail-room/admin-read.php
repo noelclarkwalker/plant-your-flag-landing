@@ -275,8 +275,10 @@ function noelclark_v1_mail_room_admin_sanitize_search_query($raw) {
  *
  * Filters must already be allowlisted by the caller.
  * Theme and free-text (`q`) combine with status/ref; share/commercial stay PHP-side.
+ * Public availability uses existing publication visibility / live body / unpublish
+ * event payload — no duplicate availability column.
  *
- * @param array{status: string, share: string, commercial?: string, ref: string, theme?: string, q?: string} $filters Validated filters.
+ * @param array{status: string, availability?: string, share: string, commercial?: string, ref: string, theme?: string, q?: string} $filters Validated filters.
  * @return array{0: string, 1: mixed[]}
  */
 function noelclark_v1_mail_room_admin_inbox_where($filters) {
@@ -288,6 +290,59 @@ function noelclark_v1_mail_room_admin_inbox_where($filters) {
     if ($filters['status'] !== '') {
         $where .= ' AND st.editorial_status = %s';
         $args[] = $filters['status'];
+    }
+
+    $availability = isset($filters['availability']) ? (string) $filters['availability'] : '';
+
+    if ($availability !== '') {
+        $publications = noelclark_v1_mail_room_table('mr_publications');
+        $events       = noelclark_v1_mail_room_table('mr_events');
+        $pub_event    = defined('NOELCLARK_V1_MAIL_ROOM_EVENT_PUBLICATION_UNPUBLISHED')
+            ? NOELCLARK_V1_MAIL_ROOM_EVENT_PUBLICATION_UNPUBLISHED
+            : 'publication_unpublished';
+
+        if ($availability === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_PUBLIC) {
+            // LIVE: approved visibility with live copy and operative permission that can show.
+            $where .= ' AND EXISTS ('
+                . "SELECT 1 FROM {$publications} p "
+                . 'WHERE p.mr_id = s.id AND p.visibility = %s '
+                . "AND p.live_title IS NOT NULL AND p.live_title <> '' "
+                . "AND p.live_body IS NOT NULL AND p.live_body <> ''"
+                . ') '
+                . "AND st.operative_treatment IN ('anonymous', 'named_credit')";
+            $args[] = 'approved';
+        } elseif ($availability === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_NEVER) {
+            $where .= ' AND NOT EXISTS ('
+                . "SELECT 1 FROM {$publications} p "
+                . 'WHERE p.mr_id = s.id AND ('
+                . "p.visibility IN ('approved', 'unpublished') "
+                . "OR (p.live_body IS NOT NULL AND p.live_body <> '')"
+                . ')'
+                . ')';
+        } elseif (
+            $availability === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_WITHDRAWN
+            || $availability === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_REMOVED
+        ) {
+            // Only rows whose latest unpublish event recorded a typed availability class.
+            // Historical unpublished rows without that payload are intentionally excluded.
+            $token  = '"availability":"' . $availability . '"';
+            $where .= ' AND EXISTS ('
+                . "SELECT 1 FROM {$publications} p "
+                . 'WHERE p.mr_id = s.id AND p.visibility = %s'
+                . ') AND EXISTS ('
+                . "SELECT 1 FROM {$events} e "
+                . 'WHERE e.mr_id = s.id AND e.event_type = %s '
+                . 'AND e.payload_json LIKE %s '
+                . 'AND e.created_at = ('
+                . "SELECT MAX(e2.created_at) FROM {$events} e2 "
+                . 'WHERE e2.mr_id = s.id AND e2.event_type = %s'
+                . ')'
+                . ')';
+            $args[] = 'unpublished';
+            $args[] = $pub_event;
+            $args[] = '%' . $wpdb->esc_like($token) . '%';
+            $args[] = $pub_event;
+        }
     }
 
     if ($filters['ref'] !== '') {

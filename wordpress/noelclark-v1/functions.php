@@ -23,10 +23,13 @@ require get_template_directory() . '/inc/mail-room/capabilities.php';
 require get_template_directory() . '/inc/mail-room/install.php';
 require get_template_directory() . '/inc/mail-room/ids.php';
 require get_template_directory() . '/inc/mail-room/publish.php';
+require get_template_directory() . '/inc/mail-room/presentation.php';
+require get_template_directory() . '/inc/mail-room/commercial-publication.php';
 require get_template_directory() . '/inc/mail-room/validation.php';
 require get_template_directory() . '/inc/mail-room/idempotency.php';
 require get_template_directory() . '/inc/mail-room/association.php';
 require get_template_directory() . '/inc/mail-room/submit.php';
+require get_template_directory() . '/inc/mail-room/public-feed.php';
 require get_template_directory() . '/inc/mail-room/notify.php';
 require get_template_directory() . '/inc/mail-room/questionnaire.php';
 require get_template_directory() . '/inc/mail-room/rest-submit.php';
@@ -34,6 +37,9 @@ require get_template_directory() . '/inc/mail-room/rest-questionnaire.php';
 require get_template_directory() . '/inc/mail-room/terms-display.php';
 require get_template_directory() . '/inc/mail-room/window-scenes.php';
 require get_template_directory() . '/inc/social/reactions.php';
+// Publication store writers + Phase 2A prepare must load on REST accept, not only wp-admin.
+require get_template_directory() . '/inc/mail-room/admin-publish.php';
+require get_template_directory() . '/inc/mail-room/publication-prepare.php';
 // Private themes: feature-scoped schema defs + helpers. Install is NOT auto-run.
 require get_template_directory() . '/inc/mail-room/schema-themes-pending.php';
 require get_template_directory() . '/inc/mail-room/themes.php';
@@ -41,7 +47,6 @@ require get_template_directory() . '/inc/mail-room/themes.php';
 if (is_admin()) {
     require get_template_directory() . '/inc/mail-room/admin-read.php';
     require get_template_directory() . '/inc/mail-room/admin-inbox.php';
-    require get_template_directory() . '/inc/mail-room/admin-publish.php';
     require get_template_directory() . '/inc/mail-room/admin-themes.php';
 }
 
@@ -93,7 +98,7 @@ function noelclark_v1_body_classes($classes) {
             /* Interim ?replay=1 access to the former Flag → social → manifesto sequence. */
             $classes[] = 'presentation-active';
         } else {
-            /* Default public entrance: homepage without storage/JS unlock. */
+            /* Default public entrance: Two Doors homepage without storage/JS unlock. */
             $classes[] = 'homepage-entered';
         }
     }
@@ -134,7 +139,7 @@ function noelclark_v1_body_classes($classes) {
 add_filter('body_class', 'noelclark_v1_body_classes');
 
 /**
- * Public Home URL — clean root (homepage).
+ * Public Home URL — clean root (Two Doors homepage).
  *
  * Existing /#home-doors links remain compatible; ordinary Home nav prefers /.
  *

@@ -35,6 +35,153 @@ const NOELCLARK_V1_MAIL_ROOM_EVENT_PUBLICATION_UNPUBLISHED = 'publication_unpubl
 /** @var string Append-only note that current permission hides the approved copy. */
 const NOELCLARK_V1_MAIL_ROOM_EVENT_PUBLICATION_HELD = 'publication_held';
 
+/** @var string Public artifact availability: currently publicly available (§20 LIVE). */
+const NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_PUBLIC = 'public';
+
+/** @var string Public artifact availability: taken down after a handled withdrawal (§20 WITHDRAWN). */
+const NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_WITHDRAWN = 'withdrawn';
+
+/** @var string Public artifact availability: taken down administratively (§20 REMOVED). */
+const NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_REMOVED = 'removed';
+
+/** @var string Public artifact availability: never had a live approved public copy. */
+const NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_NEVER = 'never';
+
+/**
+ * Allowed editorial transitions (Mail Room Backend Product Authority §16).
+ *
+ * PUBLISHED is terminal. SELECTED → PUBLISHED is performed by successful
+ * publication, not by the ordinary status editor.
+ *
+ * @return array<string, array<int, string>> From status => allowed next statuses.
+ */
+function noelclark_v1_mail_room_editorial_allowed_transitions() {
+    return array(
+        'new'          => array('reviewed'),
+        'reviewed'     => array('selected', 'not_selected'),
+        'selected'     => array('reviewed', 'not_selected', 'published'),
+        'not_selected' => array('reviewed'),
+        'published'    => array(),
+    );
+}
+
+/**
+ * Whether one editorial status may move to another (§16).
+ *
+ * @param string $from Current stored status.
+ * @param string $to   Proposed stored status.
+ * @return bool
+ */
+function noelclark_v1_mail_room_editorial_transition_allowed($from, $to) {
+    $from = trim((string) $from);
+    $to   = trim((string) $to);
+
+    if ($from === '' || $to === '' || $from === $to) {
+        return false;
+    }
+
+    $map = noelclark_v1_mail_room_editorial_allowed_transitions();
+
+    if (!isset($map[$from]) || !is_array($map[$from])) {
+        return false;
+    }
+
+    return in_array($to, $map[$from], true);
+}
+
+/**
+ * Editorial effect of a successful publication approve (§15–§16).
+ *
+ * Initial publish: SELECTED → PUBLISHED.
+ * Republish of an already-Published letter: no editorial change.
+ * Any other current status: refuse (do not advance).
+ *
+ * @param string $current_status Locked editorial_status.
+ * @return array{ok: true, change: bool, from: string, to: string}|array{ok: false, code: string}
+ */
+function noelclark_v1_mail_room_publication_editorial_on_approve($current_status) {
+    $current = trim((string) $current_status);
+
+    if ($current === 'published') {
+        return array(
+            'ok'     => true,
+            'change' => false,
+            'from'   => 'published',
+            'to'     => 'published',
+        );
+    }
+
+    if ($current === 'selected' && noelclark_v1_mail_room_editorial_transition_allowed('selected', 'published')) {
+        return array(
+            'ok'     => true,
+            'change' => true,
+            'from'   => 'selected',
+            'to'     => 'published',
+        );
+    }
+
+    return array(
+        'ok'   => false,
+        'code' => 'editorial_transition',
+    );
+}
+
+/**
+ * Derive public-availability bucket from existing publication + operative fields.
+ *
+ * Withdrawn vs Removed cannot be inferred from visibility alone. Callers that
+ * need those buckets must read a typed unpublish event payload (availability).
+ *
+ * @param string $visibility          Publication visibility (draft|approved|unpublished|'').
+ * @param string $live_body           Live approved body, if any.
+ * @param string $operative_treatment Operative sharing treatment.
+ * @return string One of public|never|unpublished (unclassified take-down).
+ */
+function noelclark_v1_mail_room_public_availability_from_state($visibility, $live_body, $operative_treatment = '') {
+    $visibility = trim((string) $visibility);
+    $live_body  = trim((string) $live_body);
+    $operative  = trim((string) $operative_treatment);
+
+    if ($visibility === 'approved' && $live_body !== '') {
+        if ($operative === 'not_public' || $operative === 'private' || $operative === 'no') {
+            return 'unpublished';
+        }
+
+        return NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_PUBLIC;
+    }
+
+    if ($visibility === 'unpublished' || ($live_body !== '' && $visibility !== 'draft' && $visibility !== '')) {
+        return 'unpublished';
+    }
+
+    return NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_NEVER;
+}
+
+/**
+ * Typed availability class from an unpublish event payload, when recorded.
+ *
+ * @param mixed $payload Decoded payload_json or array.
+ * @return string Empty when absent or unrecognized (do not invent).
+ */
+function noelclark_v1_mail_room_publication_availability_from_payload($payload) {
+    if (is_string($payload) && $payload !== '') {
+        $decoded = json_decode($payload, true);
+        $payload = is_array($decoded) ? $decoded : null;
+    }
+
+    if (!is_array($payload) || !isset($payload['availability'])) {
+        return '';
+    }
+
+    $value = trim((string) $payload['availability']);
+
+    if ($value === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_WITHDRAWN || $value === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_REMOVED) {
+        return $value;
+    }
+
+    return '';
+}
+
 /**
  * Trimmed string. Empty after trim means missing.
  *
@@ -80,9 +227,13 @@ function noelclark_v1_mail_room_publication_blank($public_slug) {
     $result['draft_title'] = '';
     $result['draft_body'] = '';
     $result['draft_published_on'] = '';
+    $result['draft_correspondence_date'] = '';
+    $result['draft_recipient_public'] = '';
     $result['live_title'] = '';
     $result['live_body'] = '';
     $result['live_published_on'] = '';
+    $result['live_correspondence_date'] = '';
+    $result['live_recipient_public'] = '';
     $result['live_approval_mode'] = '';
     $result['visibility'] = 'draft';
     $result['audience'] = 'everyone';
@@ -134,14 +285,25 @@ function noelclark_v1_mail_room_publication_new_slug($existing_slug) {
  * @param array<string, mixed> $publication  Publication state.
  * @param string               $title        Draft title.
  * @param string               $body         Draft letter text.
- * @param string               $published_on Draft publication date.
+ * @param string               $published_on Draft publication date (private admin).
+ * @param string               $correspondence_date Optional public correspondence date token.
+ * @param string               $recipient_public Optional prepared public recipient label.
  * @return array<string, mixed>
  */
-function noelclark_v1_mail_room_publication_save_draft($publication, $title, $body, $published_on) {
+function noelclark_v1_mail_room_publication_save_draft(
+    $publication,
+    $title,
+    $body,
+    $published_on,
+    $correspondence_date = '',
+    $recipient_public = ''
+) {
     $next = noelclark_v1_mail_room_publication_copy($publication);
     $next['draft_title'] = noelclark_v1_mail_room_publication_string($title);
     $next['draft_body'] = noelclark_v1_mail_room_publication_string($body);
     $next['draft_published_on'] = noelclark_v1_mail_room_publication_text($published_on);
+    $next['draft_correspondence_date'] = noelclark_v1_mail_room_publication_text($correspondence_date);
+    $next['draft_recipient_public'] = noelclark_v1_mail_room_publication_string($recipient_public);
 
     return $next;
 }
@@ -189,12 +351,16 @@ function noelclark_v1_mail_room_publication_refusal($code) {
  * @param string               $user_id           Administrator who approved.
  * @return array<string, mixed>
  */
-function noelclark_v1_mail_room_publication_approve($publication, $permission_mode, $permission_credit, $user_id) {
+function noelclark_v1_mail_room_publication_approve($publication, $permission_mode, $permission_credit, $user_id, $fallback_published_on = '') {
     $title = noelclark_v1_mail_room_publication_text($publication['draft_title']);
     $body = noelclark_v1_mail_room_publication_text($publication['draft_body']);
     $mode = noelclark_v1_mail_room_publication_text($permission_mode);
     $credit = noelclark_v1_mail_room_publication_text($permission_credit);
     $published_on = noelclark_v1_mail_room_publication_text($publication['draft_published_on']);
+
+    if ($published_on === '') {
+        $published_on = noelclark_v1_mail_room_publication_text($fallback_published_on);
+    }
 
     if ($title === '') {
         return noelclark_v1_mail_room_publication_refusal('empty_title');
@@ -218,13 +384,24 @@ function noelclark_v1_mail_room_publication_approve($publication, $permission_mo
         $stored_credit = $credit;
     }
 
+    $correspondence_date = noelclark_v1_mail_room_publication_text(
+        isset($publication['draft_correspondence_date']) ? $publication['draft_correspondence_date'] : ''
+    );
+    $recipient_public = noelclark_v1_mail_room_publication_text(
+        isset($publication['draft_recipient_public']) ? $publication['draft_recipient_public'] : ''
+    );
+
     $next = noelclark_v1_mail_room_publication_copy($publication);
     $next['draft_title'] = $title;
     $next['draft_body'] = $body;
     $next['draft_published_on'] = $published_on;
+    $next['draft_correspondence_date'] = $correspondence_date;
+    $next['draft_recipient_public'] = $recipient_public;
     $next['live_title'] = $title;
     $next['live_body'] = $body;
     $next['live_published_on'] = $published_on;
+    $next['live_correspondence_date'] = $correspondence_date;
+    $next['live_recipient_public'] = $recipient_public;
     $next['live_approval_mode'] = $mode;
     $next['visibility'] = 'approved';
     $next['unpublished_reason'] = '';
@@ -237,6 +414,8 @@ function noelclark_v1_mail_room_publication_approve($publication, $permission_mo
     $payload['public_slug'] = noelclark_v1_mail_room_publication_string($publication['public_slug']);
     $payload['title'] = $title;
     $payload['published_on'] = $published_on;
+    $payload['correspondence_date'] = $correspondence_date;
+    $payload['recipient_public'] = $recipient_public;
 
     $result = array();
     $result['ok'] = true;
@@ -250,14 +429,23 @@ function noelclark_v1_mail_room_publication_approve($publication, $permission_mo
 /**
  * Hide the public letter by hand. The approved copy and the draft stay.
  *
- * @param array<string, mixed> $publication Publication state.
- * @param string               $reason      Why it was unpublished.
- * @param string               $user_id     Administrator who unpublished it.
+ * Editorial Published status is not rolled back (§15 / §20). Availability is
+ * recorded on the event payload when the caller supplies a typed class
+ * (withdrawn|removed). The default for the administrative Unpublish action is
+ * removed. Do not invent a class for historical rows that lack one.
+ *
+ * @param array<string, mixed> $publication  Publication state.
+ * @param string               $reason       Why it was unpublished.
+ * @param string               $user_id      Administrator who unpublished it.
+ * @param string               $availability Optional §20 class: withdrawn|removed.
  * @return array<string, mixed>
  */
-function noelclark_v1_mail_room_publication_unpublish($publication, $reason, $user_id) {
+function noelclark_v1_mail_room_publication_unpublish($publication, $reason, $user_id, $availability = 'removed') {
     $reason = noelclark_v1_mail_room_publication_text($reason);
     $live_body = noelclark_v1_mail_room_publication_text($publication['live_body']);
+    $availability = noelclark_v1_mail_room_publication_availability_from_payload(
+        array('availability' => $availability)
+    );
 
     if ($reason === '') {
         return noelclark_v1_mail_room_publication_refusal('empty_reason');
@@ -276,6 +464,10 @@ function noelclark_v1_mail_room_publication_unpublish($publication, $reason, $us
     $payload['reason'] = $reason;
     $payload['public_slug'] = noelclark_v1_mail_room_publication_string($publication['public_slug']);
 
+    if ($availability !== '') {
+        $payload['availability'] = $availability;
+    }
+
     $result = array();
     $result['ok'] = true;
     $result['publication'] = $next;
@@ -288,7 +480,7 @@ function noelclark_v1_mail_room_publication_unpublish($publication, $reason, $us
 /**
  * Fields a reader may see. No other keys belong in this result.
  *
- * @param string $byline       Anonymous, or the current authorized credit.
+ * @param string $byline       Name Withheld, or the current authorized credit.
  * @param string $title        Approved title.
  * @param string $body         Approved letter text.
  * @param string $published_on Approved publication date.
@@ -324,11 +516,14 @@ function noelclark_v1_mail_room_publication_hidden_view() {
 /**
  * What the public address may show for the current letter view.
  *
- * An approved anonymous letter stays Anonymous when permission later becomes
+ * An approved anonymous letter stays Name Withheld when permission later becomes
  * named. The returned fields do not include that credit. A named approval
  * comes down when permission is now anonymous. Any other mode is hidden,
  * including a pending withdrawal. Manual unpublish is hidden even when
  * permission would allow the letter.
+ *
+ * published_on remains the private admin publication date field on the view
+ * object for internal callers; public feed must not expose it as the letter date.
  *
  * @param array<string, mixed> $publication       Publication state.
  * @param string               $permission_mode   Letter-view mode.
@@ -343,6 +538,9 @@ function noelclark_v1_mail_room_publication_public_view($publication, $permissio
     $live_title = noelclark_v1_mail_room_publication_text($publication['live_title']);
     $live_body = noelclark_v1_mail_room_publication_text($publication['live_body']);
     $published_on = noelclark_v1_mail_room_publication_text($publication['live_published_on']);
+    $withheld = function_exists('noelclark_v1_mail_room_public_name_withheld')
+        ? noelclark_v1_mail_room_public_name_withheld()
+        : 'Name Withheld';
 
     if ($visibility !== 'approved' || $live_title === '' || $live_body === '') {
         return noelclark_v1_mail_room_publication_hidden_view();
@@ -353,11 +551,11 @@ function noelclark_v1_mail_room_publication_public_view($publication, $permissio
     }
 
     if ($mode === 'anonymous' && $approval === 'anonymous') {
-        return noelclark_v1_mail_room_publication_shown_view('Anonymous', $live_title, $live_body, $published_on);
+        return noelclark_v1_mail_room_publication_shown_view($withheld, $live_title, $live_body, $published_on);
     }
 
     if ($mode === 'named' && $approval === 'anonymous') {
-        return noelclark_v1_mail_room_publication_shown_view('Anonymous', $live_title, $live_body, $published_on);
+        return noelclark_v1_mail_room_publication_shown_view($withheld, $live_title, $live_body, $published_on);
     }
 
     if ($mode === 'named' && $approval === 'named' && $credit !== '') {
@@ -472,7 +670,7 @@ function noelclark_v1_mail_room_publication_permission_from_letter_view($permiss
 /**
  * Byline a saved draft would use if approved under the current letter view.
  *
- * Anonymous permission returns Anonymous and does not use the credit.
+ * Anonymous permission returns Name Withheld and does not use the credit.
  * An empty result means the draft would not be public.
  *
  * @param string $permission_mode   Letter-view mode.
@@ -484,7 +682,9 @@ function noelclark_v1_mail_room_publication_preview_byline($permission_mode, $pe
     $credit = noelclark_v1_mail_room_publication_text($permission_credit);
 
     if ($mode === 'anonymous') {
-        return 'Anonymous';
+        return function_exists('noelclark_v1_mail_room_public_name_withheld')
+            ? noelclark_v1_mail_room_public_name_withheld()
+            : 'Name Withheld';
     }
 
     if ($mode === 'named' && $credit !== '') {
@@ -516,10 +716,229 @@ function noelclark_v1_mail_room_publication_status_label($publication, $permissi
     $view = noelclark_v1_mail_room_publication_public_view($publication, $permission_mode, $permission_credit);
 
     if ($view['public']) {
+        if (noelclark_v1_mail_room_publication_draft_differs_from_live($publication)) {
+            return 'Published — unpublished changes';
+        }
+
         return 'Published';
     }
 
     return 'Hidden because of writer permission';
+}
+
+/**
+ * Whether current permission may receive an automatic public draft.
+ *
+ * RED / private effective mode is refused. Pending protective holds that
+ * resolve to mode no are refused by the caller using the letter view.
+ *
+ * @param string $permission_mode Letter-view mode.
+ * @return bool
+ */
+function noelclark_v1_mail_room_publication_eligible_for_prepare($permission_mode) {
+    $mode = noelclark_v1_mail_room_publication_text($permission_mode);
+
+    return $mode === 'anonymous' || $mode === 'named';
+}
+
+/**
+ * Safe public title when no editorial title has been chosen.
+ *
+ * Generic on purpose: do not derive titles from letter text in Phase 2A.
+ * Anonymous correspondence must not leak private detail into metadata.
+ *
+ * @return string
+ */
+function noelclark_v1_mail_room_publication_safe_title_fallback() {
+    return 'A letter';
+}
+
+/**
+ * Whether the draft currently differs from the approved live copy.
+ *
+ * @param array<string, mixed> $publication Publication state.
+ * @return bool
+ */
+function noelclark_v1_mail_room_publication_draft_differs_from_live($publication) {
+    if (!is_array($publication)) {
+        return false;
+    }
+
+    $pairs = array(
+        array('draft_title', 'live_title'),
+        array('draft_body', 'live_body'),
+        array('draft_published_on', 'live_published_on'),
+        array('draft_correspondence_date', 'live_correspondence_date'),
+        array('draft_recipient_public', 'live_recipient_public'),
+    );
+
+    foreach ($pairs as $pair) {
+        $draft = noelclark_v1_mail_room_publication_text(
+            isset($publication[$pair[0]]) ? $publication[$pair[0]] : ''
+        );
+        $live = noelclark_v1_mail_room_publication_text(
+            isset($publication[$pair[1]]) ? $publication[$pair[1]] : ''
+        );
+
+        if ($draft !== $live) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Whether an existing publication row already carries draft or live content
+ * that automatic preparation must not overwrite.
+ *
+ * @param array<string, mixed> $publication Publication state.
+ * @return bool
+ */
+function noelclark_v1_mail_room_publication_has_protected_content($publication) {
+    if (!is_array($publication)) {
+        return false;
+    }
+
+    $visibility = noelclark_v1_mail_room_publication_string(
+        isset($publication['visibility']) ? $publication['visibility'] : ''
+    );
+
+    if ($visibility === 'approved' || $visibility === 'unpublished') {
+        return true;
+    }
+
+    if (noelclark_v1_mail_room_publication_text(isset($publication['live_title']) ? $publication['live_title'] : '') !== '') {
+        return true;
+    }
+
+    if (noelclark_v1_mail_room_publication_text(isset($publication['live_body']) ? $publication['live_body'] : '') !== '') {
+        return true;
+    }
+
+    if (noelclark_v1_mail_room_publication_text(isset($publication['draft_title']) ? $publication['draft_title'] : '') !== '') {
+        return true;
+    }
+
+    if (noelclark_v1_mail_room_publication_text(isset($publication['draft_body']) ? $publication['draft_body'] : '') !== '') {
+        return true;
+    }
+
+    return false;
+}
+
+/**
+ * Build or preserve an automatic public draft proposal.
+ *
+ * Idempotent. Never publishes. Never mutates live fields. Never overwrites
+ * existing draft text, titles, or approved content. Preparation failure is
+ * expressed as a skipped/refused result for the caller; the original letter
+ * is out of scope here.
+ *
+ * @param array<string, mixed> $publication Existing publication state (may be blank).
+ * @param string               $letter_body Immutable original letter text.
+ * @param string               $permission_mode Letter-view mode.
+ * @param string               $recipient_public Prepared public recipient label.
+ * @param string               $correspondence_date Public correspondence date token or ''.
+ * @param string               $title Optional title; empty uses the safe fallback.
+ * @return array{ok: bool, action: string, code: string, publication: array<string, mixed>}
+ */
+function noelclark_v1_mail_room_publication_prepare_proposal(
+    $publication,
+    $letter_body,
+    $permission_mode,
+    $recipient_public = '',
+    $correspondence_date = '',
+    $title = ''
+) {
+    $state = is_array($publication)
+        ? noelclark_v1_mail_room_publication_copy($publication)
+        : noelclark_v1_mail_room_publication_blank('');
+
+    $result = array(
+        'ok'          => true,
+        'action'      => 'unchanged',
+        'code'        => '',
+        'publication' => $state,
+    );
+
+    if (!noelclark_v1_mail_room_publication_eligible_for_prepare($permission_mode)) {
+        $result['ok']     = false;
+        $result['action'] = 'skipped';
+        $result['code']   = 'not_eligible';
+
+        return $result;
+    }
+
+    $body = noelclark_v1_mail_room_publication_string($letter_body);
+
+    if ($body === '') {
+        $result['ok']     = false;
+        $result['action'] = 'skipped';
+        $result['code']   = 'empty_body';
+
+        return $result;
+    }
+
+    if (noelclark_v1_mail_room_publication_has_protected_content($state)) {
+        $result['action'] = 'unchanged';
+        $result['code']   = 'preserved';
+
+        return $result;
+    }
+
+    $title = noelclark_v1_mail_room_publication_text($title);
+
+    if ($title === '') {
+        $title = noelclark_v1_mail_room_publication_safe_title_fallback();
+    }
+
+    $recipient_public = noelclark_v1_mail_room_publication_string($recipient_public);
+
+    if ($recipient_public === '') {
+        $recipient_public = function_exists('noelclark_v1_mail_room_public_name_withheld')
+            ? noelclark_v1_mail_room_public_name_withheld()
+            : 'Name Withheld';
+    }
+
+    $next = noelclark_v1_mail_room_publication_save_draft(
+        $state,
+        $title,
+        $body,
+        '',
+        noelclark_v1_mail_room_publication_text($correspondence_date),
+        $recipient_public
+    );
+    $next['visibility'] = 'draft';
+
+    $result['action']      = 'prepared';
+    $result['publication'] = $next;
+
+    return $result;
+}
+
+/**
+ * Default operative recipient choice from the writer's authorization.
+ *
+ * Does not invent public identity. Missing or unauthorized consent returns ''.
+ *
+ * @param array<string, mixed> $row Submission row.
+ * @return string as_written|alternate|private|''
+ */
+function noelclark_v1_mail_room_publication_default_operative_recipient($row) {
+    if (!is_array($row)) {
+        return '';
+    }
+
+    $choice = isset($row['recipient_display_choice']) && $row['recipient_display_choice'] !== null
+        ? trim((string) $row['recipient_display_choice'])
+        : '';
+
+    if ($choice === 'as_written' || $choice === 'alternate' || $choice === 'private') {
+        return $choice;
+    }
+
+    return '';
 }
 
 /**
