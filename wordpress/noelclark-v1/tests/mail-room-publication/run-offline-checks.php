@@ -37,6 +37,7 @@ $php_files = array(
     $root . '/inc/mail-room/rest-questionnaire.php',
     $root . '/inc/mail-room/permission-ceiling.php',
     $root . '/inc/mail-room/author-request-rules.php',
+    $root . '/inc/mail-room/author-requests.php',
     $root . '/inc/enqueue.php',
     $root . '/functions.php',
     $root . '/page-mail-room.php',
@@ -72,6 +73,9 @@ if (!defined('ABSPATH')) {
 
 if (!defined('NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING')) {
     define('NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING', 'pending');
+}
+if (!defined('NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_HANDLED')) {
+    define('NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_HANDLED', 'handled');
 }
 if (!defined('NOELCLARK_V1_MAIL_ROOM_EVENT_WITHDRAWAL_REQUESTED')) {
     define('NOELCLARK_V1_MAIL_ROOM_EVENT_WITHDRAWAL_REQUESTED', 'withdrawal_requested');
@@ -1976,16 +1980,17 @@ assert_true(
 echo "\n=== Publication status + public availability (§15–§16 / §20) ===\n";
 assert_true(
     noelclark_v1_mail_room_editorial_transition_allowed('new', 'reviewed')
+    && noelclark_v1_mail_room_editorial_transition_allowed('new', 'selected')
+    && noelclark_v1_mail_room_editorial_transition_allowed('new', 'not_selected')
     && noelclark_v1_mail_room_editorial_transition_allowed('reviewed', 'selected')
     && noelclark_v1_mail_room_editorial_transition_allowed('selected', 'published')
     && noelclark_v1_mail_room_editorial_transition_allowed('selected', 'not_selected')
     && noelclark_v1_mail_room_editorial_transition_allowed('not_selected', 'reviewed')
-    && !noelclark_v1_mail_room_editorial_transition_allowed('new', 'selected')
+    && noelclark_v1_mail_room_editorial_transition_allowed('not_selected', 'selected')
     && !noelclark_v1_mail_room_editorial_transition_allowed('new', 'published')
-    && !noelclark_v1_mail_room_editorial_transition_allowed('not_selected', 'selected')
     && !noelclark_v1_mail_room_editorial_transition_allowed('published', 'selected')
     && !noelclark_v1_mail_room_editorial_transition_allowed('published', 'reviewed'),
-    'STATUS §16 allowed and forbidden editorial transitions'
+    'STATUS §16/P1 allowed and forbidden editorial transitions'
 );
 
 $on_selected = noelclark_v1_mail_room_publication_editorial_on_approve('selected');
@@ -2114,7 +2119,11 @@ assert_true(
     && strpos($admin_inbox_src, 'Withdrawn') !== false
     && strpos($admin_inbox_src, 'Removed') !== false
     && strpos($admin_inbox_src, 'noelclark_v1_mail_room_admin_next_writable_statuses') !== false
-    && strpos($admin_inbox_src, 'Published is kept as editorial history') !== false,
+    && (
+        strpos($admin_inbox_src, 'Published is kept as editorial history') !== false
+        || strpos($admin_inbox_src, 'Published stays in the editorial history') !== false
+    )
+    && strpos($admin_inbox_src, 'data-nc-mr-status-unpublish') !== false,
     'STATUS admin Public Availability filter + terminal Published editor wiring'
 );
 assert_true(
@@ -2129,6 +2138,614 @@ assert_true(
     strpos($admin_inbox_src, 'MAIL_ROOM_ARTIFACTS') === false
     && strpos($admin_pub_src, 'a-lena-2026') === false,
     'STATUS existing curated correspondence not imported or relabeled in admin publication wiring'
+);
+
+echo "\n=== P0 public eligibility / protective hold / withdrawal availability ===\n";
+
+$pub_live = array(
+    'visibility'         => 'approved',
+    'live_approval_mode' => 'named',
+    'live_title'         => 'Title',
+    'live_body'          => 'Body text',
+    'live_published_on'  => '2026-12-13',
+);
+
+$elig_green = noelclark_v1_mail_room_visitor_submission_public_eligibility($base_row, array(), $pub_live);
+assert_true(!empty($elig_green['live']) && $elig_green['mode'] === 'named', 'P0 eligible published GREEN (named) is live');
+
+$yellow_row = $base_row;
+$yellow_row['sharing_choice'] = 'anonymous';
+$yellow_row['public_credit'] = '';
+$yellow_row['operative_treatment'] = 'anonymous';
+$yellow_row['operative_public_credit'] = '';
+$pub_yellow = $pub_live;
+$pub_yellow['live_approval_mode'] = 'anonymous';
+$elig_yellow = noelclark_v1_mail_room_visitor_submission_public_eligibility($yellow_row, array(), $pub_yellow);
+assert_true(!empty($elig_yellow['live']) && $elig_yellow['mode'] === 'anonymous', 'P0 eligible published YELLOW (anonymous) is live');
+
+$red_row = $base_row;
+$red_row['operative_treatment'] = 'not_public';
+$red_row['sharing_choice'] = 'not_public';
+$red_row['operative_public_credit'] = '';
+$red_row['public_credit'] = '';
+$elig_red = noelclark_v1_mail_room_visitor_submission_public_eligibility($red_row, array(), $pub_live);
+assert_true(empty($elig_red['live']) && $elig_red['mode'] === 'no', 'P0 RED / not_public refuses public eligibility');
+
+$hold_row = $base_row;
+$hold_row['protective_hold'] = 'credit_dispute';
+$elig_hold = noelclark_v1_mail_room_visitor_submission_public_eligibility($hold_row, array(), $pub_live);
+assert_true(empty($elig_hold['live']), 'P0 active protective_hold hides previously live artifact');
+
+$credit_events = array(
+    array(
+        'event_type'   => defined('NOELCLARK_V1_MAIL_ROOM_EVENT_AUTHOR_REQUEST_LOGGED')
+            ? NOELCLARK_V1_MAIL_ROOM_EVENT_AUTHOR_REQUEST_LOGGED
+            : 'author_request_logged',
+        'payload_json' => wp_json_encode_safe(array(
+            'type'   => 'credit',
+            'detail' => 'Please credit as Sam',
+            'state'  => 'still_to_do',
+        )),
+        'created_at'   => '2026-12-13 12:00:00',
+    ),
+);
+// Fall back: if author open-types helper needs a different event shape, also assert hold token helper.
+assert_true(
+    noelclark_v1_mail_room_protective_hold_token_from_author_hold('credit') === 'credit_dispute'
+    && noelclark_v1_mail_room_protective_hold_token_from_author_hold('takedown') === 'takedown_request'
+    && noelclark_v1_mail_room_protective_hold_token_from_author_hold('anonymous') === 'anonymous_request'
+    && noelclark_v1_mail_room_protective_hold_token_from_author_hold('none') === '',
+    'P0 protective-hold tokens map from author holds without inventing withdrawal'
+);
+
+$perm_credit_hold = noelclark_v1_mail_room_public_effective_permission($base_row, array());
+// Simulate author hold via protective column (credit dispute path).
+$credit_hold_row = $base_row;
+$credit_hold_row['protective_hold'] = 'credit_dispute';
+$perm_credit_col = noelclark_v1_mail_room_public_effective_permission($credit_hold_row, array());
+assert_true($perm_credit_col['mode'] === 'no', 'P0 credit-related protective hold blocks effective permission');
+assert_true(
+    $credit_hold_row['operative_public_credit'] === 'Jordan Lee'
+    && $credit_hold_row['sharing_choice'] === 'named_credit',
+    'P0 credit hold does not alter stored credit or sharing choice'
+);
+
+$missing = $base_row;
+unset($missing['operative_treatment']);
+assert_true(
+    noelclark_v1_mail_room_public_effective_permission($missing, array())['mode'] === 'no',
+    'P0 missing operative treatment fails closed'
+);
+$missing2 = $base_row;
+unset($missing2['sharing_choice']);
+assert_true(
+    noelclark_v1_mail_room_public_effective_permission($missing2, array())['mode'] === 'no',
+    'P0 missing sharing choice fails closed'
+);
+$missing3 = $base_row;
+$missing3['editorial_status'] = '';
+assert_true(
+    noelclark_v1_mail_room_public_effective_permission($missing3, array())['mode'] === 'no',
+    'P0 empty editorial status fails closed'
+);
+
+$withdrawn = noelclark_v1_mail_room_publication_unpublish(
+    array(
+        'public_slug'            => 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        'draft_title'            => 'Title',
+        'draft_body'             => 'Body',
+        'draft_published_on'     => '2026-12-09',
+        'live_title'             => 'Title',
+        'live_body'              => 'Body',
+        'live_published_on'      => '2026-12-09',
+        'live_approval_mode'     => 'named',
+        'visibility'             => 'approved',
+        'unpublished_reason'     => '',
+        'permission_hold_reason' => '',
+    ),
+    'Withdrawal granted — public artifact removed',
+    '9',
+    'withdrawn'
+);
+assert_true(
+    !empty($withdrawn['ok'])
+    && $withdrawn['payload']['availability'] === 'withdrawn'
+    && $withdrawn['publication']['visibility'] === 'unpublished'
+    && $withdrawn['publication']['live_body'] === 'Body',
+    'P0 granted withdrawal records WITHDRAWN availability and keeps live copy'
+);
+
+$removed = noelclark_v1_mail_room_publication_unpublish(
+    array(
+        'public_slug'            => 'ffffffffffffffffffffffffffffffff',
+        'draft_title'            => 'Title',
+        'draft_body'             => 'Body',
+        'draft_published_on'     => '2026-12-09',
+        'live_title'             => 'Title',
+        'live_body'              => 'Body',
+        'live_published_on'      => '2026-12-09',
+        'live_approval_mode'     => 'named',
+        'visibility'             => 'approved',
+        'unpublished_reason'     => '',
+        'permission_hold_reason' => '',
+    ),
+    'Administrative removal',
+    '9',
+    'removed'
+);
+assert_true(
+    !empty($removed['ok']) && $removed['payload']['availability'] === 'removed',
+    'P0 administrative removal records REMOVED availability'
+);
+
+$held_label = noelclark_v1_mail_room_publication_status_label(
+    array(
+        'visibility'             => 'approved',
+        'live_approval_mode'     => 'named',
+        'live_title'             => 'Title',
+        'live_body'              => 'Body',
+        'live_published_on'      => '2026-12-09',
+        'draft_title'            => 'Title',
+        'draft_body'             => 'Body',
+        'draft_published_on'     => '2026-12-09',
+        'permission_hold_reason' => 'not_permitted',
+    ),
+    'no',
+    ''
+);
+assert_true(
+    $held_label === 'Temporarily held — not publicly available',
+    'P0 admin representation for temporarily hidden approved artifact'
+);
+
+assert_true(
+    strpos($admin_pub_src, 'noelclark_v1_mail_room_admin_publication_apply_withdrawn_availability') !== false
+    && strpos($admin_pub_src, 'noelclark_v1_mail_room_admin_sync_protective_hold_column') !== false
+    && strpos($admin_inbox_src, 'noelclark_v1_mail_room_admin_publication_apply_withdrawn_availability') !== false
+    && strpos($admin_read_src, 'protective_hold') !== false
+    && strpos($admin_inbox_src, 'AVAILABILITY_PUBLIC') !== false,
+    'P0 withdrawal WITHDRAWN wiring + protective_hold sync + Currently Public alignment present'
+);
+
+$feed_src = file_get_contents($root . '/inc/mail-room/public-feed.php');
+assert_true(
+    strpos($feed_src, 'protective_hold') !== false
+    && strpos($feed_src, "hold === 'credit'") !== false
+    && strpos($feed_src, 'visitor_submission_public_eligibility') !== false
+    && strpos($feed_src, 'st.protective_hold') !== false,
+    'P0 public feed selects protective_hold and applies shared eligibility'
+);
+
+$enqueue_src = file_get_contents($root . '/inc/enqueue.php');
+assert_true(
+    strpos($enqueue_src, 'noelclark_v1_mail_room_public_frontend_publications') !== false
+    && strpos($enqueue_src, 'DONOTCACHEPAGE') !== false
+    && strpos($enqueue_src, 'no-store') !== false,
+    'P0 public localize path still gated + Mail Room nocache headers present (edge purge still required at deploy)'
+);
+
+$js_src = file_get_contents($root . '/assets/js/mail-room.js');
+assert_true(
+    strpos($js_src, 'publishedArtifacts') !== false
+    && strpos($js_src, 'MAIL_ROOM_ARTIFACTS') !== false,
+    'P0 curated catalog merge path preserved beside publishedArtifacts'
+);
+
+assert_true(
+    $perm_credit_hold['mode'] === 'named' && $perm_credit_hold['credit'] === 'Jordan Lee',
+    'P0 baseline named permission still eligible without holds'
+);
+
+echo "\n=== P0b withdrawal atomicity / hold-release / recovery ===\n";
+
+// Grant committed, WITHDRAWN unpublish not yet applied: visibility still approved.
+$partial_row = $base_row;
+$partial_row['operative_treatment'] = 'not_public';
+$partial_row['operative_public_credit'] = '';
+$partial_row['withdrawal_request_status'] = defined('NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_HANDLED')
+    ? NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_HANDLED
+    : 'handled';
+$partial_pub = $pub_live;
+$partial_elig = noelclark_v1_mail_room_visitor_submission_public_eligibility($partial_row, array(), $partial_pub);
+assert_true(
+    empty($partial_elig['live']) && $partial_elig['mode'] === 'no',
+    'P0b partial failure: granted+not_public still excludes public exposure before WITHDRAWN write'
+);
+
+$granted_events = array(
+    array(
+        'event_type'   => defined('NOELCLARK_V1_MAIL_ROOM_EVENT_WITHDRAWAL_REQUESTED')
+            ? NOELCLARK_V1_MAIL_ROOM_EVENT_WITHDRAWAL_REQUESTED
+            : 'withdrawal_requested',
+        'payload_json' => '{}',
+        'created_at'   => '2026-12-13 10:00:00',
+    ),
+    array(
+        'event_type'   => defined('NOELCLARK_V1_MAIL_ROOM_EVENT_WITHDRAWAL_DECIDED')
+            ? NOELCLARK_V1_MAIL_ROOM_EVENT_WITHDRAWAL_DECIDED
+            : 'withdrawal_decided',
+        'payload_json' => wp_json_encode_safe(array('outcome' => 'granted')),
+        'created_at'   => '2026-12-13 10:01:00',
+    ),
+);
+$standing_granted = noelclark_v1_mail_room_author_withdrawal_standing(
+    noelclark_v1_mail_room_public_withdrawal_items($granted_events, $partial_row)
+);
+assert_true(
+    $standing_granted === 'completed',
+    'P0b granted withdrawal standing is completed (not clear)'
+);
+$perm_after_grant = noelclark_v1_mail_room_public_effective_permission($partial_row, $granted_events);
+assert_true($perm_after_grant['mode'] === 'no', 'P0b effective permission after granted withdrawal is no');
+
+assert_true(
+    noelclark_v1_mail_room_publication_needs_withdrawn_completion($partial_row, $partial_pub) === true,
+    'P0b incomplete WITHDRAWN state is detectable for safe recovery'
+);
+
+$complete_pub = $partial_pub;
+$complete_pub['visibility'] = 'unpublished';
+$complete_pub['unpublished_reason'] = 'Withdrawal granted — public artifact removed';
+assert_true(
+    noelclark_v1_mail_room_publication_needs_withdrawn_completion($partial_row, $complete_pub) === false,
+    'P0b completed WITHDRAWN does not need recovery'
+);
+
+// Decision failure (never granted): pending withdrawal still blocks; no WITHDRAWN needed.
+$pending_only = $base_row;
+$pending_only['withdrawal_request_status'] = NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING;
+assert_true(
+    noelclark_v1_mail_room_public_effective_permission($pending_only, array())['mode'] === 'no',
+    'P0b pending withdrawal (decision not committed) blocks exposure'
+);
+assert_true(
+    noelclark_v1_mail_room_publication_needs_withdrawn_completion($pending_only, $pub_live) === false,
+    'P0b pending (ungranted) withdrawal is not a WITHDRAWN completion candidate'
+);
+
+// Stale publication attempt under restriction.
+$stale_approve = noelclark_v1_mail_room_publication_approve(
+    array(
+        'public_slug'            => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+        'draft_title'            => 'Title',
+        'draft_body'             => 'Body',
+        'draft_published_on'     => '2026-12-13',
+        'live_title'             => '',
+        'live_body'              => '',
+        'live_published_on'      => '',
+        'live_approval_mode'     => '',
+        'visibility'             => 'draft',
+        'unpublished_reason'     => '',
+        'permission_hold_reason' => '',
+    ),
+    'no',
+    '',
+    '1'
+);
+assert_true(
+    empty($stale_approve['ok']) && ($stale_approve['code'] ?? '') === 'permission',
+    'P0b stale/restricted publication attempt refused'
+);
+
+// Hold release must not reverse WITHDRAWN / REMOVED visibility.
+$withdrawn_state = array(
+    'visibility'             => 'unpublished',
+    'live_approval_mode'     => 'named',
+    'live_title'             => 'Title',
+    'live_body'              => 'Body',
+    'live_published_on'      => '2026-12-13',
+    'permission_hold_reason' => '',
+);
+$after_hold_clear = $partial_row;
+$after_hold_clear['protective_hold'] = '';
+$elig_after_hold_clear = noelclark_v1_mail_room_visitor_submission_public_eligibility(
+    $after_hold_clear,
+    $granted_events,
+    $withdrawn_state
+);
+assert_true(
+    empty($elig_after_hold_clear['live']),
+    'P0b clearing protective hold does not revive WITHDRAWN unpublished artifact'
+);
+
+$removed_state = $withdrawn_state;
+$removed_row = $base_row;
+$removed_row['operative_treatment'] = 'named_credit';
+$removed_row['protective_hold'] = '';
+$elig_removed = noelclark_v1_mail_room_visitor_submission_public_eligibility(
+    $removed_row,
+    array(),
+    $removed_state
+);
+assert_true(
+    empty($elig_removed['live']),
+    'P0b clearing hold does not revive administratively REMOVED (unpublished) artifact'
+);
+
+// Temporary hold release alone can restore eligibility only when still approved + permitted.
+$temp_hold_row = $base_row;
+$temp_hold_row['protective_hold'] = 'credit_dispute';
+assert_true(
+    empty(noelclark_v1_mail_room_visitor_submission_public_eligibility($temp_hold_row, array(), $pub_live)['live']),
+    'P0b active temporary hold hides approved artifact'
+);
+$temp_hold_row['protective_hold'] = '';
+assert_true(
+    !empty(noelclark_v1_mail_room_visitor_submission_public_eligibility($temp_hold_row, array(), $pub_live)['live']),
+    'P0b releasing temporary hold restores visibility only while approved+permitted'
+);
+
+$editorial_check = noelclark_v1_mail_room_publication_editorial_on_approve('published');
+assert_true(
+    !empty($editorial_check['ok']) && empty($editorial_check['change']),
+    'P0b Published editorial history retained across withdrawal/unpublish paths'
+);
+
+$admin_pub_src_p0b   = file_get_contents($root . '/inc/mail-room/admin-publish.php');
+$admin_inbox_src_p0b = file_get_contents($root . '/inc/mail-room/admin-inbox.php');
+assert_true(
+    strpos($admin_pub_src_p0b, '$in_outer_transaction') !== false
+    && strpos($admin_pub_src_p0b, 'noelclark_v1_mail_room_admin_publication_recover_withdrawn_availability') !== false
+    && strpos(file_get_contents($root . '/inc/mail-room/publish.php'), 'noelclark_v1_mail_room_publication_needs_withdrawn_completion') !== false,
+    'P0b atomic outer-transaction WITHDRAWN + recovery helpers present'
+);
+
+assert_true(
+    preg_match(
+        '/apply_withdrawn_availability\s*\(\s*\$mr_ref[\s\S]*?true\s*\)/',
+        $admin_inbox_src_p0b
+    ) === 1,
+    'P0b withdrawal grant applies WITHDRAWN inside outer request transaction'
+);
+
+echo "\n=== P1 admin workflow simplification ===\n";
+$admin_inbox_p1 = file_get_contents($root . '/inc/mail-room/admin-inbox.php');
+$author_req_p1 = file_get_contents($root . '/inc/mail-room/author-requests.php');
+$admin_css_p1 = file_get_contents($root . '/assets/css/mail-room-admin.css');
+
+assert_true(
+    strpos($admin_inbox_p1, "Unreviewed' : 'Reviewed'") === false
+    && strpos($admin_inbox_p1, 'noelclark_v1_mail_room_admin_status_pill($row[\'editorial_status\']') !== false,
+    'P1 inbox cards show authoritative editorial status (not binary Reviewed)'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, 'data-nc-mr-status-confirm') !== false
+    && strpos($admin_inbox_p1, 'data-nc-mr-status-unpublish') !== false
+    && strpos($admin_inbox_p1, 'data-nc-mr-status-cancel') !== false,
+    'P1 status icon confirm + Unpublish + Cancel wiring present'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, "array(\$previous, 'reviewed')") !== false
+    && strpos($admin_inbox_p1, "array('reviewed', \$status)") !== false,
+    'P1 direct New→Selected/Not Selected records Reviewed history steps'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, 'The letter has been removed from The Mail Room.') !== false,
+    'P1 withdrawal success message uses owner wording'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, 'This form expired. Open the letter again and retry.') !== false
+    && strpos($author_req_p1, 'wp_verify_nonce') !== false,
+    'P1 expired admin form handling present'
+);
+
+assert_true(
+    strpos($author_req_p1, "'still_to_do' => 'Pending'") !== false
+    && strpos($author_req_p1, "'done'        => 'Done'") !== false
+    && strpos($author_req_p1, "'not_doing'   => 'Declined'") !== false,
+    'P1 request resolution labels are Pending/Done/Declined'
+);
+
+assert_true(
+    strpos($author_req_p1, 'Choose…') !== false
+    && strpos($author_req_p1, 'author_share_choice_restore') !== false
+    && strpos($author_req_p1, 'setEnabled(nameInput, value === "credit")') !== false
+    && strpos($author_req_p1, 'Never Keep it private') === false
+    && strpos($author_req_p1, "value === \"restore\"") !== false,
+    'P1 adaptive author request fields require explicit type and disable irrelevant inputs'
+);
+
+assert_true(
+    strpos($author_req_p1, "\$request_type === 'restore'") !== false
+    && strpos($author_req_p1, "\$share_choice !== 'anonymous' && \$share_choice !== 'named_credit'") !== false,
+    'P1 restore server validation rejects Keep it private'
+);
+
+assert_true(
+    function_exists('noelclark_v1_mail_room_published_not_live_note'),
+    'P1 published-not-live cue helper loaded'
+);
+
+$not_live_withdrawn = noelclark_v1_mail_room_published_not_live_note(array(
+    'editorial_status' => 'published',
+    'publication_visibility' => 'unpublished',
+    'operative_treatment' => 'not_public',
+));
+$not_live_hold = noelclark_v1_mail_room_published_not_live_note(array(
+    'editorial_status' => 'published',
+    'publication_visibility' => 'approved',
+    'protective_hold' => 'credit_dispute',
+));
+$live_ok = noelclark_v1_mail_room_published_not_live_note(array(
+    'editorial_status' => 'published',
+    'publication_visibility' => 'approved',
+    'operative_treatment' => 'named_credit',
+    'protective_hold' => '',
+));
+assert_true(
+    $not_live_withdrawn === 'Not currently public'
+    && $not_live_hold === 'Temporarily hidden'
+    && $live_ok === '',
+    'P1 not-live cue distinguishes withdrawn/held vs public Published'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, 'function noelclark_v1_mail_room_admin_status_pill') !== false
+    && strpos($admin_inbox_p1, '$availability_note') !== false
+    && strpos($admin_inbox_p1, 'is-not-live') !== false,
+    'P1 status pill accepts availability cue without replacing Published'
+);
+
+assert_true(
+    strpos($admin_css_p1, 'nc-mr-admin__status-availability') !== false
+    && strpos($admin_css_p1, 'nc-mr-admin__status-confirm') !== false
+    && strpos($admin_css_p1, 'nc-mr-admin__field-error') !== false,
+    'P1 admin CSS includes status confirm and field-error styles'
+);
+
+assert_true(
+    noelclark_v1_mail_room_editorial_transition_allowed('new', 'selected')
+    && noelclark_v1_mail_room_editorial_transition_allowed('new', 'not_selected')
+    && !noelclark_v1_mail_room_editorial_transition_allowed('published', 'reviewed'),
+    'P1 direct New decisions allowed; Published remains terminal'
+);
+
+assert_true(
+    strpos($author_req_p1, 'author_share_choice_restore') !== false
+    && strpos($author_req_p1, '$restore_choice = sanitize_key') !== false
+    && strpos($author_req_p1, '$share_choice = $restore_choice') !== false,
+    'P1 restore POST reads author_share_choice_restore (not the disabled sharing select)'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, 'function noelclark_v1_mail_room_admin_restore_share_choices') !== false
+    && strpos($admin_inbox_p1, "Never includes Keep it private") !== false
+    && strpos($author_req_p1, 'noelclark_v1_mail_room_admin_restore_share_choices') !== false
+    && strpos($author_req_p1, 'Original consent allows anonymous sharing only') !== false,
+    'P1 restore UI uses restore_share_choices with credit labels; no Keep it private'
+);
+
+assert_true(
+    strpos($author_req_p1, "(\$request_type === 'restore')") !== false
+    && strpos($author_req_rules = file_get_contents($root . '/inc/mail-room/author-request-rules.php'), '$allow_completed_restore = false') !== false
+    && strpos($author_req_rules, '!$allow_completed_restore') !== false,
+    'P1 restore after completed withdrawal allowed only on explicit restore path'
+);
+
+assert_true(
+    strpos($author_req_p1, 'operative_public_credit = %s') !== false
+    && strpos($author_req_p1, "\$proposed === 'named_credit'") !== false
+    && strpos($author_req_p1, 'NOELCLARK_V1_MAIL_ROOM_EVENT_OPERATIVE_CREDIT_CHANGED') !== false,
+    'P1 named restore restores operative credit from original when empty'
+);
+
+echo "\n=== P1 restore share matrix + withdrawal standing (synthetic) ===\n";
+require_once $root . '/inc/mail-room/permission-ceiling.php';
+require_once $root . '/inc/mail-room/author-request-rules.php';
+
+if (!function_exists('noelclark_v1_mail_room_admin_treatments')) {
+    function noelclark_v1_mail_room_admin_treatments() {
+        return array(
+            'not_public'   => array('label' => 'Keep it private', 'meaning' => ''),
+            'anonymous'    => array('label' => 'Anonymously', 'meaning' => ''),
+            'named_credit' => array('label' => 'With their name', 'meaning' => ''),
+        );
+    }
+}
+
+// Pure helpers from admin-inbox (share level / operative / restore) — load via isolated eval of function bodies.
+$inbox_src_for_restore = file_get_contents($root . '/inc/mail-room/admin-inbox.php');
+foreach (array(
+    'noelclark_v1_mail_room_admin_share_choice_level',
+    'noelclark_v1_mail_room_admin_share_level_rank',
+    'noelclark_v1_mail_room_admin_operative_choices',
+    'noelclark_v1_mail_room_admin_restore_share_choices',
+) as $fn_name) {
+    if (function_exists($fn_name)) {
+        continue;
+    }
+    if (!preg_match(
+        '/function ' . preg_quote($fn_name, '/') . '\([^{]*\{/',
+        $inbox_src_for_restore,
+        $m,
+        PREG_OFFSET_CAPTURE
+    )) {
+        assert_true(false, 'P1 could not extract ' . $fn_name . ' for synthetic load');
+        continue;
+    }
+    $start = (int) $m[0][1];
+    $brace = 0;
+    $started = false;
+    $end = $start;
+    $len = strlen($inbox_src_for_restore);
+    for ($i = $start; $i < $len; $i++) {
+        $ch = $inbox_src_for_restore[$i];
+        if ($ch === '{') {
+            $brace++;
+            $started = true;
+        } elseif ($ch === '}') {
+            $brace--;
+            if ($started && $brace === 0) {
+                $end = $i + 1;
+                break;
+            }
+        }
+    }
+    eval(substr($inbox_src_for_restore, $start, $end - $start));
+}
+
+$named_restore = noelclark_v1_mail_room_admin_restore_share_choices('named_credit', 'Alex R.');
+assert_true(
+    isset($named_restore['choices']['anonymous'], $named_restore['choices']['named_credit'])
+    && !isset($named_restore['choices']['not_public'])
+    && strpos($named_restore['choices']['named_credit'], 'Alex R.') !== false
+    && $named_restore['can_named'] === true,
+    'P1 named+credit restore offers Anonymously and With their name (credit shown)'
+);
+
+$anon_restore = noelclark_v1_mail_room_admin_restore_share_choices('anonymous', '');
+assert_true(
+    isset($anon_restore['choices']['anonymous'])
+    && !isset($anon_restore['choices']['named_credit'], $anon_restore['choices']['not_public'])
+    && $anon_restore['can_named'] === false,
+    'P1 anonymous-only original restore offers Anonymously only (authority ceiling)'
+);
+
+$invalid_named = noelclark_v1_mail_room_admin_restore_share_choices('named_credit', '');
+assert_true(
+    $invalid_named['choices'] === array()
+    && $invalid_named['can_named'] === false,
+    'P1 named without original credit cannot restore named (authority restriction; not overridden)'
+);
+
+$private_restore = noelclark_v1_mail_room_admin_restore_share_choices('not_public', '');
+assert_true(
+    $private_restore['choices'] === array(),
+    'P1 not_public original has no restore public-sharing choices'
+);
+
+$completed_items = array(
+    array('kind' => 'withdrawal', 'state' => 'granted'),
+);
+assert_true(
+    noelclark_v1_mail_room_author_operative_save_block('not_public', 'named_credit', 'Alex R.', $completed_items) === 'withdrawal'
+    && noelclark_v1_mail_room_author_operative_save_block('not_public', 'anonymous', 'Alex R.', $completed_items) === 'withdrawal'
+    && noelclark_v1_mail_room_author_operative_save_block('not_public', 'not_public', 'Alex R.', $completed_items) === '',
+    'P1 ordinary Sharing remains blocked after completed withdrawal'
+);
+assert_true(
+    noelclark_v1_mail_room_author_operative_save_block('not_public', 'named_credit', 'Alex R.', $completed_items, true) === ''
+    && noelclark_v1_mail_room_author_operative_save_block('not_public', 'anonymous', 'Alex R.', $completed_items, true) === '',
+    'P1 explicit restore may restore eligibility after completed withdrawal (no auto-publish)'
+);
+
+$pending_items = array(
+    array('kind' => 'withdrawal', 'state' => 'pending'),
+);
+assert_true(
+    noelclark_v1_mail_room_author_operative_save_block('anonymous', 'named_credit', 'Alex R.', $pending_items, true) === 'pause',
+    'P1 pending withdrawal still blocks widening even on restore flag'
+);
+
+assert_true(
+    noelclark_v1_mail_room_permission_choice_rank('named_credit', 'Alex R.') === 2
+    && noelclark_v1_mail_room_permission_request_verdict('named_credit', 'Alex R.', 'not_public', 'named_credit') === 'ok'
+    && noelclark_v1_mail_room_permission_request_verdict('anonymous', '', 'not_public', 'named_credit') === 'broader',
+    'P1 consent ceiling still governs restore named vs anonymous originals'
 );
 
 echo "\n=== JS syntax ===\n";

@@ -1176,8 +1176,8 @@ function noelclark_v1_mail_room_admin_share_row_line($view) {
         $held_credit = trim((string) $view['credit']);
 
         return $held_credit !== ''
-            ? 'We\'re not making a new share. The current credit stays: ' . $held_credit . '.'
-            : 'We\'re not making a new share. The current credit stays.';
+            ? 'Temporarily held from public view while the credit request is open. The credited name is unchanged: ' . $held_credit . '.'
+            : 'Temporarily held from public view while the credit request is open. The credited name is unchanged.';
     }
 
     if ($view['mode'] === 'named' && $view['credit'] !== '') {
@@ -1370,10 +1370,15 @@ function noelclark_v1_mail_room_admin_share_pill($verdict) {
 /**
  * Editorial status for an inbox card: approved icon plus label.
  *
- * @param mixed $stored Stored editorial_status.
+ * Optional $availability_note is a non-editorial public-availability cue
+ * (for example Published but not currently public). It must not replace the
+ * stored editorial status label.
+ *
+ * @param mixed  $stored            Stored editorial_status.
+ * @param string $availability_note Plain-text cue; empty when unused.
  * @return string Safe HTML.
  */
-function noelclark_v1_mail_room_admin_status_pill($stored) {
+function noelclark_v1_mail_room_admin_status_pill($stored, $availability_note = '') {
     if ($stored === null || $stored === '') {
         return '<span class="pill flag flag-alert">Status record missing</span>';
     }
@@ -1386,9 +1391,28 @@ function noelclark_v1_mail_room_admin_status_pill($stored) {
             . noelclark_v1_mail_room_admin_code_html($stored);
     }
 
-    return '<span class="nc-mr-admin__status-mark">'
+    $note = trim((string) $availability_note);
+    $extra = $note !== ''
+        ? ' <span class="nc-mr-admin__status-availability">' . esc_html($note) . '</span>'
+        : '';
+
+    return '<span class="nc-mr-admin__status-mark' . ($note !== '' ? ' is-not-live' : '') . '">'
         . noelclark_v1_mail_room_admin_status_icon($stored)
-        . '<span>' . esc_html($statuses[$stored]) . '</span></span>';
+        . '<span>' . esc_html($statuses[$stored]) . '</span>'
+        . $extra
+        . '</span>';
+}
+
+/**
+ * Admin wrapper for the shared published-not-live cue.
+ *
+ * @param array<string, mixed> $row Inbox or detail row.
+ * @return string Plain text; empty when not applicable.
+ */
+function noelclark_v1_mail_room_admin_published_not_live_note($row) {
+    return function_exists('noelclark_v1_mail_room_published_not_live_note')
+        ? noelclark_v1_mail_room_published_not_live_note($row)
+        : '';
 }
 
 /**
@@ -1661,7 +1685,13 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
         }
 
         $commercial_filter = isset($filters['commercial']) ? (string) $filters['commercial'] : '';
-        $post_filter       = ($filters['share'] !== '' || $commercial_filter !== '');
+        $availability_filter_early = isset($filters['availability']) ? (string) $filters['availability'] : '';
+        // Currently Public must match public-feed eligibility (author holds / reductions).
+        $post_filter       = (
+            $filters['share'] !== ''
+            || $commercial_filter !== ''
+            || $availability_filter_early === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_PUBLIC
+        );
         $result            = noelclark_v1_mail_room_admin_query_inbox($filters, $parsed['page'], $post_filter);
 
         if (empty($result['ok'])) {
@@ -1714,6 +1744,57 @@ function noelclark_v1_mail_room_admin_render_inbox($parsed) {
                 $commercial = noelclark_v1_mail_room_commercial_publication_status($row, $commercial_events);
 
                 if (($commercial['status'] ?? '') !== $commercial_filter) {
+                    continue;
+                }
+            }
+
+            if ($availability_filter_early === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_PUBLIC) {
+                // Align with public_effective_permission / public feed (fail closed).
+                $protective = isset($row['protective_hold']) && $row['protective_hold'] !== null
+                    ? trim((string) $row['protective_hold'])
+                    : '';
+                $author_hold = isset($row['author_request_hold']) ? (string) $row['author_request_hold'] : '';
+                $standing    = isset($row['author_withdrawal_standing']) ? (string) $row['author_withdrawal_standing'] : '';
+                $wstatus     = isset($row['withdrawal_request_status']) ? (string) $row['withdrawal_request_status'] : '';
+                $pending_req = isset($row['pending_permission_request']) ? $row['pending_permission_request'] : '';
+
+                if ($protective !== '') {
+                    continue;
+                }
+
+                if (
+                    $author_hold === 'credit'
+                    || $author_hold === 'takedown'
+                    || $author_hold === 'anonymous'
+                ) {
+                    continue;
+                }
+
+                if ($wstatus === NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING) {
+                    continue;
+                }
+
+                if ($standing !== '' && $standing !== 'clear') {
+                    continue;
+                }
+
+                if (is_string($pending_req) && $pending_req !== '') {
+                    $orig = isset($row['sharing_choice']) ? (string) $row['sharing_choice'] : '';
+                    $orig_c = isset($row['public_credit']) ? (string) $row['public_credit'] : '';
+                    $cur = isset($row['operative_treatment']) ? (string) $row['operative_treatment'] : '';
+                    $cur_c = isset($row['operative_public_credit']) ? (string) $row['operative_public_credit'] : '';
+
+                    if (
+                        function_exists('noelclark_v1_mail_room_permission_request_reduces')
+                        && noelclark_v1_mail_room_permission_request_reduces($orig, $orig_c, $cur, $cur_c, $pending_req)
+                    ) {
+                        continue;
+                    }
+                }
+
+                $operative = isset($row['operative_treatment']) ? (string) $row['operative_treatment'] : '';
+
+                if ($operative !== 'anonymous' && $operative !== 'named_credit') {
                     continue;
                 }
             }
@@ -1966,9 +2047,8 @@ function noelclark_v1_mail_room_admin_render_inbox_item($row, $context, $view) {
     $stored     = (isset($row['editorial_status']) && $row['editorial_status'] !== null && $row['editorial_status'] !== '')
         ? (string) $row['editorial_status']
         : '';
-    $known      = noelclark_v1_mail_room_admin_editorial_statuses();
     $unreviewed = ($stored === NOELCLARK_V1_MAIL_ROOM_EDITORIAL_STATUS_NEW);
-    $selected   = ($stored === 'selected');
+    $not_live   = noelclark_v1_mail_room_admin_published_not_live_note($row);
     $when       = '';
 
     if ($parts !== null) {
@@ -1976,7 +2056,7 @@ function noelclark_v1_mail_room_admin_render_inbox_item($row, $context, $view) {
         $when  = $parts['date'] . ' · ' . $clock;
     }
     ?>
-    <article class="nc-mr-inbox-card<?php echo $unreviewed ? ' is-new' : ' is-read'; ?>">
+    <article class="nc-mr-inbox-card<?php echo $unreviewed ? ' is-new' : ' is-read'; ?><?php echo $not_live !== '' ? ' is-not-live' : ''; ?>">
         <div class="nc-mr-inbox-card__main">
             <div class="nc-mr-inbox-card__identity">
                 <a class="nc-mr-inbox-card__open" href="<?php echo esc_url($url); ?>"><?php echo esc_html($author); ?></a>
@@ -2002,20 +2082,7 @@ function noelclark_v1_mail_room_admin_render_inbox_item($row, $context, $view) {
                 <span><?php echo esc_html($permission['label']); ?></span>
             </span>
             <div class="nc-mr-inbox-card__meta">
-                <?php if ($stored !== '' && isset($known[$stored])) : ?>
-                    <span class="nc-mr-inbox-card__review">
-                        <?php echo noelclark_v1_mail_room_admin_inbox_mark($unreviewed ? 'envelope-new' : 'envelope-read'); ?>
-                        <?php echo esc_html($unreviewed ? 'Unreviewed' : 'Reviewed'); ?>
-                    </span>
-                    <?php if ($selected) : ?>
-                        <span class="nc-mr-inbox-card__selected">
-                            <?php echo noelclark_v1_mail_room_admin_inbox_mark('star'); ?>
-                            <?php echo esc_html('Selected'); ?>
-                        </span>
-                    <?php endif; ?>
-                <?php else : ?>
-                    <?php echo noelclark_v1_mail_room_admin_status_pill($row['editorial_status']); ?>
-                <?php endif; ?>
+                <?php echo noelclark_v1_mail_room_admin_status_pill($row['editorial_status'], $not_live); ?>
             </div>
             <?php noelclark_v1_mail_room_admin_render_flags($row); ?>
         </div>
@@ -2195,7 +2262,65 @@ function noelclark_v1_mail_room_admin_commit_editorial_status_change($mr_ref, $s
         );
     }
 
-    $now     = current_time('mysql', true);
+    // Direct New → Selected / Not Selected: record Reviewed in history, then the target.
+    $steps = array(array($previous, $status));
+
+    if (
+        $previous === NOELCLARK_V1_MAIL_ROOM_EDITORIAL_STATUS_NEW
+        && ($status === 'selected' || $status === 'not_selected')
+    ) {
+        $steps = array(
+            array($previous, 'reviewed'),
+            array('reviewed', $status),
+        );
+    }
+
+    $now   = current_time('mysql', true);
+    $mr_id = (int) $locked['mr_id'];
+
+    foreach ($steps as $step) {
+        $from = (string) $step[0];
+        $to   = (string) $step[1];
+        $payload = wp_json_encode(
+            array(
+                'from' => $from,
+                'to'   => $to,
+            )
+        );
+
+        if (!is_string($payload) || $payload === '') {
+            $wpdb->query('ROLLBACK');
+            noelclark_v1_mail_room_admin_log('status_history_error');
+
+            return array(
+                'ok'   => false,
+                'code' => 'storage',
+            );
+        }
+
+        $event_id = noelclark_v1_mail_room_insert_with_opaque_ref(
+            $events,
+            array(
+                'mr_id'        => $mr_id,
+                'event_type'   => NOELCLARK_V1_MAIL_ROOM_EVENT_EDITORIAL_STATUS_CHANGED,
+                'payload_json' => $payload,
+                'created_at'   => $now,
+            ),
+            'event_ref',
+            array('%d', '%s', '%s', '%s')
+        );
+
+        if ($event_id === false || (int) $event_id < 1) {
+            $wpdb->query('ROLLBACK');
+            noelclark_v1_mail_room_admin_log('status_history_error');
+
+            return array(
+                'ok'   => false,
+                'code' => 'storage',
+            );
+        }
+    }
+
     $updated = $wpdb->query(
         $wpdb->prepare(
             "UPDATE {$state} st INNER JOIN {$submissions} s ON s.id = st.mr_id "
@@ -2222,45 +2347,6 @@ function noelclark_v1_mail_room_admin_commit_editorial_status_change($mr_ref, $s
         return array(
             'ok'   => false,
             'code' => 'not_found',
-        );
-    }
-
-    $payload = wp_json_encode(
-        array(
-            'from' => $previous,
-            'to'   => $status,
-        )
-    );
-
-    if (!is_string($payload) || $payload === '') {
-        $wpdb->query('ROLLBACK');
-        noelclark_v1_mail_room_admin_log('status_history_error');
-
-        return array(
-            'ok'   => false,
-            'code' => 'storage',
-        );
-    }
-
-    $event_id = noelclark_v1_mail_room_insert_with_opaque_ref(
-        $events,
-        array(
-            'mr_id'        => (int) $locked['mr_id'],
-            'event_type'   => NOELCLARK_V1_MAIL_ROOM_EVENT_EDITORIAL_STATUS_CHANGED,
-            'payload_json' => $payload,
-            'created_at'   => $now,
-        ),
-        'event_ref',
-        array('%d', '%s', '%s', '%s')
-    );
-
-    if ($event_id === false || (int) $event_id < 1) {
-        $wpdb->query('ROLLBACK');
-        noelclark_v1_mail_room_admin_log('status_history_error');
-
-        return array(
-            'ok'   => false,
-            'code' => 'storage',
         );
     }
 
@@ -2389,7 +2475,17 @@ function noelclark_v1_mail_room_admin_handle_editorial_status() {
         wp_die(esc_html('Invalid reference ID.'), '', array('response' => 400));
     }
 
-    check_admin_referer('noelclark_v1_mail_room_editorial_status_' . $mr_ref);
+    $nonce = isset($_REQUEST['_wpnonce']) ? (string) wp_unslash($_REQUEST['_wpnonce']) : '';
+
+    if ($nonce === '' || !wp_verify_nonce($nonce, 'noelclark_v1_mail_room_editorial_status_' . $mr_ref)) {
+        noelclark_v1_mail_room_admin_redirect_after_status(
+            $mr_ref,
+            array(
+                'saved'  => 'error',
+                'reason' => 'expired',
+            )
+        );
+    }
 
     $status   = sanitize_key(noelclark_v1_mail_room_admin_post_string('editorial_status'));
     $writable = noelclark_v1_mail_room_admin_writable_statuses();
@@ -2702,11 +2798,46 @@ function noelclark_v1_mail_room_admin_operative_choices($original_choice, $origi
         $allowed['anonymous'] = $treatments['anonymous']['label'];
     }
 
-    if ((string) $original_choice === 'named_credit' && trim((string) $original_credit) !== '' && isset($treatments['named_credit'])) {
+    // Named restoration is available whenever original consent ranked named
+    // (named_credit with a non-empty public credit), not only on a brittle string path.
+    if ($original_rank >= 2 && isset($treatments['named_credit'])) {
         $allowed['named_credit'] = $treatments['named_credit']['label'];
     }
 
     return $allowed;
+}
+
+/**
+ * Public sharing choices for “Putting it back up” (restore).
+ *
+ * Never includes Keep it private. Includes Anonymously and/or With their name
+ * only up to the original submission ceiling. Does not publish.
+ *
+ * @param string $original_choice Stored original sharing choice.
+ * @param string $original_credit Stored original public credit.
+ * @return array{choices: array<string, string>, credit: string, can_named: bool, can_anonymous: bool}
+ */
+function noelclark_v1_mail_room_admin_restore_share_choices($original_choice, $original_credit) {
+    $ceiling = noelclark_v1_mail_room_admin_operative_choices($original_choice, $original_credit);
+    $credit  = trim((string) $original_credit);
+    $choices = array();
+
+    if (isset($ceiling['anonymous'])) {
+        $choices['anonymous'] = 'Anonymously';
+    }
+
+    if (isset($ceiling['named_credit'])) {
+        $choices['named_credit'] = $credit !== ''
+            ? ('With their name — ' . $credit)
+            : 'With their name';
+    }
+
+    return array(
+        'choices'       => $choices,
+        'credit'        => $credit,
+        'can_named'     => isset($choices['named_credit']),
+        'can_anonymous' => isset($choices['anonymous']),
+    );
 }
 
 /**
@@ -3090,6 +3221,22 @@ function noelclark_v1_mail_room_admin_handle_withdrawal_decision() {
             ),
             $now
         );
+    }
+
+    // Atomic WITHDRAWN: unpublish inside the same open request transaction so a
+    // failed availability write rolls back the grant decision as well.
+    if ($saved && $granted && function_exists('noelclark_v1_mail_room_admin_publication_apply_withdrawn_availability')) {
+        $withdrawn = noelclark_v1_mail_room_admin_publication_apply_withdrawn_availability(
+            $mr_ref,
+            (string) get_current_user_id(),
+            $now,
+            true
+        );
+
+        if (empty($withdrawn['ok'])) {
+            $saved = false;
+            noelclark_v1_mail_room_admin_log('withdrawal_unpublish_failed');
+        }
     }
 
     if (!$saved || !noelclark_v1_mail_room_admin_commit_request_write()) {
@@ -3626,7 +3773,7 @@ function noelclark_v1_mail_room_admin_render_status_save_notice() {
     $saved = noelclark_v1_mail_room_admin_request_string('saved');
 
     if ($saved === '1') {
-        noelclark_v1_mail_room_admin_notice('success', 'Editorial status saved.');
+        noelclark_v1_mail_room_admin_notice('success', 'Status updated.');
 
         return;
     }
@@ -3642,9 +3789,10 @@ function noelclark_v1_mail_room_admin_render_status_save_notice() {
     }
 
     $reasons = array(
-        'invalid' => 'That editorial status cannot be saved.',
-        'missing' => 'This letter has no status record, so its editorial status was not changed.',
-        'storage' => 'The editorial status could not be saved.',
+        'invalid' => 'That status change is not available.',
+        'missing' => 'This letter has no status record, so its status was not changed.',
+        'storage' => 'The status could not be saved.',
+        'expired' => 'This form expired. Open the letter again and retry.',
     );
     $reason  = sanitize_key(noelclark_v1_mail_room_admin_request_string('reason'));
     $message = isset($reasons[$reason]) ? $reasons[$reason] : 'The editorial status could not be saved.';
@@ -3735,7 +3883,7 @@ function noelclark_v1_mail_room_admin_render_request_save_notice() {
         'wreq' => array(
             '1'        => array('success', 'Request recorded: withdraw their letter.'),
             'pending'  => array('success', 'A request to withdraw their letter is already pending.'),
-            'granted'  => array('success', 'Granted. The current sharing permission is not for public sharing.'),
+            'granted'  => array('success', 'The letter has been removed from The Mail Room.'),
             'declined' => array('success', 'Declined. The current sharing permission is unchanged.'),
         ),
         'preq' => array(
@@ -3755,10 +3903,10 @@ function noelclark_v1_mail_room_admin_render_request_save_notice() {
             'same' => array('success', 'Public recipient approval is unchanged.'),
         ),
         'areq' => array(
-            'logged'    => array('success', 'We saved what they asked. The name we use now, and how we share it now, stay as they are.'),
-            'done'      => array('success', 'We made the change. The name they sent, and how they allowed it to be shared, stay as they sent them.'),
-            'not_doing' => array('success', 'We\'re not doing it. The name we use now, and how we share it now, stay as they are.'),
-            'progress'  => array('success', 'We updated the request.'),
+            'logged'    => array('success', 'Request saved. Original submission details are unchanged. If this request requires a protective hold, the letter is temporarily hidden from public view until it is resolved.'),
+            'done'      => array('success', 'Request completed. Original submission details remain as they sent them.'),
+            'not_doing' => array('success', 'Request declined. Current operative sharing is unchanged.'),
+            'progress'  => array('success', 'Request updated.'),
             'refused'   => array('success', 'We saved what they asked. We didn\'t make the change.'),
         ),
         'credit' => array(
@@ -3807,8 +3955,10 @@ function noelclark_v1_mail_room_admin_render_request_save_notice() {
             'invalid'         => 'We couldn\'t log that request.',
             'length'          => 'That request is too long to save.',
             'asked'           => 'We need the date they contacted me.',
-            'name'            => 'We need the name they want.',
-            'choice'          => 'We need the choice they asked for.',
+            'name'            => 'For a name change, enter the name they want.',
+            'choice'          => 'Choose how they want it shared.',
+            'type'            => 'Choose what this request is about.',
+            'expired'         => 'This form expired. Open the letter again and retry.',
             'storage'         => 'The request could not be saved.',
             'missing'         => 'We couldn\'t find that request.',
             'date'            => 'We need the date we handled it.',
@@ -3877,8 +4027,8 @@ function noelclark_v1_mail_room_admin_render_request_save_notice() {
 }
 
 /**
- * Editable editorial status. Only §16-valid next states are offered.
- * Published is terminal and is set by publication, not this control.
+ * Editable editorial status. Icon opens actions; confirmation required.
+ * Published is terminal as editorial history; Unpublish is offered from the icon.
  *
  * @param array<string, mixed> $row Submission row.
  * @param array{filters: array{status: string, share: string, ref: string}, page: int, ref_invalid: bool, notices: string[]} $parsed Parsed request.
@@ -3894,44 +4044,143 @@ function noelclark_v1_mail_room_admin_render_status_editor($row, $parsed) {
     $writable = noelclark_v1_mail_room_admin_next_writable_statuses($current);
     $label    = isset($known[$current]) ? $known[$current] : 'Unrecognized';
     $mr_ref   = (string) $row['mr_ref'];
+    $not_live = noelclark_v1_mail_room_admin_published_not_live_note($row);
+    $can_unpublish = ($current === 'published');
+    $visibility = isset($row['publication_visibility']) ? (string) $row['publication_visibility'] : '';
+
+    if ($can_unpublish && $visibility === '') {
+        // Detail path often has publication loaded separately; treat approved/missing as eligible to offer Unpublish.
+        $can_unpublish = true;
+    } elseif ($can_unpublish && $visibility === 'unpublished') {
+        $can_unpublish = false;
+    }
     ?>
-    <form class="nc-mr-admin__status-editor" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-        <?php wp_nonce_field('noelclark_v1_mail_room_editorial_status_' . $mr_ref); ?>
-        <input type="hidden" name="action" value="noelclark_v1_mail_room_set_editorial_status">
-        <input type="hidden" name="mr" value="<?php echo esc_attr($mr_ref); ?>">
-        <?php foreach (noelclark_v1_mail_room_admin_context_args($parsed['filters'], $parsed['page']) as $key => $value) : ?>
-            <?php if ($value === '' || $value === null || ($key === 'paged' && (int) $value <= 1)) : ?>
-                <?php continue; ?>
-            <?php endif; ?>
-            <input type="hidden" name="return_<?php echo esc_attr($key); ?>" value="<?php echo esc_attr((string) $value); ?>">
-        <?php endforeach; ?>
+    <div class="nc-mr-admin__status-editor" data-nc-mr-status-editor>
         <p class="eyebrow" id="nc-mr-editorial-label">Editorial status</p>
-        <?php if ($writable === array()) : ?>
-            <div class="nc-mr-admin__status-menu nc-mr-admin__status-menu--readonly" aria-labelledby="nc-mr-editorial-label">
+        <details class="nc-mr-admin__status-menu<?php echo ($writable === array() && !$can_unpublish) ? ' nc-mr-admin__status-menu--readonly' : ''; ?>">
+            <summary aria-labelledby="nc-mr-editorial-label" aria-haspopup="menu">
                 <?php echo noelclark_v1_mail_room_admin_status_icon($current); ?>
                 <span class="nc-mr-admin__status-current"><?php echo esc_html($label); ?></span>
-            </div>
-            <?php if ($current === 'published') : ?>
-                <p class="nc-mr-admin__muted">Published is kept as editorial history. Public availability is controlled separately.</p>
-            <?php endif; ?>
-        <?php else : ?>
-        <details class="nc-mr-admin__status-menu">
-            <summary aria-labelledby="nc-mr-editorial-label">
-                <?php echo noelclark_v1_mail_room_admin_status_icon($current); ?>
-                <span class="nc-mr-admin__status-current"><?php echo esc_html($label); ?></span>
-                <span class="nc-mr-admin__status-chevron"><?php echo noelclark_v1_mail_room_admin_icon('chevron'); ?></span>
+                <?php if ($not_live !== '') : ?>
+                    <span class="nc-mr-admin__status-availability"><?php echo esc_html($not_live); ?></span>
+                <?php endif; ?>
+                <?php if ($writable !== array() || $can_unpublish) : ?>
+                    <span class="nc-mr-admin__status-chevron"><?php echo noelclark_v1_mail_room_admin_icon('chevron'); ?></span>
+                <?php endif; ?>
             </summary>
-            <div class="nc-mr-admin__status-panel">
+            <?php if ($writable !== array() || $can_unpublish) : ?>
+            <div class="nc-mr-admin__status-panel" role="menu" aria-label="<?php echo esc_attr('Status actions'); ?>">
                 <?php foreach ($writable as $stored => $option_label) : ?>
-                    <button type="submit" class="nc-mr-admin__status-option<?php echo $current === $stored ? ' is-on' : ''; ?>" name="editorial_status" value="<?php echo esc_attr($stored); ?>">
+                    <button type="button" class="nc-mr-admin__status-option" role="menuitem" data-nc-mr-status-choice="<?php echo esc_attr($stored); ?>" data-nc-mr-status-label="<?php echo esc_attr($option_label); ?>">
                         <?php echo noelclark_v1_mail_room_admin_status_icon($stored); ?>
                         <span><?php echo esc_html($option_label); ?></span>
                     </button>
                 <?php endforeach; ?>
+                <?php if ($can_unpublish) : ?>
+                    <button type="button" class="nc-mr-admin__status-option nc-mr-admin__status-option--unpublish" role="menuitem" data-nc-mr-status-unpublish="1">
+                        <?php echo noelclark_v1_mail_room_admin_status_icon('published'); ?>
+                        <span><?php echo esc_html('Unpublish'); ?></span>
+                    </button>
+                <?php endif; ?>
             </div>
+            <?php endif; ?>
         </details>
+
+        <div class="nc-mr-admin__status-confirm" hidden data-nc-mr-status-confirm>
+            <p class="nc-mr-admin__status-confirm-text" data-nc-mr-status-confirm-text></p>
+            <form class="nc-mr-admin__status-confirm-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" data-nc-mr-status-form>
+                <?php wp_nonce_field('noelclark_v1_mail_room_editorial_status_' . $mr_ref); ?>
+                <input type="hidden" name="action" value="noelclark_v1_mail_room_set_editorial_status">
+                <input type="hidden" name="mr" value="<?php echo esc_attr($mr_ref); ?>">
+                <input type="hidden" name="editorial_status" value="" data-nc-mr-status-value>
+                <?php foreach (noelclark_v1_mail_room_admin_context_args($parsed['filters'], $parsed['page']) as $key => $value) : ?>
+                    <?php if ($value === '' || $value === null || ($key === 'paged' && (int) $value <= 1)) : ?>
+                        <?php continue; ?>
+                    <?php endif; ?>
+                    <input type="hidden" name="return_<?php echo esc_attr($key); ?>" value="<?php echo esc_attr((string) $value); ?>">
+                <?php endforeach; ?>
+                <div class="nc-mr-admin__status-confirm-actions">
+                    <button type="submit" class="btn"><?php echo esc_html('Confirm'); ?></button>
+                    <button type="button" class="btn ghost" data-nc-mr-status-cancel><?php echo esc_html('Cancel'); ?></button>
+                </div>
+            </form>
+        </div>
+
+        <?php if ($can_unpublish || $current === 'published') : ?>
+        <div class="nc-mr-admin__status-unpublish" hidden data-nc-mr-status-unpublish-panel>
+            <p><?php echo esc_html('Remove this letter from public view. Published stays in the editorial history.'); ?></p>
+            <form class="nc-mr-admin__status-unpublish-form" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <?php wp_nonce_field('noelclark_v1_mail_room_publication_unpublish_' . $mr_ref); ?>
+                <input type="hidden" name="action" value="noelclark_v1_mail_room_unpublish_publication">
+                <input type="hidden" name="mr" value="<?php echo esc_attr($mr_ref); ?>">
+                <?php foreach (noelclark_v1_mail_room_admin_context_args($parsed['filters'], $parsed['page']) as $key => $value) : ?>
+                    <?php if ($value === '' || $value === null || ($key === 'paged' && (int) $value <= 1)) : ?>
+                        <?php continue; ?>
+                    <?php endif; ?>
+                    <input type="hidden" name="return_<?php echo esc_attr($key); ?>" value="<?php echo esc_attr((string) $value); ?>">
+                <?php endforeach; ?>
+                <label for="nc-mr-status-unpublish-reason"><?php echo esc_html('Reason'); ?></label>
+                <textarea id="nc-mr-status-unpublish-reason" name="unpublish_reason" rows="3" required maxlength="500" placeholder="<?php echo esc_attr('Why this is being unpublished'); ?>"></textarea>
+                <div class="nc-mr-admin__status-confirm-actions">
+                    <button type="submit" class="btn"><?php echo esc_html('Unpublish'); ?></button>
+                    <button type="button" class="btn ghost" data-nc-mr-status-cancel><?php echo esc_html('Cancel'); ?></button>
+                </div>
+            </form>
+        </div>
         <?php endif; ?>
-    </form>
+    </div>
+    <script>
+    (function () {
+        var root = document.querySelector('[data-nc-mr-status-editor]');
+        if (!root) { return; }
+        var menu = root.querySelector('.nc-mr-admin__status-menu');
+        var confirm = root.querySelector('[data-nc-mr-status-confirm]');
+        var confirmText = root.querySelector('[data-nc-mr-status-confirm-text]');
+        var valueInput = root.querySelector('[data-nc-mr-status-value]');
+        var unpublishPanel = root.querySelector('[data-nc-mr-status-unpublish-panel]');
+        function closePanels() {
+            if (confirm) { confirm.hidden = true; }
+            if (unpublishPanel) { unpublishPanel.hidden = true; }
+            if (valueInput) { valueInput.value = ''; }
+        }
+        root.addEventListener('click', function (event) {
+            var choice = event.target.closest('[data-nc-mr-status-choice]');
+            var unpublish = event.target.closest('[data-nc-mr-status-unpublish]');
+            var cancel = event.target.closest('[data-nc-mr-status-cancel]');
+            if (cancel) {
+                event.preventDefault();
+                closePanels();
+                if (menu) { menu.open = false; }
+                return;
+            }
+            if (choice) {
+                event.preventDefault();
+                if (!confirm || !confirmText || !valueInput) { return; }
+                valueInput.value = choice.getAttribute('data-nc-mr-status-choice') || '';
+                confirmText.textContent = 'Change status to ' + (choice.getAttribute('data-nc-mr-status-label') || '') + '?';
+                if (unpublishPanel) { unpublishPanel.hidden = true; }
+                confirm.hidden = false;
+                if (menu) { menu.open = false; }
+                confirm.querySelector('button[type="submit"]').focus();
+                return;
+            }
+            if (unpublish) {
+                event.preventDefault();
+                if (!unpublishPanel) { return; }
+                if (confirm) { confirm.hidden = true; }
+                unpublishPanel.hidden = false;
+                if (menu) { menu.open = false; }
+                var reason = unpublishPanel.querySelector('#nc-mr-status-unpublish-reason');
+                if (reason) { reason.focus(); }
+            }
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closePanels();
+            }
+        });
+    }());
+    </script>
     <?php
 }
 
@@ -3995,6 +4244,15 @@ function noelclark_v1_mail_room_admin_render_detail($mr_raw, $parsed) {
 
         $view      = noelclark_v1_mail_room_admin_letter_view($row, $responses);
         $present   = noelclark_v1_mail_room_admin_verdict_presentation($view);
+
+        if (function_exists('noelclark_v1_mail_room_admin_publication_load')) {
+            $publication_loaded = noelclark_v1_mail_room_admin_publication_load($mr_ref);
+
+            if (!empty($publication_loaded['ok']) && isset($publication_loaded['state']['visibility'])) {
+                $row['publication_visibility'] = (string) $publication_loaded['state']['visibility'];
+            }
+        }
+
         noelclark_v1_mail_room_admin_render_status_save_notice();
         noelclark_v1_mail_room_admin_render_note_save_notice();
         noelclark_v1_mail_room_admin_render_theme_save_notice();

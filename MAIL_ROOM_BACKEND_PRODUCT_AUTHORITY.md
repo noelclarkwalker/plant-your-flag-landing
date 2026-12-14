@@ -492,6 +492,10 @@ Canonical editorial statuses:
 
 **Why PUBLISHED is terminal (editorial history):** Once publication occurred, that historical fact must remain auditable even if the public artifact is later withdrawn or removed (see §20).
 
+**Admin surface binding:** Inbox cards, detail pages, filters, and history must display the **authoritative stored editorial status**. Do not substitute a binary “reviewed / unreviewed” chrome for Published, Selected, or Not Selected. When a Published letter is not currently public (see §20), the status area may show a concise non-editorial availability cue without changing the Published mark.
+
+**Admin interaction:** Existing status icons remain the control. Clicking the current icon opens available actions; selecting an action requires confirmation; Cancel leaves state unchanged. Publish and republish remain in the Public version workflow with server-side permission safeguards — not from the status icon menu. No adjacent Public Availability control is placed beside the status icon.
+
 ---
 
 ## 16. ALLOWED EDITORIAL TRANSITIONS
@@ -502,6 +506,8 @@ Canonical editorial statuses:
 
 ```
 NEW → REVIEWED
+NEW → SELECTED
+NEW → NOT SELECTED
 
 REVIEWED → SELECTED
 REVIEWED → NOT SELECTED
@@ -511,27 +517,33 @@ SELECTED → NOT SELECTED
 SELECTED → PUBLISHED
 
 NOT SELECTED → REVIEWED
+NOT SELECTED → SELECTED
 ```
+
+### Direct New decisions (owner-approved simplification)
+
+- **NEW → SELECTED** and **NEW → NOT SELECTED** are allowed from the status icon so the owner is not forced through an intermediate Reviewed click.
+- When either direct transition is saved, the system **must** automatically preserve **REVIEWED** in editorial history (history-only intermediate), then record the final stored status as Selected or Not Selected.
+- **REVIEWED** remains available when the owner has read a letter but has not yet decided.
 
 ### Forbidden transitions
 
-- **NEW → NOT SELECTED** — Cannot pass on correspondence not yet reviewed.
-- **NEW → SELECTED** — Must pass through review.
 - **NEW → PUBLISHED** — Publication requires selection and deliberate editorial action.
-- **NOT SELECTED → SELECTED** — Reconsideration must return through **REVIEWED** first.
 - **NOT SELECTED → PUBLISHED** — Must pass through SELECTED (and permission guards).
 - **Any → NEW** — Submissions do not “un-arrive.”
+- **PUBLISHED → (any other editorial status)** — Published is terminal as editorial history. Unpublish changes **availability** (§20), not editorial status.
 
 ### Rationale
 
 | Transition | Why it exists |
 |------------|---------------|
+| **NEW → SELECTED / NOT SELECTED** (with auto Reviewed history) | Everyday Read → Decide efficiency without losing review provenance. |
 | **SELECTED → REVIEWED** | Noèl may cease active editorial work without deciding against the submission. |
 | **SELECTED → NOT SELECTED** | Noèl may begin working with a selected submission and later decide not to proceed. |
-| **NOT SELECTED → REVIEWED** (only) | Supports indefinite reconsideration. |
-| **No NOT SELECTED → SELECTED** | Forces explicit re-entry through the consideration checkpoint. |
+| **NOT SELECTED → REVIEWED** | Supports indefinite reconsideration. |
+| **NOT SELECTED → SELECTED** | Allows return to active work after reconsideration without inventing a new status. |
 
-Admin UI must only offer valid next states from the current state.
+Admin UI must only offer valid next states from the current state, via the status-icon menu with confirmation. From **PUBLISHED**, the icon offers **Unpublish** (availability change) rather than editorial rollback.
 
 ---
 
@@ -630,13 +642,22 @@ A **PUBLISHED** submission remains editorially **PUBLISHED** even if its public 
 
 | State | Meaning |
 |-------|---------|
-| **LIVE** | Artifact is currently publicly available. |
-| **WITHDRAWN** | Artifact was taken down following a handled withdrawal/removal request. |
-| **REMOVED** | Artifact was taken down administratively/editorially for another reason. |
+| **LIVE** / **Currently Public** | Artifact is currently publicly available under shared eligibility rules. |
+| **WITHDRAWN** | Artifact was taken down following a handled withdrawal grant. |
+| **REMOVED** | Artifact was taken down administratively/editorially (including Unpublish from the Published status icon). |
 
 Do **NOT** roll **PUBLISHED** backward merely because the public artifact is no longer live.
 
 Removing a public artifact or discontinuing the Mail Room does **not** automatically erase the historical fact of publication.
+
+**Admin binding (owner-approved):**
+
+- Unpublish is accessible from the existing **Published** status icon (confirm + reason). Default administrative unpublish records **REMOVED**. Handled withdrawal grant records **WITHDRAWN** atomically with the decision where practical.
+- A concise **not currently public** / temporary-hold cue may appear in the status area for Published letters that are not LIVE. This cue is **not** a change to editorial status and is **not** an adjacent Public Availability control.
+- Inbox Public Availability filters remain list-level.
+- Restoring sharing eligibility after withdrawal or removal does **not** automatically republish. Publication requires a separate intentional approve under permission guards.
+- **Putting it back up** (restore) may offer **Anonymously** and/or **With their name** only up to the original consent ceiling, and must **not** offer Keep it private. Named restoration requires an original named grant with non-empty public credit; credit is restored from that original when operative credit is empty. Ordinary Sharing controls must not bypass completed-withdrawal protections; the explicit restore path may restore eligibility within the ceiling without publishing.
+- Ordinary protective-hold release clears only the temporary hold; it must not revive WITHDRAWN or REMOVED availability by itself.
 
 ---
 

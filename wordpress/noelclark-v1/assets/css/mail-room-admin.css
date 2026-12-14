@@ -680,6 +680,65 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin h1.nc-mr-adm
   line-height: 1.2;
 }
 
+.nc-mr-admin__status-mark.is-not-live .nc-mr-admin__status-icon {
+  opacity: 0.72;
+}
+
+.nc-mr-admin__status-availability {
+  display: inline-block;
+  margin: 0;
+  padding: 2px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #5c5346;
+}
+
+.nc-mr-admin__status-confirm,
+.nc-mr-admin__status-unpublish {
+  width: min(320px, 100%);
+  margin-top: 4px;
+  padding: 12px;
+  border: 1px solid var(--nc-field, #d7d0c4);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.nc-mr-admin__status-confirm-text {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.nc-mr-admin__status-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.nc-mr-admin__status-option {
+  min-height: 44px;
+}
+
+.nc-mr-admin__status-option--unpublish {
+  border-top: 1px solid var(--nc-field, #d7d0c4);
+  margin-top: 4px;
+  padding-top: 8px;
+}
+
+.nc-mr-admin__field-error {
+  margin: 0;
+  color: #9e1b1b;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.nc-mr-admin__request-context {
+  margin: 0 0 4px;
+}
+
 .nc-mr-admin__detail-head .nc-mr-admin__status-menu,
 .nc-mr-admin__detail-head .nc-mr-admin__status-panel {
   width: 248px;

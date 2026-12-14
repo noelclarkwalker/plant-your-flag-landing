@@ -296,7 +296,24 @@ function noelclark_v1_mail_room_public_effective_permission($row, $event_rows) {
         'credit' => '',
     );
 
-    if (!is_array($row) || !isset($row['editorial_status']) || $row['editorial_status'] === null) {
+    // Fail closed: missing/ambiguous editorial or permission fields never authorize exposure.
+    if (!is_array($row) || !isset($row['editorial_status']) || $row['editorial_status'] === null || trim((string) $row['editorial_status']) === '') {
+        return $result;
+    }
+
+    if (!isset($row['operative_treatment']) || trim((string) $row['operative_treatment']) === '') {
+        return $result;
+    }
+
+    if (!isset($row['sharing_choice']) || trim((string) $row['sharing_choice']) === '') {
+        return $result;
+    }
+
+    $protective = isset($row['protective_hold']) && $row['protective_hold'] !== null
+        ? trim((string) $row['protective_hold'])
+        : '';
+
+    if ($protective !== '') {
         return $result;
     }
 
@@ -326,7 +343,9 @@ function noelclark_v1_mail_room_public_effective_permission($row, $event_rows) {
     );
     $hold = noelclark_v1_mail_room_author_request_hold($open_types, $anon_reduces);
 
-    if ($hold === 'takedown' || $hold === 'anonymous') {
+    // Temporary protective holds: takedown, reducing-anonymous, and credit disputes.
+    // Credit holds hide the artifact without changing the stored credit or sharing choice.
+    if ($hold === 'takedown' || $hold === 'anonymous' || $hold === 'credit') {
         return $result;
     }
 
@@ -394,6 +413,100 @@ function noelclark_v1_mail_room_public_effective_permission($row, $event_rows) {
     }
 
     return $result;
+}
+
+/**
+ * Authoritative visitor-submission live eligibility (admin Currently Public ≡ public feed).
+ *
+ * Curated catalog / seed artifacts are not evaluated here — they never enter this path.
+ *
+ * @param array<string, mixed>             $row               Submission + state (+ optional protective_hold).
+ * @param array<int, array<string, mixed>> $event_rows        Events oldest-first.
+ * @param array<string, mixed>|null        $publication_state Publication row fields (visibility, live_*).
+ * @return array{live: bool, mode: string, credit: string, reason: string}
+ */
+function noelclark_v1_mail_room_visitor_submission_public_eligibility($row, $event_rows, $publication_state = null) {
+    $out = array(
+        'live'   => false,
+        'mode'   => 'no',
+        'credit' => '',
+        'reason' => 'not_eligible',
+    );
+
+    if (!is_array($publication_state)) {
+        $publication_state = array(
+            'visibility'         => isset($row['visibility']) ? (string) $row['visibility'] : '',
+            'live_approval_mode' => isset($row['live_approval_mode']) ? (string) $row['live_approval_mode'] : '',
+            'live_title'         => isset($row['live_title']) ? (string) $row['live_title'] : '',
+            'live_body'          => isset($row['live_body']) ? (string) $row['live_body'] : '',
+            'live_published_on'  => isset($row['live_published_on']) && $row['live_published_on'] !== null
+                ? (string) $row['live_published_on']
+                : '',
+        );
+    }
+
+    $visibility = isset($publication_state['visibility']) ? trim((string) $publication_state['visibility']) : '';
+    $live_title = isset($publication_state['live_title']) ? trim((string) $publication_state['live_title']) : '';
+    $live_body  = isset($publication_state['live_body']) ? trim((string) $publication_state['live_body']) : '';
+
+    if ($visibility !== 'approved' || $live_title === '' || $live_body === '') {
+        $out['reason'] = 'not_approved_live';
+
+        return $out;
+    }
+
+    $permission = noelclark_v1_mail_room_public_effective_permission($row, is_array($event_rows) ? $event_rows : array());
+    $out['mode']   = isset($permission['mode']) ? (string) $permission['mode'] : 'no';
+    $out['credit'] = isset($permission['credit']) ? (string) $permission['credit'] : '';
+
+    if ($out['mode'] !== 'anonymous' && $out['mode'] !== 'named') {
+        $out['reason'] = 'permission_or_hold';
+
+        return $out;
+    }
+
+    $view = noelclark_v1_mail_room_publication_public_view(
+        $publication_state,
+        $out['mode'],
+        $out['credit']
+    );
+
+    if (empty($view['public'])) {
+        $out['reason'] = 'public_view_hidden';
+
+        return $out;
+    }
+
+    $out['live']   = true;
+    $out['reason'] = 'live';
+
+    return $out;
+}
+
+/**
+ * Map author-request hold / protective state to a protective_hold token (schema 4 column).
+ *
+ * Does not change sharing choices, credits, or editorial history.
+ *
+ * @param string $author_hold Result of author_request_hold (takedown|anonymous|credit|none|…).
+ * @return string Empty when no automatic protective hold applies.
+ */
+function noelclark_v1_mail_room_protective_hold_token_from_author_hold($author_hold) {
+    $author_hold = trim((string) $author_hold);
+
+    if ($author_hold === 'takedown') {
+        return 'takedown_request';
+    }
+
+    if ($author_hold === 'anonymous') {
+        return 'anonymous_request';
+    }
+
+    if ($author_hold === 'credit') {
+        return 'credit_dispute';
+    }
+
+    return '';
 }
 
 /**
@@ -613,7 +726,7 @@ function noelclark_v1_mail_room_public_published_artifacts() {
         . 's.recipient_public_wording, '
         . 'st.editorial_status, st.operative_treatment, st.operative_public_credit, '
         . 'st.operative_recipient_display, st.operative_recipient_wording, '
-        . 'st.withdrawal_request_status '
+        . 'st.withdrawal_request_status, st.protective_hold '
         . "FROM {$publications} p "
         . "INNER JOIN {$submissions} s ON s.id = p.mr_id "
         . "INNER JOIN {$state} st ON st.mr_id = p.mr_id "
@@ -654,7 +767,6 @@ function noelclark_v1_mail_room_public_published_artifacts() {
 
         $mr_id  = (int) $row['mr_id'];
         $events = isset($events_by_mr[$mr_id]) ? $events_by_mr[$mr_id] : array();
-        $permission = noelclark_v1_mail_room_public_effective_permission($row, $events);
         $publication = array(
             'visibility'         => isset($row['visibility']) ? (string) $row['visibility'] : '',
             'live_approval_mode' => isset($row['live_approval_mode']) ? (string) $row['live_approval_mode'] : '',
@@ -664,10 +776,16 @@ function noelclark_v1_mail_room_public_published_artifacts() {
                 ? (string) $row['live_published_on']
                 : '',
         );
+        $eligibility = noelclark_v1_mail_room_visitor_submission_public_eligibility($row, $events, $publication);
+
+        if (empty($eligibility['live'])) {
+            continue;
+        }
+
         $view = noelclark_v1_mail_room_publication_public_view(
             $publication,
-            $permission['mode'],
-            $permission['credit']
+            $eligibility['mode'],
+            $eligibility['credit']
         );
 
         if (empty($view['public'])) {

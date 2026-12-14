@@ -56,11 +56,13 @@ const NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_NEVER = 'never';
  * @return array<string, array<int, string>> From status => allowed next statuses.
  */
 function noelclark_v1_mail_room_editorial_allowed_transitions() {
+    // P1: New may advance directly to Selected / Not Selected. The write path
+    // still records Reviewed in history when skipping the intermediate stop.
     return array(
-        'new'          => array('reviewed'),
+        'new'          => array('reviewed', 'selected', 'not_selected'),
         'reviewed'     => array('selected', 'not_selected'),
         'selected'     => array('reviewed', 'not_selected', 'published'),
-        'not_selected' => array('reviewed'),
+        'not_selected' => array('reviewed', 'selected'),
         'published'    => array(),
     );
 }
@@ -155,6 +157,101 @@ function noelclark_v1_mail_room_public_availability_from_state($visibility, $liv
     }
 
     return NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_NEVER;
+}
+
+/**
+ * Non-editorial cue when a Published letter is not visitor-visible.
+ *
+ * Does not change stored editorial status. Empty when not applicable.
+ *
+ * @param array<string, mixed> $row Submission/state/publication fields.
+ * @return string
+ */
+function noelclark_v1_mail_room_published_not_live_note($row) {
+    if (!is_array($row) || !isset($row['editorial_status']) || (string) $row['editorial_status'] !== 'published') {
+        return '';
+    }
+
+    $visibility = isset($row['publication_visibility']) ? (string) $row['publication_visibility'] : '';
+
+    if ($visibility === 'unpublished') {
+        return 'Not currently public';
+    }
+
+    if ($visibility !== '' && $visibility !== 'approved') {
+        return '';
+    }
+
+    if (isset($row['_eligibility_live'])) {
+        return empty($row['_eligibility_live']) ? 'Not currently public' : '';
+    }
+
+    if (isset($row['protective_hold']) && trim((string) $row['protective_hold']) !== '') {
+        return 'Temporarily hidden';
+    }
+
+    if (
+        isset($row['author_request_hold'])
+        && in_array((string) $row['author_request_hold'], array('takedown', 'anonymous', 'credit'), true)
+    ) {
+        return 'Temporarily hidden';
+    }
+
+    if (
+        isset($row['withdrawal_request_status'])
+        && defined('NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING')
+        && (string) $row['withdrawal_request_status'] === NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING
+    ) {
+        return 'Temporarily hidden';
+    }
+
+    if (isset($row['operative_treatment']) && (string) $row['operative_treatment'] === 'not_public') {
+        return 'Not currently public';
+    }
+
+    return '';
+}
+
+/**
+ * Whether a granted restrictive state still needs WITHDRAWN availability recorded.
+ *
+ * Public exposure is already blocked by operative not_public / standing when a
+ * grant has committed. An approved visibility row after a failed unpublish is
+ * incomplete availability history — recoverable, not publicly exposed.
+ *
+ * @param array<string, mixed> $row   Submission + state row.
+ * @param array<string, mixed> $state Publication state.
+ * @return bool
+ */
+function noelclark_v1_mail_room_publication_needs_withdrawn_completion($row, $state) {
+    if (!is_array($row) || !is_array($state)) {
+        return false;
+    }
+
+    if ((string) $state['visibility'] !== 'approved') {
+        return false;
+    }
+
+    if (noelclark_v1_mail_room_publication_text($state['live_body']) === '') {
+        return false;
+    }
+
+    $operative = isset($row['operative_treatment']) ? trim((string) $row['operative_treatment']) : '';
+
+    if ($operative !== 'not_public' && $operative !== 'private' && $operative !== 'no') {
+        return false;
+    }
+
+    $status = isset($row['withdrawal_request_status']) ? (string) $row['withdrawal_request_status'] : '';
+
+    if (
+        defined('NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_HANDLED')
+        && $status === NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_HANDLED
+    ) {
+        return true;
+    }
+
+    return $operative === 'not_public';
 }
 
 /**
@@ -721,6 +818,16 @@ function noelclark_v1_mail_room_publication_status_label($publication, $permissi
         }
 
         return 'Published';
+    }
+
+    $hold_reason = isset($publication['permission_hold_reason'])
+        ? noelclark_v1_mail_room_publication_text($publication['permission_hold_reason'])
+        : '';
+
+    // Approved live copy retained, but not visitor-visible (temporary hold / permission gate).
+    // Not WITHDRAWN/REMOVED and not a change to editorial Published history.
+    if ($hold_reason !== '') {
+        return 'Temporarily held — not publicly available';
     }
 
     return 'Hidden because of writer permission';

@@ -1097,17 +1097,20 @@ function noelclark_v1_mail_room_author_withdrawal_standing($items) {
 /**
  * Why an ordinary sharing save has to stop, or an empty string when it can proceed.
  *
- * A completed withdrawal allows only not for public sharing. An open withdrawal
- * or a pending reduction still allows a narrower permission. The original
- * consent ceiling is a separate check and stays in force either way.
+ * A completed withdrawal blocks casual widening from the ordinary Sharing control.
+ * An explicit “Putting it back up” (restore) may restore eligibility within the
+ * original consent ceiling without publishing when $allow_completed_restore is true.
+ * An open withdrawal or a pending reduction still allows a narrower permission.
+ * The original consent ceiling is a separate check and stays in force either way.
  *
- * @param string                                            $current  Current operative treatment.
- * @param string                                            $proposed Proposed operative treatment.
- * @param string                                            $credit   Credit used to rank named sharing.
- * @param array<int, array{kind?: string, state?: string}> $items    Lock rows.
+ * @param string                                            $current                 Current operative treatment.
+ * @param string                                            $proposed                Proposed operative treatment.
+ * @param string                                            $credit                  Credit used to rank named sharing.
+ * @param array<int, array{kind?: string, state?: string}> $items                   Lock rows.
+ * @param bool                                              $allow_completed_restore Allow restore after granted withdrawal.
  * @return string
  */
-function noelclark_v1_mail_room_author_operative_save_block($current, $proposed, $credit, $items) {
+function noelclark_v1_mail_room_author_operative_save_block($current, $proposed, $credit, $items, $allow_completed_restore = false) {
     $current_rank  = noelclark_v1_mail_room_permission_choice_rank($current, $credit);
     $proposed_rank = noelclark_v1_mail_room_permission_choice_rank($proposed, $credit);
     $standing      = noelclark_v1_mail_room_author_withdrawal_standing($items);
@@ -1116,7 +1119,11 @@ function noelclark_v1_mail_room_author_operative_save_block($current, $proposed,
         return 'unreadable';
     }
 
-    if ($standing === 'completed' && (string) $proposed !== 'not_public') {
+    if (
+        $standing === 'completed'
+        && (string) $proposed !== 'not_public'
+        && !$allow_completed_restore
+    ) {
         return 'withdrawal';
     }
 

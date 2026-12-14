@@ -197,12 +197,35 @@ Deploy-turn local corrections notes (Dec 9, 2026):
 
 
 
+
+
+### Mail Room P0 privacy / public eligibility (Dec 13, 2026)
+
+| Layer | Status |
+|---|---|
+| Shared visitor-submission eligibility (`visitor_submission_public_eligibility` / `public_effective_permission`) | **Implemented locally** — Currently Public + public feed aligned; fail closed on missing/ambiguous permission or non-empty `protective_hold` |
+| Credit / takedown / anonymous author holds | **Hide** public artifacts without changing stored credit or sharing choice; auto-sync `protective_hold` tokens |
+| Owner-granted withdrawal → §20 WITHDRAWN | **Implemented locally** — unpublish with typed `availability=withdrawn`; Published editorial retained; original immutable |
+| Admin Unpublish | Remains **REMOVED** |
+| Offline tests (isolated HEAD + P0) | **PASS** publication / notify / Themes / SEO |
+| Development / Production runtime | **Not deployed / not verified** |
+| Edge/CDN cache invalidation for localized `publishedArtifacts` | **Documented requirement** — DONOTCACHEPAGE/no-store present; purge not configured in this assignment |
+
+**RED creative-use (owner decision recorded):** RED correspondence must **not** be used as inspiration or source material for new creative works. Private Themes/notes remain permitted. **Conflicts** with current `MAIL_ROOM_BACKEND_PRODUCT_AUTHORITY.md` §9.1 independent-inspiration language and pending prod5 Terms §10. Active Terms remain **prod1** (not rewritten). Counsel review required before Terms activation — **not** done in this assignment.
+
+**Admin representation of temporary hold:** visibility may remain `approved`; label **Temporarily held — not publicly available**; not classified as WITHDRAWN/REMOVED; editorial Published unchanged.
+
+**Withdrawal atomicity (P0b):** Grant + WITHDRAWN unpublish now share one DB transaction (failed unpublish rolls back the grant). Independent fail-closed: committed `operative_treatment=not_public` / completed withdrawal standing already excludes public feed even if visibility were still approved. Idempotent recovery completes WITHDRAWN on sync if a legacy partial state exists. Hold release clears only `protective_hold` and cannot revive unpublished WITHDRAWN/REMOVED rows.
+
+**Not in this package:** P1–P5 (status icons, Review All, schema 5, detector, publish confirm, etc.).
+
 ### Mail Room publication + status/availability (Dec 13, 2026)
 
 | Layer | Status |
 |---|---|
 | Automatic offline tests | **PASS** — publication, notify, Themes, SEO/public-feed probes; PHP lint of publication runtime files (isolated candidate @ schema 4 / prod1) |
 | Development deploy of status/availability correction | **Deployed** Dec 13, 2026 (4 runtime files; checksum-matched) |
+| P0/P0b privacy eligibility Development deploy | **Deployed** Dec 13, 2026 (5 runtime files; remote SHA MATCH; cache purge owner-pending) |
 | Owner browser verification on Development | **PASS** — RED restrictions; YELLOW anonymous attribution; manual identifying-detail removal; YELLOW publish; Published editorial status + filter; Currently Public; draft≠live; unpublish + Published retained; Removed filter; GREEN credited public name |
 | Production | **Not deployed / not verified** |
 
@@ -581,3 +604,18 @@ implementation change and does **not** by itself alter Development theme files.
 
 Do not treat repository HEAD advancement for docs as Staging/Production
 promotion or as creative redesign authorization.
+
+### P1 — Administrative workflow simplification + named restore correction
+
+**Checkpoint package** Dec 14, 2026. Baseline `03797f4` + P0/P0b preserved. Schema 4 / active prod1 / prod5 parked.
+
+- Inbox cards show authoritative editorial status (not binary Unreviewed/Reviewed).
+- Icon-driven status confirm + Cancel; Unpublish from Published; auto Reviewed history on New→Selected/Not Selected.
+- Adaptive author-request fields; Pending/Done/Declined wording; clearer messages; expired-form redirects.
+- **Named-sharing restoration correction:** Putting it back up reads `author_share_choice_restore`; eligible named+credit originals offer Anonymously and With their name (credit shown); Keep it private not offered; completed-withdrawal blocks ordinary Sharing widen but allows explicit restore within ceiling; restore does not auto-publish; invalid/empty named credit fails closed.
+- Offline publication / notify / Themes / SEO suites PASS on isolated candidate (synthetic fixtures). Authenticated browser verification of the restore correction **not** claimed.
+| P0/P0b/P1 + restore correction Development deploy | **Deployed** Dec 14, 2026 — 8 runtime files to theme-relative SFTP paths; remote SHA **MATCH**; authority §15/16/20 amended |
+| Named restore automated verification | **PASS** (offline/synthetic); authenticated browser verification of restore UI **not** claimed |
+| Non-mutating HTTP smoke this checkpoint | **Blocked** by Cloudflare challenge (403); prior owner/agent Basic Auth smokes remain historical; checksum + remote source markers verified |
+
+**Remaining (unchanged):** live DB transaction/storage-engine proof; Production cache protection; comprehensive public exposure verification; legal review; accessibility review; public-content provenance. Mail Room is **not** characterized as fully privacy verified or launch ready.

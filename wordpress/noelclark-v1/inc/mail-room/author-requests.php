@@ -66,10 +66,11 @@ function noelclark_v1_mail_room_admin_author_channels() {
  * @return array<string, string>
  */
 function noelclark_v1_mail_room_admin_author_progress_labels() {
+    // Clearer resolution wording; stored keys unchanged.
     return array(
-        'still_to_do' => 'No',
-        'done'        => 'Yes',
-        'not_doing'   => 'Not doing it',
+        'still_to_do' => 'Pending',
+        'done'        => 'Done',
+        'not_doing'   => 'Declined',
     );
 }
 
@@ -852,7 +853,11 @@ function noelclark_v1_mail_room_admin_handle_author_log() {
         wp_die(esc_html('Invalid reference ID.'), '', array('response' => 400));
     }
 
-    check_admin_referer('noelclark_v1_mail_room_author_log_' . $mr_ref);
+    $nonce = isset($_REQUEST['_wpnonce']) ? (string) wp_unslash($_REQUEST['_wpnonce']) : '';
+
+    if ($nonce === '' || !wp_verify_nonce($nonce, 'noelclark_v1_mail_room_author_log_' . $mr_ref)) {
+        noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', 'error', 'expired');
+    }
 
     $types = noelclark_v1_mail_room_admin_author_type_choices();
     $channels = noelclark_v1_mail_room_admin_author_channels();
@@ -862,15 +867,21 @@ function noelclark_v1_mail_room_admin_handle_author_log() {
     $asked_on = noelclark_v1_mail_room_admin_post_string('author_asked_on');
     $quote = sanitize_textarea_field(noelclark_v1_mail_room_admin_post_string('author_quote'));
     $share_choice = sanitize_key(noelclark_v1_mail_room_admin_post_string('author_share_choice'));
+    $restore_choice = sanitize_key(noelclark_v1_mail_room_admin_post_string('author_share_choice_restore'));
     $name = sanitize_text_field(noelclark_v1_mail_room_admin_post_string('author_name'));
     $want = sanitize_text_field(noelclark_v1_mail_room_admin_post_string('author_want'));
 
-    if (!isset($types[$request_type]) || !isset($channels[$channel]) || ($made !== 'yes' && $made !== 'no')) {
+    if ($request_type === '' || !isset($types[$request_type])) {
+        noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', 'error', 'type');
+    }
+
+    if (!isset($channels[$channel]) || ($made !== 'yes' && $made !== 'no')) {
         noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', 'error', 'invalid');
     }
 
     $progress = $made === 'yes' ? 'done' : 'still_to_do';
 
+    // Type-specific validation only — never require a name for non-credit requests.
     if ($request_type === 'credit') {
         if ($name === '' || strlen($name) > 200) {
             noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', 'error', $name === '' ? 'name' : 'length');
@@ -879,12 +890,30 @@ function noelclark_v1_mail_room_admin_handle_author_log() {
         $want = 'change their credit to ' . $name;
     } elseif ($request_type === 'take_down') {
         $want = 'not_public';
-    } elseif ($request_type === 'sharing' || $request_type === 'restore') {
+        $name = '';
+        $share_choice = '';
+    } elseif ($request_type === 'restore') {
+        // Restore field is a separate control from ordinary Sharing (never Keep it private).
+        $share_choice = $restore_choice;
+
+        if ($share_choice !== 'anonymous' && $share_choice !== 'named_credit') {
+            noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', 'error', 'choice');
+        }
+
+        $want = $share_choice;
+        $name = '';
+    } elseif ($request_type === 'sharing') {
         if ($share_choice !== 'not_public' && $share_choice !== 'anonymous' && $share_choice !== 'named_credit') {
             noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', 'error', 'choice');
         }
 
         $want = $share_choice;
+        $name = '';
+    } elseif ($request_type === 'tweak' || $request_type === 'other') {
+        $name = '';
+        $share_choice = '';
+    } else {
+        noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', 'error', 'type');
     }
 
     if (strlen($want) > 500 || strlen($quote) > 5000) {
@@ -1581,7 +1610,12 @@ function noelclark_v1_mail_room_admin_author_apply_logged_change($begun, $mr_ref
         return $unchanged;
     }
 
-    $allowed = noelclark_v1_mail_room_admin_operative_choices($original_choice, $original_credit);
+    if ($request_type === 'restore') {
+        $restore = noelclark_v1_mail_room_admin_restore_share_choices($original_choice, $original_credit);
+        $allowed = $restore['choices'];
+    } else {
+        $allowed = noelclark_v1_mail_room_admin_operative_choices($original_choice, $original_credit);
+    }
 
     if (!isset($allowed[$proposed])) {
         $unchanged['code'] = 'consent';
@@ -1593,13 +1627,21 @@ function noelclark_v1_mail_room_admin_author_apply_logged_change($begun, $mr_ref
         $treatment,
         $proposed,
         $original_credit,
-        noelclark_v1_mail_room_admin_author_withdrawal_items($events, $begun['row'])
+        noelclark_v1_mail_room_admin_author_withdrawal_items($events, $begun['row']),
+        ($request_type === 'restore')
     );
 
     if ($lock !== '') {
         $unchanged['code'] = $lock;
 
         return $unchanged;
+    }
+
+    // Named restore reuses the original public credit when operative credit is empty.
+    $next_credit = $credit;
+
+    if ($proposed === 'named_credit' && trim((string) $next_credit) === '' && trim((string) $original_credit) !== '') {
+        $next_credit = (string) $original_credit;
     }
 
     $progress_block = noelclark_v1_mail_room_author_progress_block(
@@ -1611,7 +1653,7 @@ function noelclark_v1_mail_room_admin_author_apply_logged_change($begun, $mr_ref
         $original_choice,
         $original_credit,
         $proposed,
-        $credit,
+        $next_credit,
         ''
     );
 
@@ -1621,19 +1663,20 @@ function noelclark_v1_mail_room_admin_author_apply_logged_change($begun, $mr_ref
         return $unchanged;
     }
 
-    if ($treatment === $proposed) {
+    if ($treatment === $proposed && trim((string) $credit) === trim((string) $next_credit)) {
         return array(
             'code'      => 'ok',
             'treatment' => $proposed,
-            'credit'    => $credit,
+            'credit'    => $next_credit,
         );
     }
 
     $updated = $wpdb->query(
         $wpdb->prepare(
             "UPDATE {$begun['state']} st INNER JOIN " . noelclark_v1_mail_room_table('mr_submissions') . ' s ON s.id = st.mr_id '
-            . 'SET st.operative_treatment = %s WHERE s.mr_ref = %s',
+            . 'SET st.operative_treatment = %s, st.operative_public_credit = %s WHERE s.mr_ref = %s',
             $proposed,
+            ($proposed === 'named_credit' ? $next_credit : $credit),
             $mr_ref
         )
     );
@@ -1660,6 +1703,27 @@ function noelclark_v1_mail_room_admin_author_apply_logged_change($begun, $mr_ref
 
         return $unchanged;
     }
+
+    if ($proposed === 'named_credit' && trim((string) $credit) !== trim((string) $next_credit)) {
+        $credit_saved = noelclark_v1_mail_room_admin_insert_request_event(
+            $begun['events_table'],
+            (int) $begun['row']['mr_id'],
+            NOELCLARK_V1_MAIL_ROOM_EVENT_OPERATIVE_CREDIT_CHANGED,
+            array(
+                'from' => trim((string) $credit),
+                'to'   => trim((string) $next_credit),
+            ),
+            current_time('mysql', true)
+        );
+
+        if (!$credit_saved) {
+            $unchanged['code'] = 'storage';
+
+            return $unchanged;
+        }
+    }
+
+    $credit = ($proposed === 'named_credit') ? $next_credit : $credit;
 
     return array(
         'code'      => 'ok',
@@ -2079,7 +2143,7 @@ function noelclark_v1_mail_room_admin_render_author_entry($entry, $letter, $pars
     echo '<dt>' . esc_html('How they contacted me') . '</dt><dd>' . ($channel !== '' ? esc_html($channel) : noelclark_v1_mail_room_admin_muted_html('Not recorded')) . '</dd>';
     echo '<dt>' . esc_html('What they said') . '</dt><dd>' . ($entry['quote'] !== '' ? esc_html((string) $entry['quote']) : noelclark_v1_mail_room_admin_muted_html('Not recorded')) . '</dd>';
     echo '<dt>' . esc_html('They asked for') . '</dt><dd>' . ($asked !== '' ? esc_html($asked) : noelclark_v1_mail_room_admin_muted_html('Not recorded')) . '</dd>';
-    echo '<dt>' . esc_html('Made the change?') . '</dt><dd>' . esc_html(isset($labels[$entry['progress']]) ? $labels[$entry['progress']] : 'No') . '</dd>';
+    echo '<dt>' . esc_html('Request status') . '</dt><dd>' . esc_html(isset($labels[$entry['progress']]) ? $labels[$entry['progress']] : 'Pending') . '</dd>';
     echo '<dt>' . esc_html('Now') . '</dt><dd>' . esc_html('The name we use now: ' . ($current_name !== '' ? $current_name : 'None')) . '<br>' . esc_html('How we share it now: ' . noelclark_v1_mail_room_admin_permission_label(isset($letter['operative_treatment']) ? (string) $letter['operative_treatment'] : '', $current_name)) . '</dd>';
     echo '</dl>';
 
@@ -2128,7 +2192,7 @@ function noelclark_v1_mail_room_admin_render_author_entry($entry, $letter, $pars
         echo '<input type="hidden" name="mr" value="' . esc_attr($mr_ref) . '">';
         echo '<input type="hidden" name="author_request_key" value="' . esc_attr((string) $entry['key']) . '">';
         noelclark_v1_mail_room_admin_render_return_inputs($parsed);
-        echo '<label for="nc-mr-progress-' . esc_attr((string) $entry['key']) . '">' . esc_html('Made the change?') . '</label>';
+        echo '<label for="nc-mr-progress-' . esc_attr((string) $entry['key']) . '">' . esc_html('Request status') . '</label>';
         echo '<select id="nc-mr-progress-' . esc_attr((string) $entry['key']) . '" name="author_progress">';
         $showed_yes = false;
 
@@ -2145,7 +2209,7 @@ function noelclark_v1_mail_room_admin_render_author_entry($entry, $letter, $pars
         }
 
         if (!$showed_yes && $confirm_form !== true) {
-            echo '<option value="done">' . esc_html('Yes') . '</option>';
+            echo '<option value="done">' . esc_html('Done') . '</option>';
         }
 
         echo '</select>';
@@ -2179,6 +2243,8 @@ function noelclark_v1_mail_room_admin_render_author_log($row, $events, $parsed) 
     $current = isset($row['operative_treatment']) ? (string) $row['operative_treatment'] : '';
     $current_credit = isset($row['operative_public_credit']) ? (string) $row['operative_public_credit'] : '';
     $share_choices = noelclark_v1_mail_room_admin_operative_choices($original, $original_credit);
+    $restore_share = noelclark_v1_mail_room_admin_restore_share_choices($original, $original_credit);
+    $restore_choices = $restore_share['choices'];
     $share_words = array(
         'not_public'   => 'Keep it private',
         'anonymous'    => 'Anonymously',
@@ -2212,14 +2278,12 @@ function noelclark_v1_mail_room_admin_render_author_log($row, $events, $parsed) 
     echo '<input type="checkbox" id="nc-mr-log-request" class="nc-mr-admin__new-request-toggle">';
     echo '<label class="btn" for="nc-mr-log-request">' . esc_html('Add a request') . '</label>';
     echo '<div class="nc-mr-admin__new-request-forms">';
-    echo '<form class="nc-mr-admin__request-form" method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+    echo '<form class="nc-mr-admin__request-form" method="post" action="' . esc_url(admin_url('admin-post.php')) . '" data-nc-mr-author-form novalidate>';
     wp_nonce_field('noelclark_v1_mail_room_author_log_' . $mr_ref);
     echo '<input type="hidden" name="action" value="noelclark_v1_mail_room_log_author_request">';
     echo '<input type="hidden" name="mr" value="' . esc_attr($mr_ref) . '">';
     noelclark_v1_mail_room_admin_render_return_inputs($parsed);
-    echo '<dl class="kv">';
-    echo '<dt>' . esc_html('Originally') . '</dt><dd>' . esc_html('The name they sent: ' . (trim($original_credit) !== '' ? trim($original_credit) : 'None')) . '<br>' . esc_html('How they allowed it to be shared: ' . noelclark_v1_mail_room_admin_permission_label($original, $original_credit)) . '</dd>';
-    echo '</dl>';
+    echo '<p class="muted nc-mr-admin__request-context">' . esc_html('Original and current sharing stay on file privately. Only fields for this request appear below.') . '</p>';
     echo '<label for="nc-mr-author-asked">' . esc_html('When they contacted me') . '</label>';
     echo '<input id="nc-mr-author-asked" type="date" name="author_asked_on" required>';
     echo '<label for="nc-mr-author-channel">' . esc_html('How they contacted me') . '</label>';
@@ -2233,21 +2297,26 @@ function noelclark_v1_mail_room_admin_render_author_log($row, $events, $parsed) 
     echo '<label for="nc-mr-author-quote">' . esc_html('What they said') . '</label>';
     echo '<textarea id="nc-mr-author-quote" name="author_quote" rows="4" placeholder="' . esc_attr('Paste their words here.') . '"></textarea>';
     echo '<label for="nc-mr-author-type">' . esc_html('What is this about?') . '</label>';
-    echo '<select id="nc-mr-author-type" name="author_type">';
+    echo '<select id="nc-mr-author-type" name="author_type" required>';
+    echo '<option value="">' . esc_html('Choose…') . '</option>';
 
     foreach ($types as $stored => $label) {
         echo '<option value="' . esc_attr($stored) . '">' . esc_html($label) . '</option>';
     }
 
     echo '</select>';
+    echo '<p class="nc-mr-admin__field-error" data-nc-mr-author-type-error hidden>' . esc_html('Choose what this request is about.') . '</p>';
     echo '<p id="nc-mr-author-ask-label">' . esc_html('They asked for') . '</p>';
-    echo '<div class="nc-mr-admin__ask" data-ask="credit">';
+    echo '<div class="nc-mr-admin__ask" data-ask="credit" hidden>';
+    echo '<p class="muted">' . esc_html('Current credited name: ' . (trim($current_credit) !== '' ? trim($current_credit) : 'None')) . '</p>';
     echo '<label for="nc-mr-author-name">' . esc_html('The name they want') . '</label>';
-    echo '<input id="nc-mr-author-name" type="text" name="author_name" maxlength="200" placeholder="' . esc_attr('Tom A.') . '">';
+    echo '<input id="nc-mr-author-name" type="text" name="author_name" maxlength="200" placeholder="' . esc_attr('Tom A.') . '" disabled>';
+    echo '<p class="nc-mr-admin__field-error" data-nc-mr-author-name-error hidden>' . esc_html('For a name change, enter the name they want.') . '</p>';
     echo '</div>';
-    echo '<div class="nc-mr-admin__ask" data-ask="sharing restore">';
+    echo '<div class="nc-mr-admin__ask" data-ask="sharing" hidden>';
     echo '<label for="nc-mr-author-share">' . esc_html('How they want it shared') . '</label>';
-    echo '<select id="nc-mr-author-share" name="author_share_choice">';
+    echo '<select id="nc-mr-author-share" name="author_share_choice" disabled>';
+    echo '<option value="">' . esc_html('Choose…') . '</option>';
 
     foreach ($share_choices as $stored => $unused_label) {
         if (!isset($share_words[$stored])) {
@@ -2257,24 +2326,89 @@ function noelclark_v1_mail_room_admin_render_author_log($row, $events, $parsed) 
         echo '<option value="' . esc_attr($stored) . '">' . esc_html($share_words[$stored]) . '</option>';
     }
 
-    echo '</select></div>';
-    echo '<div class="nc-mr-admin__ask" data-ask="take_down">';
-    echo '<p>' . esc_html('Keep it private') . '</p>';
-    echo '</div>';
-    echo '<div class="nc-mr-admin__ask" data-ask="tweak other">';
-    echo '<label for="nc-mr-author-want">' . esc_html('What they want') . '</label>';
-    echo '<input id="nc-mr-author-want" type="text" name="author_want" maxlength="500">';
-    echo '</div>';
-    echo '<label for="nc-mr-author-made">' . esc_html('Made the change?') . '</label>';
-    echo '<select id="nc-mr-author-made" name="author_made_change">';
-    echo '<option value="no">' . esc_html('No') . '</option>';
-    echo '<option value="yes">' . esc_html('Yes') . '</option>';
     echo '</select>';
-    echo '<dl class="kv">';
-    echo '<dt>' . esc_html('Now') . '</dt><dd>' . esc_html('The name we use now: ' . (trim($current_credit) !== '' ? trim($current_credit) : 'None')) . '<br>' . esc_html('How we share it now: ' . noelclark_v1_mail_room_admin_permission_label($current, $current_credit)) . '</dd>';
-    echo '</dl>';
+    echo '<p class="nc-mr-admin__field-error" data-nc-mr-author-share-error hidden>' . esc_html('Choose how they want it shared.') . '</p>';
+    echo '</div>';
+    echo '<div class="nc-mr-admin__ask" data-ask="restore" hidden>';
+    echo '<label for="nc-mr-author-restore">' . esc_html('How they want it shared') . '</label>';
+    echo '<select id="nc-mr-author-restore" name="author_share_choice_restore" disabled>';
+    echo '<option value="">' . esc_html('Choose…') . '</option>';
+
+    foreach ($restore_choices as $stored => $label) {
+        echo '<option value="' . esc_attr($stored) . '">' . esc_html($label) . '</option>';
+    }
+
+    echo '</select>';
+
+    if ($restore_choices === array()) {
+        echo '<p class="muted">' . esc_html('Original consent does not authorize public sharing restoration for this letter.') . '</p>';
+    } elseif (!empty($restore_share['can_named'])) {
+        echo '<p class="muted">' . esc_html('This restores eligibility only. It does not publish the letter. Named credit stays as originally authorized.') . '</p>';
+    } else {
+        echo '<p class="muted">' . esc_html('This restores eligibility only. It does not publish the letter. Original consent allows anonymous sharing only.') . '</p>';
+    }
+
+    echo '<p class="nc-mr-admin__field-error" data-nc-mr-author-restore-error hidden>' . esc_html('Choose how they want it shared.') . '</p>';
+    echo '</div>';
+    echo '<div class="nc-mr-admin__ask" data-ask="take_down" hidden>';
+    echo '<p>' . esc_html('They asked to take it down / keep it private.') . '</p>';
+    echo '</div>';
+    echo '<div class="nc-mr-admin__ask" data-ask="tweak other" hidden>';
+    echo '<label for="nc-mr-author-want">' . esc_html('What they want') . '</label>';
+    echo '<input id="nc-mr-author-want" type="text" name="author_want" maxlength="500" disabled>';
+    echo '</div>';
+    echo '<label for="nc-mr-author-made">' . esc_html('Request status') . '</label>';
+    echo '<select id="nc-mr-author-made" name="author_made_change">';
+    echo '<option value="no">' . esc_html('Pending') . '</option>';
+    echo '<option value="yes">' . esc_html('Done') . '</option>';
+    echo '</select>';
     echo '<button type="submit" class="btn">' . esc_html('Save this request') . '</button>';
     echo '</form>';
-    echo '<script>(function () { var type = document.getElementById("nc-mr-author-type"); if (!type) { return; } var blocks = document.querySelectorAll(".nc-mr-admin__ask"); function show() { var value = type.value; Array.prototype.forEach.call(blocks, function (block) { var kinds = (block.getAttribute("data-ask") || "").split(" "); block.hidden = kinds.indexOf(value) === -1; }); } type.addEventListener("change", show); show(); }());</script>';
+    echo '<script>(function () {'
+        . 'var form = document.querySelector("[data-nc-mr-author-form]");'
+        . 'if (!form) { return; }'
+        . 'var type = document.getElementById("nc-mr-author-type");'
+        . 'var blocks = form.querySelectorAll(".nc-mr-admin__ask");'
+        . 'var nameInput = document.getElementById("nc-mr-author-name");'
+        . 'var shareInput = document.getElementById("nc-mr-author-share");'
+        . 'var restoreInput = document.getElementById("nc-mr-author-restore");'
+        . 'var wantInput = document.getElementById("nc-mr-author-want");'
+        . 'var typeErr = form.querySelector("[data-nc-mr-author-type-error]");'
+        . 'var nameErr = form.querySelector("[data-nc-mr-author-name-error]");'
+        . 'var shareErr = form.querySelector("[data-nc-mr-author-share-error]");'
+        . 'var restoreErr = form.querySelector("[data-nc-mr-author-restore-error]");'
+        . 'function setEnabled(el, on) { if (!el) { return; } el.disabled = !on; if (!on) { el.value = ""; } }'
+        . 'function hideErr(el) { if (el) { el.hidden = true; } }'
+        . 'function show() {'
+        . '  var value = type.value;'
+        . '  Array.prototype.forEach.call(blocks, function (block) {'
+        . '    var kinds = (block.getAttribute("data-ask") || "").split(/\s+/);'
+        . '    block.hidden = value === "" || kinds.indexOf(value) === -1;'
+        . '  });'
+        . '  setEnabled(nameInput, value === "credit");'
+        . '  setEnabled(shareInput, value === "sharing");'
+        . '  setEnabled(restoreInput, value === "restore");'
+        . '  setEnabled(wantInput, value === "tweak" || value === "other");'
+        . '  hideErr(typeErr); hideErr(nameErr); hideErr(shareErr); hideErr(restoreErr);'
+        . '}'
+        . 'type.addEventListener("change", show);'
+        . 'show();'
+        . 'form.addEventListener("submit", function (event) {'
+        . '  hideErr(typeErr); hideErr(nameErr); hideErr(shareErr); hideErr(restoreErr);'
+        . '  if (!type.value) { event.preventDefault(); if (typeErr) { typeErr.hidden = false; } type.focus(); return; }'
+        . '  if (type.value === "credit" && (!nameInput || !nameInput.value.trim())) {'
+        . '    event.preventDefault(); if (nameErr) { nameErr.hidden = false; } if (nameInput) { nameInput.focus(); } return;'
+        . '  }'
+        . '  if (type.value === "sharing" && (!shareInput || !shareInput.value)) {'
+        . '    event.preventDefault(); if (shareErr) { shareErr.hidden = false; } if (shareInput) { shareInput.focus(); } return;'
+        . '  }'
+        . '  if (type.value === "restore") {'
+        . '    if (!restoreInput || !restoreInput.value) {'
+        . '      event.preventDefault(); if (restoreErr) { restoreErr.hidden = false; } if (restoreInput) { restoreInput.focus(); } return;'
+        . '    }'
+        . '    if (shareInput) { shareInput.disabled = false; shareInput.value = restoreInput.value; }'
+        . '  }'
+        . '});'
+        . '}());</script>';
     echo '</div></div></div></details>';
 }

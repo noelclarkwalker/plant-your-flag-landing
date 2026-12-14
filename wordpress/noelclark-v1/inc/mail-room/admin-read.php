@@ -302,15 +302,24 @@ function noelclark_v1_mail_room_admin_inbox_where($filters) {
             : 'publication_unpublished';
 
         if ($availability === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_PUBLIC) {
-            // LIVE: approved visibility with live copy and operative permission that can show.
+            // LIVE candidate set (SQL). Must still match public-feed eligibility:
+            // no protective_hold, no pending withdrawal, operative share allowed.
+            // Author credit/takedown/anonymous holds and pending reductions are
+            // refined in PHP via the same eligibility rule as the public feed.
+            $pending_withdrawal = defined('NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING')
+                ? NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING
+                : 'pending';
             $where .= ' AND EXISTS ('
                 . "SELECT 1 FROM {$publications} p "
                 . 'WHERE p.mr_id = s.id AND p.visibility = %s '
                 . "AND p.live_title IS NOT NULL AND p.live_title <> '' "
                 . "AND p.live_body IS NOT NULL AND p.live_body <> ''"
                 . ') '
-                . "AND st.operative_treatment IN ('anonymous', 'named_credit')";
+                . "AND st.operative_treatment IN ('anonymous', 'named_credit') "
+                . "AND (st.protective_hold IS NULL OR st.protective_hold = '') "
+                . 'AND (st.withdrawal_request_status IS NULL OR st.withdrawal_request_status <> %s)';
             $args[] = 'approved';
+            $args[] = $pending_withdrawal;
         } elseif ($availability === NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_NEVER) {
             $where .= ' AND NOT EXISTS ('
                 . "SELECT 1 FROM {$publications} p "
@@ -397,10 +406,11 @@ function noelclark_v1_mail_room_admin_query_inbox($filters, $page, $unpaged = fa
         );
     }
 
-    $submissions = noelclark_v1_mail_room_table('mr_submissions');
-    $state       = noelclark_v1_mail_room_table('mr_state');
-    $jobs        = noelclark_v1_mail_room_table('notification_jobs');
-    $responses   = noelclark_v1_mail_room_table('q_responses');
+    $submissions  = noelclark_v1_mail_room_table('mr_submissions');
+    $state        = noelclark_v1_mail_room_table('mr_state');
+    $jobs         = noelclark_v1_mail_room_table('notification_jobs');
+    $responses    = noelclark_v1_mail_room_table('q_responses');
+    $publications = noelclark_v1_mail_room_table('mr_publications');
 
     list($where, $args) = noelclark_v1_mail_room_admin_inbox_where($filters);
 
@@ -443,11 +453,13 @@ function noelclark_v1_mail_room_admin_query_inbox($filters, $page, $unpaged = fa
             . 's.legal_document_version, LEFT(s.letter_body, %d) AS excerpt, '
             . 'st.editorial_status, st.operative_treatment, st.operative_public_credit, '
             . 'st.withdrawal_request_status, st.protective_hold, '
+            . 'p.visibility AS publication_visibility, '
             . 'j.status AS notify_status, j.attempts AS notify_attempts, '
             . 'j.created_at AS notify_created_at, j.last_attempt_at AS notify_last_attempt_at, '
             . "(SELECT COUNT(*) FROM {$responses} q WHERE q.associated_mr_id = s.id) AS q_count "
             . "FROM {$submissions} s "
             . "LEFT JOIN {$state} st ON st.mr_id = s.id "
+            . "LEFT JOIN {$publications} p ON p.mr_id = s.id "
             . "LEFT JOIN {$jobs} j ON j.mr_id = s.id "
             . "WHERE 1=1{$where} "
             . 'ORDER BY s.accepted_at DESC, s.id DESC'

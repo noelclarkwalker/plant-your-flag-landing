@@ -100,8 +100,12 @@ function noelclark_v1_mail_room_admin_publication_load($mr_ref) {
 /**
  * Current letter view, including the same permission attachments as the letter page.
  *
+ * `effective` is the authoritative public-exposure permission (matches public feed).
+ * Letter-view mode may still describe administrative messaging (e.g. open credit
+ * request copy) without authorizing publication or continued public exposure.
+ *
  * @param string $mr_ref Normalized reference.
- * @return array{ok: true, view: array<string, mixed>}|array{ok: false, code: string}
+ * @return array{ok: true, view: array<string, mixed>, row: array<string, mixed>, events: array<int, array<string, mixed>>, effective: array{mode: string, credit: string}}|array{ok: false, code: string}
  */
 function noelclark_v1_mail_room_admin_publication_current_view($mr_ref) {
     $loaded = noelclark_v1_mail_room_admin_load_submission($mr_ref);
@@ -116,16 +120,18 @@ function noelclark_v1_mail_room_admin_publication_current_view($mr_ref) {
     $row       = $loaded['row'];
     $responses = noelclark_v1_mail_room_admin_load_questionnaire_responses($mr_ref);
     $events    = noelclark_v1_mail_room_admin_load_events($mr_ref);
+    $event_rows = array();
 
     if (empty($events['ok']) || !isset($events['rows']) || !is_array($events['rows'])) {
         $row['permission_events_unconfirmed'] = true;
     } else {
+        $event_rows = $events['rows'];
         $row['pending_permission_request'] = noelclark_v1_mail_room_permission_open_requested(
-            noelclark_v1_mail_room_admin_permission_event_list($events['rows'])
+            noelclark_v1_mail_room_admin_permission_event_list($event_rows)
         );
-        $row['author_request_hold'] = noelclark_v1_mail_room_admin_author_hold_for_row($events['rows'], $row);
-        $row['author_credit_broadening_valid'] = noelclark_v1_mail_room_admin_author_broadening_valid($events['rows'], $row);
-        $row['author_withdrawal_standing'] = noelclark_v1_mail_room_admin_author_withdrawal_standing($events['rows'], $row);
+        $row['author_request_hold'] = noelclark_v1_mail_room_admin_author_hold_for_row($event_rows, $row);
+        $row['author_credit_broadening_valid'] = noelclark_v1_mail_room_admin_author_broadening_valid($event_rows, $row);
+        $row['author_withdrawal_standing'] = noelclark_v1_mail_room_admin_author_withdrawal_standing($event_rows, $row);
     }
 
     if (empty($responses['ok'])) {
@@ -135,9 +141,16 @@ function noelclark_v1_mail_room_admin_publication_current_view($mr_ref) {
         );
     }
 
+    $effective = function_exists('noelclark_v1_mail_room_public_effective_permission')
+        ? noelclark_v1_mail_room_public_effective_permission($row, $event_rows)
+        : array('mode' => 'no', 'credit' => '');
+
     return array(
-        'ok'   => true,
-        'view' => noelclark_v1_mail_room_admin_letter_view($row, $responses),
+        'ok'        => true,
+        'view'      => noelclark_v1_mail_room_admin_letter_view($row, $responses),
+        'row'       => $row,
+        'events'    => $event_rows,
+        'effective' => $effective,
     );
 }
 
@@ -775,13 +788,22 @@ function noelclark_v1_mail_room_admin_handle_publication_approve() {
         noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
     }
 
-    // Permission recheck at the publication write boundary.
-    $permission = noelclark_v1_mail_room_publication_permission_from_letter_view($current['view']);
+    // Authoritative public-exposure permission (not letter-view messaging alone).
+    $effective = isset($current['effective']) && is_array($current['effective'])
+        ? $current['effective']
+        : array('mode' => 'no', 'credit' => '');
+    $permission_mode   = isset($effective['mode']) ? (string) $effective['mode'] : 'no';
+    $permission_credit = isset($effective['credit']) ? (string) $effective['credit'] : '';
+
+    if ($permission_mode !== 'anonymous' && $permission_mode !== 'named') {
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'permission');
+    }
+
     $fallback_published_on = gmdate('Y-m-d', (int) current_time('timestamp', true));
     $decision   = noelclark_v1_mail_room_publication_approve(
         $loaded['state'],
-        $permission['mode'],
-        $permission['credit'],
+        $permission_mode,
+        $permission_credit,
         (string) get_current_user_id(),
         $fallback_published_on
     );
@@ -804,7 +826,10 @@ function noelclark_v1_mail_room_admin_handle_publication_approve() {
     $state_table = noelclark_v1_mail_room_table('mr_state');
     $locked = $wpdb->get_row(
         $wpdb->prepare(
-            "SELECT st.mr_id, st.editorial_status FROM {$state_table} st "
+            "SELECT st.mr_id, st.editorial_status, st.operative_treatment, st.operative_public_credit, "
+            . 'st.withdrawal_request_status, st.protective_hold, '
+            . 's.sharing_choice, s.public_credit '
+            . "FROM {$state_table} st "
             . "INNER JOIN {$submissions} s ON s.id = st.mr_id "
             . 'WHERE s.mr_ref = %s LIMIT 1 FOR UPDATE',
             $mr_ref
@@ -815,6 +840,37 @@ function noelclark_v1_mail_room_admin_handle_publication_approve() {
     if (!is_array($locked) || !isset($locked['mr_id'], $locked['editorial_status']) || (int) $locked['mr_id'] < 1) {
         $wpdb->query('ROLLBACK');
         noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+    }
+
+    // Stale-tab / race guard: re-load events and re-evaluate under the locked state row.
+    $locked_events_loaded = noelclark_v1_mail_room_admin_load_events($mr_ref);
+    $locked_events        = (!empty($locked_events_loaded['ok']) && isset($locked_events_loaded['rows']) && is_array($locked_events_loaded['rows']))
+        ? $locked_events_loaded['rows']
+        : array();
+    $locked_effective = function_exists('noelclark_v1_mail_room_public_effective_permission')
+        ? noelclark_v1_mail_room_public_effective_permission($locked, $locked_events)
+        : array('mode' => 'no', 'credit' => '');
+
+    if (
+        !isset($locked_effective['mode'])
+        || (
+            (string) $locked_effective['mode'] !== 'anonymous'
+            && (string) $locked_effective['mode'] !== 'named'
+        )
+    ) {
+        $wpdb->query('ROLLBACK');
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'permission');
+    }
+
+    if (
+        (string) $locked_effective['mode'] !== $permission_mode
+        || (
+            $permission_mode === 'named'
+            && trim((string) $locked_effective['credit']) !== trim($permission_credit)
+        )
+    ) {
+        $wpdb->query('ROLLBACK');
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'permission');
     }
 
     $editorial = noelclark_v1_mail_room_publication_editorial_on_approve((string) $locked['editorial_status']);
@@ -951,6 +1007,19 @@ function noelclark_v1_mail_room_publication_sync_after_permission($mr_ref) {
     } catch (Throwable $e) {
         noelclark_v1_mail_room_admin_log('publication_hold_log_failed');
     }
+
+    // Safe recovery: if a granted withdrawal left visibility approved, finish WITHDRAWN.
+    try {
+        if (function_exists('noelclark_v1_mail_room_admin_publication_recover_withdrawn_availability')) {
+            $recovered = noelclark_v1_mail_room_admin_publication_recover_withdrawn_availability($mr_ref);
+
+            if (empty($recovered['ok'])) {
+                noelclark_v1_mail_room_admin_log('withdrawal_unpublish_recovery_failed');
+            }
+        }
+    } catch (Throwable $e) {
+        noelclark_v1_mail_room_admin_log('withdrawal_unpublish_recovery_failed');
+    }
 }
 
 /**
@@ -963,6 +1032,9 @@ function noelclark_v1_mail_room_publication_sync_after_permission_write($mr_ref)
     $loaded = noelclark_v1_mail_room_admin_publication_load($mr_ref);
 
     if (empty($loaded['ok']) || (string) $loaded['state']['visibility'] !== 'approved') {
+        // Still sync protective_hold on state even when not currently approved.
+        noelclark_v1_mail_room_admin_sync_protective_hold_column($mr_ref);
+
         return;
     }
 
@@ -974,11 +1046,15 @@ function noelclark_v1_mail_room_publication_sync_after_permission_write($mr_ref)
         return;
     }
 
-    $permission = noelclark_v1_mail_room_publication_permission_from_letter_view($current['view']);
-    $applied    = noelclark_v1_mail_room_publication_apply_permission(
+    noelclark_v1_mail_room_admin_sync_protective_hold_column($mr_ref, $current);
+
+    $effective = isset($current['effective']) && is_array($current['effective'])
+        ? $current['effective']
+        : array('mode' => 'no', 'credit' => '');
+    $applied   = noelclark_v1_mail_room_publication_apply_permission(
         $loaded['state'],
-        $permission['mode'],
-        $permission['credit']
+        isset($effective['mode']) ? (string) $effective['mode'] : 'no',
+        isset($effective['credit']) ? (string) $effective['credit'] : ''
     );
     $reason = (string) $applied['publication']['permission_hold_reason'];
     $table  = noelclark_v1_mail_room_table('mr_publications');
@@ -1017,6 +1093,213 @@ function noelclark_v1_mail_room_publication_sync_after_permission_write($mr_ref)
     if (!$saved) {
         noelclark_v1_mail_room_admin_log('publication_hold_log_failed');
     }
+}
+
+/**
+ * Sync mr_state.protective_hold from open author-request holds (schema 4 column).
+ *
+ * Does not alter sharing_choice, operative credit, or editorial Published.
+ * Unknown/manual protective_hold values outside the auto token set are preserved
+ * and continue to fail closed for public eligibility.
+ *
+ * @param string                                                                   $mr_ref  Normalized reference.
+ * @param array{row?: array<string, mixed>, events?: array<int, array<string, mixed>>}|null $current Optional current_view payload.
+ * @return bool
+ */
+function noelclark_v1_mail_room_admin_sync_protective_hold_column($mr_ref, $current = null) {
+    global $wpdb;
+
+    $mr_ref = trim((string) $mr_ref);
+
+    if ($mr_ref === '') {
+        return false;
+    }
+
+    if (!is_array($current) || empty($current['ok'])) {
+        $current = noelclark_v1_mail_room_admin_publication_current_view($mr_ref);
+    }
+
+    if (empty($current['ok']) || !isset($current['row']) || !is_array($current['row'])) {
+        return false;
+    }
+
+    $row        = $current['row'];
+    $event_rows = isset($current['events']) && is_array($current['events']) ? $current['events'] : array();
+    $author_hold = isset($row['author_request_hold'])
+        ? (string) $row['author_request_hold']
+        : (
+            function_exists('noelclark_v1_mail_room_admin_author_hold_for_row')
+                ? (string) noelclark_v1_mail_room_admin_author_hold_for_row($event_rows, $row)
+                : 'none'
+        );
+    $auto_token = function_exists('noelclark_v1_mail_room_protective_hold_token_from_author_hold')
+        ? noelclark_v1_mail_room_protective_hold_token_from_author_hold($author_hold)
+        : '';
+    $existing = isset($row['protective_hold']) && $row['protective_hold'] !== null
+        ? trim((string) $row['protective_hold'])
+        : '';
+    $auto_tokens = array('takedown_request', 'anonymous_request', 'credit_dispute');
+
+    if ($auto_token !== '') {
+        $next = $auto_token;
+    } elseif ($existing !== '' && !in_array($existing, $auto_tokens, true)) {
+        $next = $existing;
+    } else {
+        $next = '';
+    }
+
+    if ($next === $existing) {
+        return true;
+    }
+
+    $state_table = noelclark_v1_mail_room_table('mr_state');
+    $submissions = noelclark_v1_mail_room_table('mr_submissions');
+    $now         = current_time('mysql', true);
+
+    if ($next === '') {
+        $updated = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE {$state_table} st INNER JOIN {$submissions} s ON s.id = st.mr_id "
+                . 'SET st.protective_hold = NULL WHERE s.mr_ref = %s',
+                $mr_ref
+            )
+        );
+    } else {
+        $updated = $wpdb->query(
+            $wpdb->prepare(
+                "UPDATE {$state_table} st INNER JOIN {$submissions} s ON s.id = st.mr_id "
+                . 'SET st.protective_hold = %s WHERE s.mr_ref = %s',
+                $next,
+                $mr_ref
+            )
+        );
+    }
+
+    if ($updated === false || $wpdb->last_error !== '') {
+        noelclark_v1_mail_room_admin_log('protective_hold_sync_failed');
+
+        return false;
+    }
+
+    unset($now);
+
+    return true;
+}
+
+/**
+ * After an owner-granted withdrawal requiring public removal: unpublish as WITHDRAWN.
+ *
+ * Editorial Published is retained. Live text is retained. Original submission is untouched.
+ *
+ * When $in_outer_transaction is true, writes participate in the caller's open
+ * transaction (preferred for grant+WITHDRAWN atomicity). When false, opens a
+ * dedicated transaction (recovery / retry path).
+ *
+ * @param string $mr_ref               Normalized reference.
+ * @param string $user_id              Acting administrator id.
+ * @param string $now                  GMT timestamp.
+ * @param bool   $in_outer_transaction Join caller's open DB transaction.
+ * @return array{ok: bool, code?: string, skipped?: bool}
+ */
+function noelclark_v1_mail_room_admin_publication_apply_withdrawn_availability(
+    $mr_ref,
+    $user_id,
+    $now,
+    $in_outer_transaction = false
+) {
+    global $wpdb;
+
+    $loaded = noelclark_v1_mail_room_admin_publication_load($mr_ref);
+
+    if (empty($loaded['ok'])) {
+        return array('ok' => true, 'skipped' => true, 'code' => 'no_publication');
+    }
+
+    if ((string) $loaded['state']['visibility'] !== 'approved') {
+        return array('ok' => true, 'skipped' => true, 'code' => 'not_approved');
+    }
+
+    $decision = noelclark_v1_mail_room_publication_unpublish(
+        $loaded['state'],
+        'Withdrawal granted — public artifact removed',
+        (string) $user_id,
+        NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_WITHDRAWN
+    );
+
+    if (empty($decision['ok'])) {
+        return array(
+            'ok'   => false,
+            'code' => isset($decision['code']) ? (string) $decision['code'] : 'unpublish_failed',
+        );
+    }
+
+    if (!$in_outer_transaction) {
+        $started = $wpdb->query('START TRANSACTION');
+
+        if ($started === false) {
+            return array('ok' => false, 'code' => 'storage');
+        }
+    }
+
+    $saved = noelclark_v1_mail_room_admin_publication_update_unpublish(
+        (int) $loaded['mr_id'],
+        (string) $decision['publication']['unpublished_reason'],
+        $now
+    ) && noelclark_v1_mail_room_admin_publication_insert_history(
+        (int) $loaded['mr_id'],
+        (string) $decision['event_type'],
+        $decision['payload'],
+        $now
+    );
+
+    if (!$saved) {
+        if (!$in_outer_transaction) {
+            $wpdb->query('ROLLBACK');
+        }
+
+        return array('ok' => false, 'code' => 'storage');
+    }
+
+    if (!$in_outer_transaction) {
+        if ($wpdb->query('COMMIT') === false) {
+            $wpdb->query('ROLLBACK');
+
+            return array('ok' => false, 'code' => 'storage');
+        }
+    }
+
+    return array('ok' => true);
+}
+
+/**
+ * Idempotent recovery: finish WITHDRAWN unpublish when grant already committed.
+ *
+ * @param string $mr_ref Normalized reference.
+ * @return array{ok: bool, code?: string, skipped?: bool}
+ */
+function noelclark_v1_mail_room_admin_publication_recover_withdrawn_availability($mr_ref) {
+    $loaded = noelclark_v1_mail_room_admin_publication_load($mr_ref);
+
+    if (empty($loaded['ok'])) {
+        return array('ok' => true, 'skipped' => true, 'code' => 'no_publication');
+    }
+
+    $submission = noelclark_v1_mail_room_admin_load_submission($mr_ref);
+
+    if (empty($submission['ok']) || !isset($submission['row']) || !is_array($submission['row'])) {
+        return array('ok' => false, 'code' => 'storage');
+    }
+
+    if (!noelclark_v1_mail_room_publication_needs_withdrawn_completion($submission['row'], $loaded['state'])) {
+        return array('ok' => true, 'skipped' => true, 'code' => 'not_needed');
+    }
+
+    return noelclark_v1_mail_room_admin_publication_apply_withdrawn_availability(
+        $mr_ref,
+        (string) get_current_user_id(),
+        current_time('mysql', true),
+        false
+    );
 }
 
 /**
@@ -1229,10 +1512,26 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
     }
 
     $permission  = noelclark_v1_mail_room_admin_inbox_permission($view);
+    $event_rows  = (isset($events['rows']) && is_array($events['rows'])) ? $events['rows'] : array();
+    $effective   = function_exists('noelclark_v1_mail_room_public_effective_permission')
+        ? noelclark_v1_mail_room_public_effective_permission($row, $event_rows)
+        : array('mode' => 'no', 'credit' => '');
+    $exposure_mode   = isset($effective['mode']) ? (string) $effective['mode'] : 'no';
+    $exposure_credit = isset($effective['credit']) ? (string) $effective['credit'] : '';
+    // Surface temporary holds on approved rows even when letter-view messaging stays open.
+    if (
+        !$ephemeral
+        && (string) $state['visibility'] === 'approved'
+        && $exposure_mode !== 'anonymous'
+        && $exposure_mode !== 'named'
+        && noelclark_v1_mail_room_publication_text($state['permission_hold_reason']) === ''
+    ) {
+        $state['permission_hold_reason'] = 'protective_hold';
+    }
     $label       = $ephemeral
         ? 'Draft'
-        : noelclark_v1_mail_room_publication_status_label($state, (string) $view['mode'], (string) $view['credit']);
-    $byline      = noelclark_v1_mail_room_publication_preview_byline((string) $view['mode'], (string) $view['credit']);
+        : noelclark_v1_mail_room_publication_status_label($state, $exposure_mode, $exposure_credit);
+    $byline      = noelclark_v1_mail_room_publication_preview_byline($exposure_mode, $exposure_credit);
     $draft_title = noelclark_v1_mail_room_publication_text($state['draft_title']);
 
     if ($draft_title === '') {
@@ -1241,6 +1540,7 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
 
     $draft_body = noelclark_v1_mail_room_publication_text($state['draft_body']);
     $can_approve = !$ephemeral
+        && ($exposure_mode === 'anonymous' || $exposure_mode === 'named')
         && $byline !== ''
         && $draft_title !== ''
         && $draft_body !== ''
