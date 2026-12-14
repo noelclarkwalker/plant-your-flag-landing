@@ -288,8 +288,76 @@ function noelclark_v1_mail_room_admin_inbox_where($filters) {
     $args  = array();
 
     if ($filters['status'] !== '') {
-        $where .= ' AND st.editorial_status = %s';
-        $args[] = $filters['status'];
+        $owner_status = (string) $filters['status'];
+
+        // Owner-facing filters (Unread/Read/Published/…) map onto stored columns.
+        if (function_exists('noelclark_v1_mail_room_owner_status_is_valid')
+            && noelclark_v1_mail_room_owner_status_is_valid($owner_status)
+        ) {
+            $publications = noelclark_v1_mail_room_table('mr_publications');
+            $events       = noelclark_v1_mail_room_table('mr_events');
+            $pub_event    = defined('NOELCLARK_V1_MAIL_ROOM_EVENT_PUBLICATION_UNPUBLISHED')
+                ? NOELCLARK_V1_MAIL_ROOM_EVENT_PUBLICATION_UNPUBLISHED
+                : 'publication_unpublished';
+            $pending_withdrawal = defined('NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING')
+                ? NOELCLARK_V1_MAIL_ROOM_WITHDRAWAL_STATUS_PENDING
+                : 'pending';
+
+            if ($owner_status === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_UNREAD) {
+                $where .= ' AND st.editorial_status = %s';
+                $args[] = NOELCLARK_V1_MAIL_ROOM_EDITORIAL_STATUS_NEW;
+            } elseif ($owner_status === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_READ) {
+                $where .= " AND st.editorial_status IN ('reviewed', 'selected', 'not_selected') "
+                    . "AND (st.protective_hold IS NULL OR st.protective_hold = '') "
+                    . 'AND NOT EXISTS ('
+                    . "SELECT 1 FROM {$publications} p "
+                    . "WHERE p.mr_id = s.id AND p.visibility = 'approved' "
+                    . "AND p.live_body IS NOT NULL AND p.live_body <> ''"
+                    . ')';
+            } elseif ($owner_status === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_PUBLISHED) {
+                $where .= ' AND EXISTS ('
+                    . "SELECT 1 FROM {$publications} p "
+                    . 'WHERE p.mr_id = s.id AND p.visibility = %s '
+                    . "AND p.live_title IS NOT NULL AND p.live_title <> '' "
+                    . "AND p.live_body IS NOT NULL AND p.live_body <> ''"
+                    . ') '
+                    . "AND st.operative_treatment IN ('anonymous', 'named_credit') "
+                    . "AND (st.protective_hold IS NULL OR st.protective_hold = '') "
+                    . 'AND (st.withdrawal_request_status IS NULL OR st.withdrawal_request_status <> %s)';
+                $args[] = 'approved';
+                $args[] = $pending_withdrawal;
+            } elseif ($owner_status === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_ON_HOLD) {
+                $where .= " AND st.protective_hold IS NOT NULL AND st.protective_hold <> '' "
+                    . "AND st.editorial_status = 'published'";
+            } elseif (
+                $owner_status === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_WITHDRAWN
+                || $owner_status === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_UNPUBLISHED
+            ) {
+                $token = $owner_status === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_WITHDRAWN
+                    ? '"availability":"withdrawn"'
+                    : '"availability":"removed"';
+                $where .= ' AND EXISTS ('
+                    . "SELECT 1 FROM {$publications} p "
+                    . 'WHERE p.mr_id = s.id AND p.visibility = %s'
+                    . ') AND EXISTS ('
+                    . "SELECT 1 FROM {$events} e "
+                    . 'WHERE e.mr_id = s.id AND e.event_type = %s '
+                    . 'AND e.payload_json LIKE %s '
+                    . 'AND e.created_at = ('
+                    . "SELECT MAX(e2.created_at) FROM {$events} e2 "
+                    . 'WHERE e2.mr_id = s.id AND e2.event_type = %s'
+                    . ')'
+                    . ')';
+                $args[] = 'unpublished';
+                $args[] = $pub_event;
+                $args[] = '%' . $wpdb->esc_like($token) . '%';
+                $args[] = $pub_event;
+            }
+        } elseif (in_array($owner_status, array('new', 'reviewed', 'selected', 'not_selected', 'published'), true)) {
+            // Legacy editorial filter keys still resolve for bookmarked URLs.
+            $where .= ' AND st.editorial_status = %s';
+            $args[] = $owner_status;
+        }
     }
 
     $availability = isset($filters['availability']) ? (string) $filters['availability'] : '';

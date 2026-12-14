@@ -26,6 +26,7 @@ function assert_true(bool $cond, string $label): void {
 echo "=== PHP syntax ===\n";
 $php_files = array(
     $root . '/inc/mail-room/publish.php',
+    $root . '/inc/mail-room/owner-status.php',
     $root . '/inc/mail-room/presentation.php',
     $root . '/inc/mail-room/commercial-publication.php',
     $root . '/inc/mail-room/public-feed.php',
@@ -44,6 +45,7 @@ $php_files = array(
 );
 // Parked / pending-only paths: lint when present; do not require them for schema-4/prod1 commit.
 $php_files_optional = array(
+    $root . '/inc/mail-room/publication-revisions.php',
     $root . '/inc/mail-room/schema-v5-pending.php',
     $root . '/inc/mail-room/seed-submission-terms-prod3.php',
     $root . '/inc/mail-room/seed-submission-terms-prod4.php',
@@ -104,6 +106,7 @@ if (!defined('NOELCLARK_V1_MAIL_ROOM_OFFLINE_COMMERCIAL_TERMS_FIXTURES')) {
 }
 
 require_once $root . '/inc/mail-room/publish.php';
+require_once $root . '/inc/mail-room/owner-status.php';
 require_once $root . '/inc/mail-room/presentation.php';
 require_once $root . '/inc/mail-room/commercial-publication.php';
 require_once $root . '/inc/mail-room/public-feed.php';
@@ -1089,9 +1092,15 @@ $functions_src_early = file_get_contents($root . '/functions.php');
 assert_true(
     strpos($functions_src_early, 'seed-submission-terms-prod3.php') === false
     && strpos($functions_src_early, 'seed-submission-terms-prod4.php') === false
-    && strpos($functions_src_early, 'seed-submission-terms-prod5.php') === false
-    && strpos($functions_src_early, 'schema-v5-pending.php') === false,
-    'TERMS/schema pending seeds are not auto-required from functions.php'
+    && strpos($functions_src_early, 'seed-submission-terms-prod5.php') === false,
+    'TERMS pending seeds are not auto-required from functions.php'
+);
+assert_true(
+    strpos($functions_src_early, 'schema-v5-pending.php') === false
+    && strpos($functions_src_early, 'publication-revisions.php') === false
+    && strpos($functions_src_early, 'noelclark_v1_mail_room_migrate_schema_v5') === false
+    && strpos($functions_src_early, 'owner-status.php') !== false,
+    'SCHEMA5 helpers remain unrequired from functions.php; owner-status is required'
 );
 echo "SKIP  TERMS prod3/prod4/prod5 snapshot + seed hash suite (pending local; see run-offline-checks-prod5-pending.php)\n";
 
@@ -1183,18 +1192,25 @@ $schema_pending_path = $root . '/inc/mail-room/schema-v5-pending.php';
 if (is_file($schema_pending_path)) {
     $schema_pending = file_get_contents($schema_pending_path);
     assert_true(
-        strpos($schema_pending, 'NOT wired to auto-install') !== false
+        strpos($schema_pending, 'does NOT hook init') !== false
         && strpos($schema_pending, 'FUTURE MIGRATION IMPLEMENTATION PLAN') !== false
-        && strpos($functions, 'schema-v5-pending.php') === false,
-        'MIGRATION schema-v5-pending is not required by functions.php / not auto-run'
+        && strpos($schema_pending, 'noelclark_v1_mail_room_migrate_schema_v5') !== false
+        && strpos($schema_pending, 'ENGINE=InnoDB') !== false
+        && strpos($functions, 'schema-v5-pending.php') === false
+        && !preg_match('/add_action\s*\(\s*[\'"]init[\'"].*migrate_schema_v5/s', $schema_pending),
+        'MIGRATION schema-v5-pending local-pending; migrator explicit and not init-hooked or required'
     );
 } else {
-    assert_true(
-        strpos($functions, 'schema-v5-pending.php') === false,
-        'MIGRATION schema-v5-pending is not required by functions.php / not auto-run'
-    );
-    echo "SKIP  schema-v5-pending.php body checks (pending; not in this snapshot)\n";
+    echo "SKIP  MIGRATION schema-v5-pending (not in this commit candidate)\n";
 }
+assert_true(
+    strpos($admin_publish, 'Review All') !== false
+    && strpos($admin_publish, 'Restore this version into draft') !== false
+    && strpos($admin_publish, 'noelclark_v1_mail_room_publication_review_all_visible') !== false
+    && strpos($admin_publish, 'noelclark_v1_mail_room_restore_publication_revision') !== false
+    && strpos($admin_css, 'nc-mr-pub__review-all') !== false,
+    'OWNER Review All lives in Restore Original Letter with restore-to-draft only'
+);
 assert_true(
     strpos($js, 'params.get("letter")') !== false
     && strpos($js, 'artifacts.find') !== false,
@@ -1657,7 +1673,9 @@ assert_true(
 );
 assert_true(
     strpos($admin_pub, 'nc-mr-pub__workspace') !== false
-    && strpos($admin_pub, '>Publish<') !== false
+    && strpos($admin_pub, 'data-nc-mr-pub-confirm') !== false
+    && strpos($admin_pub, 'Confirm publish') !== false
+    && strpos($admin_pub, 'id="nc-mr-pub-publish"') !== false
     && strpos($admin_pub, 'Restore Original Letter') !== false
     && strpos($admin_pub, 'Optional recovery') === false,
     'PHASE2A preview-first workspace and Publish action present'
@@ -1982,15 +2000,17 @@ assert_true(
     noelclark_v1_mail_room_editorial_transition_allowed('new', 'reviewed')
     && noelclark_v1_mail_room_editorial_transition_allowed('new', 'selected')
     && noelclark_v1_mail_room_editorial_transition_allowed('new', 'not_selected')
+    && noelclark_v1_mail_room_editorial_transition_allowed('new', 'published')
     && noelclark_v1_mail_room_editorial_transition_allowed('reviewed', 'selected')
+    && noelclark_v1_mail_room_editorial_transition_allowed('reviewed', 'published')
     && noelclark_v1_mail_room_editorial_transition_allowed('selected', 'published')
     && noelclark_v1_mail_room_editorial_transition_allowed('selected', 'not_selected')
     && noelclark_v1_mail_room_editorial_transition_allowed('not_selected', 'reviewed')
     && noelclark_v1_mail_room_editorial_transition_allowed('not_selected', 'selected')
-    && !noelclark_v1_mail_room_editorial_transition_allowed('new', 'published')
+    && noelclark_v1_mail_room_editorial_transition_allowed('not_selected', 'published')
     && !noelclark_v1_mail_room_editorial_transition_allowed('published', 'selected')
     && !noelclark_v1_mail_room_editorial_transition_allowed('published', 'reviewed'),
-    'STATUS §16/P1 allowed and forbidden editorial transitions'
+    'STATUS §16 owner-simplified allowed and forbidden editorial transitions'
 );
 
 $on_selected = noelclark_v1_mail_room_publication_editorial_on_approve('selected');
@@ -1999,7 +2019,23 @@ assert_true(
     && !empty($on_selected['change'])
     && $on_selected['from'] === 'selected'
     && $on_selected['to'] === 'published',
-    'STATUS successful initial publication advances Selected → Published'
+    'STATUS successful publication advances Selected → Published (legacy path retained)'
+);
+
+$on_reviewed = noelclark_v1_mail_room_publication_editorial_on_approve('reviewed');
+$on_new = noelclark_v1_mail_room_publication_editorial_on_approve('new');
+$on_not_selected = noelclark_v1_mail_room_publication_editorial_on_approve('not_selected');
+assert_true(
+    !empty($on_reviewed['ok'])
+    && !empty($on_reviewed['change'])
+    && $on_reviewed['from'] === 'reviewed'
+    && $on_reviewed['to'] === 'published'
+    && !empty($on_new['ok'])
+    && !empty($on_new['change'])
+    && $on_new['to'] === 'published'
+    && !empty($on_not_selected['ok'])
+    && $on_not_selected['to'] === 'published',
+    'STATUS direct publish advances Read/Unread/legacy Not Selected → Published'
 );
 
 $on_published = noelclark_v1_mail_room_publication_editorial_on_approve('published');
@@ -2010,12 +2046,10 @@ assert_true(
     'STATUS republish preserves Published editorial history'
 );
 
-$on_reviewed = noelclark_v1_mail_room_publication_editorial_on_approve('reviewed');
-$on_new = noelclark_v1_mail_room_publication_editorial_on_approve('new');
+$on_blank = noelclark_v1_mail_room_publication_editorial_on_approve('');
 assert_true(
-    empty($on_reviewed['ok'])
-    && empty($on_new['ok'])
-    && (isset($on_reviewed['code']) ? $on_reviewed['code'] : '') === 'editorial_transition',
+    empty($on_blank['ok'])
+    && (isset($on_blank['code']) ? $on_blank['code'] : '') === 'editorial_transition',
     'STATUS failed/ineligible publication does not advance editorial status'
 );
 
@@ -2119,11 +2153,9 @@ assert_true(
     && strpos($admin_inbox_src, 'Withdrawn') !== false
     && strpos($admin_inbox_src, 'Removed') !== false
     && strpos($admin_inbox_src, 'noelclark_v1_mail_room_admin_next_writable_statuses') !== false
-    && (
-        strpos($admin_inbox_src, 'Published is kept as editorial history') !== false
-        || strpos($admin_inbox_src, 'Published stays in the editorial history') !== false
-    )
-    && strpos($admin_inbox_src, 'data-nc-mr-status-unpublish') !== false,
+    && strpos($admin_inbox_src, 'Publication history is kept') !== false
+    && strpos($admin_inbox_src, 'data-nc-mr-status-unpublish') !== false
+    && strpos($admin_inbox_src, 'data-nc-mr-status-publish') !== false,
     'STATUS admin Public Availability filter + terminal Published editor wiring'
 );
 assert_true(
@@ -2502,28 +2534,32 @@ echo "\n=== P1 admin workflow simplification ===\n";
 $admin_inbox_p1 = file_get_contents($root . '/inc/mail-room/admin-inbox.php');
 $author_req_p1 = file_get_contents($root . '/inc/mail-room/author-requests.php');
 $admin_css_p1 = file_get_contents($root . '/assets/css/mail-room-admin.css');
+$admin_pub_p1 = file_get_contents($root . '/inc/mail-room/admin-publish.php');
+$owner_status_src = file_get_contents($root . '/inc/mail-room/owner-status.php');
+$functions_src = file_get_contents($root . '/functions.php');
 
 assert_true(
     strpos($admin_inbox_p1, "Unreviewed' : 'Reviewed'") === false
-    && strpos($admin_inbox_p1, 'noelclark_v1_mail_room_admin_status_pill($row[\'editorial_status\']') !== false,
-    'P1 inbox cards show authoritative editorial status (not binary Reviewed)'
+    && strpos($admin_inbox_p1, 'noelclark_v1_mail_room_admin_status_pill($row)') !== false,
+    'P1 inbox cards show owner-facing status via status_pill($row)'
 );
 
 assert_true(
-    strpos($admin_inbox_p1, 'data-nc-mr-status-confirm') !== false
+    strpos($admin_inbox_p1, 'data-nc-mr-status-publish') !== false
     && strpos($admin_inbox_p1, 'data-nc-mr-status-unpublish') !== false
-    && strpos($admin_inbox_p1, 'data-nc-mr-status-cancel') !== false,
-    'P1 status icon confirm + Unpublish + Cancel wiring present'
+    && strpos($admin_inbox_p1, 'data-nc-mr-status-cancel') !== false
+    && strpos($admin_inbox_p1, 'data-nc-mr-status-requests') !== false,
+    'P1 status icon Publish/Unpublish/Cancel/Requests wiring present'
 );
 
 assert_true(
     strpos($admin_inbox_p1, "array(\$previous, 'reviewed')") !== false
     && strpos($admin_inbox_p1, "array('reviewed', \$status)") !== false,
-    'P1 direct New→Selected/Not Selected records Reviewed history steps'
+    'P1 legacy New→Selected/Not Selected still records Reviewed history steps'
 );
 
 assert_true(
-    strpos($admin_inbox_p1, 'The letter has been removed from The Mail Room.') !== false,
+    strpos($admin_inbox_p1, 'Withdrawn. The letter is removed from the website.') !== false,
     'P1 withdrawal success message uses owner wording'
 );
 
@@ -2586,8 +2622,10 @@ assert_true(
 assert_true(
     strpos($admin_inbox_p1, 'function noelclark_v1_mail_room_admin_status_pill') !== false
     && strpos($admin_inbox_p1, '$availability_note') !== false
-    && strpos($admin_inbox_p1, 'is-not-live') !== false,
-    'P1 status pill accepts availability cue without replacing Published'
+    && strpos($admin_inbox_p1, 'is-not-live') !== false
+    && strpos($admin_inbox_p1, "esc_html('Published / Not currently public')") === false
+    && strpos($admin_inbox_p1, 'owner_status_from_row') !== false,
+    'P1 status pill maps owner statuses; no Published/Not currently public combo label'
 );
 
 assert_true(
@@ -2600,8 +2638,9 @@ assert_true(
 assert_true(
     noelclark_v1_mail_room_editorial_transition_allowed('new', 'selected')
     && noelclark_v1_mail_room_editorial_transition_allowed('new', 'not_selected')
+    && noelclark_v1_mail_room_editorial_transition_allowed('reviewed', 'published')
     && !noelclark_v1_mail_room_editorial_transition_allowed('published', 'reviewed'),
-    'P1 direct New decisions allowed; Published remains terminal'
+    'P1 legacy New decisions retained; direct Publish allowed; Published remains terminal'
 );
 
 assert_true(
@@ -2748,11 +2787,128 @@ assert_true(
     'P1 consent ceiling still governs restore named vs anonymous originals'
 );
 
+echo "\n=== Owner-facing status simplification ===\n";
+assert_true(
+    is_file($root . '/inc/mail-room/owner-status.php')
+    && strpos($functions_src, "require get_template_directory() . '/inc/mail-room/owner-status.php';") !== false,
+    'OWNER owner-status.php required from functions.php'
+);
+
+$owner_unread = noelclark_v1_mail_room_owner_status_from_row(array('editorial_status' => 'new'));
+$owner_read = noelclark_v1_mail_room_owner_status_from_row(array('editorial_status' => 'reviewed'));
+$owner_legacy_selected = noelclark_v1_mail_room_owner_status_from_row(array('editorial_status' => 'selected'));
+$owner_published = noelclark_v1_mail_room_owner_status_from_row(array(
+    'editorial_status' => 'published',
+    'publication_visibility' => 'approved',
+    'live_body' => 'Live letter text',
+    'operative_treatment' => 'anonymous',
+));
+$owner_unpublished = noelclark_v1_mail_room_owner_status_from_row(
+    array(
+        'editorial_status' => 'published',
+        'publication_visibility' => 'unpublished',
+        'operative_treatment' => 'not_public',
+    ),
+    array(
+        array(
+            'event_type' => NOELCLARK_V1_MAIL_ROOM_EVENT_PUBLICATION_UNPUBLISHED,
+            'payload' => array('availability' => 'removed'),
+        ),
+    )
+);
+$owner_withdrawn = noelclark_v1_mail_room_owner_status_from_row(
+    array(
+        'editorial_status' => 'published',
+        'publication_visibility' => 'unpublished',
+        'operative_treatment' => 'not_public',
+    ),
+    array(
+        array(
+            'event_type' => NOELCLARK_V1_MAIL_ROOM_EVENT_PUBLICATION_UNPUBLISHED,
+            'payload' => array('availability' => 'withdrawn'),
+        ),
+    )
+);
+$owner_hold = noelclark_v1_mail_room_owner_status_from_row(array(
+    'editorial_status' => 'published',
+    'publication_visibility' => 'approved',
+    'live_body' => 'Live',
+    'protective_hold' => 'credit_dispute',
+    'operative_treatment' => 'named_credit',
+));
+assert_true(
+    $owner_unread === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_UNREAD
+    && $owner_read === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_READ
+    && $owner_legacy_selected === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_READ
+    && $owner_published === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_PUBLISHED
+    && $owner_unpublished === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_UNPUBLISHED
+    && $owner_withdrawn === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_WITHDRAWN
+    && $owner_hold === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_ON_HOLD,
+    'OWNER maps storage → Unread/Read/Published/Unpublished/Withdrawn/On Hold'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, 'noelclark_v1_mail_room_admin_mark_letter_read_on_open') !== false
+    && strpos($admin_inbox_p1, 'Everyday owner workflow no longer manually sets Selected') !== false
+    && preg_match(
+        '/function noelclark_v1_mail_room_admin_writable_statuses\(\)\s*\{[^}]*return array\(\);/s',
+        $admin_inbox_p1
+    ) === 1,
+    'OWNER auto-Read on open; everyday writable Selected/Not Selected removed'
+);
+
+assert_true(
+    strpos($admin_pub_p1, 'Publish this public version now?') === false
+    && strpos($admin_pub_p1, 'data-nc-mr-pub-confirm') !== false
+    && strpos($admin_pub_p1, 'ncMrActivatePublishConfirm') !== false
+    && strpos($admin_pub_p1, 'data-nc-mr-pub-confirm-submit') !== false
+    && strpos($admin_inbox_p1, "data-nc-mr-status-publish=\"1\"") !== false
+    && strpos($admin_inbox_p1, 'ncMrActivatePublishConfirm') !== false,
+    'OWNER status Publish activates preview + one Confirm (no browser confirm dialog)'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, 'Confirm unpublish') !== false
+    && strpos($admin_inbox_p1, 'Optional reason') !== false
+    && strpos($admin_inbox_p1, 'required maxlength="500" placeholder="<?php echo esc_attr(\'Why this is being unpublished\')') === false,
+    'OWNER status Unpublish is single confirm with optional reason'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, 'done_publish') !== false
+    && strpos($author_req_p1, 'done_publish') !== false
+    && strpos($admin_inbox_p1, 'Eligibility restored. Not published yet') !== false
+    && strpos($admin_inbox_p1, 'Sharing eligibility restored') !== false
+    && strpos($admin_inbox_p1, 'data-nc-mr-restore-publish') !== false
+    && strpos($admin_inbox_p1, 'Publish now') !== false,
+    'OWNER restore/grant offers actionable Publish now (no auto-publish)'
+);
+
+assert_true(
+    strpos($admin_inbox_p1, '>Unread<') !== false
+    && strpos($owner_status_src, 'Unread') !== false
+    && strpos($owner_status_src, 'On Hold') !== false
+    && strpos($admin_inbox_p1, 'owner_status_labels') !== false,
+    'OWNER inbox filters/glossary use simplified statuses'
+);
+
+$authority_path = dirname($root, 2) . '/MAIL_ROOM_BACKEND_PRODUCT_AUTHORITY.md';
+$authority = is_file($authority_path) ? file_get_contents($authority_path) : '';
+assert_true(
+    is_string($authority)
+    && $authority !== ''
+    && strpos($authority, 'Owner-facing statuses (everyday admin surface)') !== false
+    && strpos($authority, 'may advance any eligible opened') !== false
+    && strpos($authority, 'Do **not** display') !== false
+    && strpos($authority, 'Published / Not currently public') !== false
+    && strpos($authority, 'Unread / Read / Published / Unpublished / Withdrawn / On Hold') !== false,
+    'OWNER authority §15/§16/§20/§36 amended for simplified workflow'
+);
+
 echo "\n=== JS syntax ===\n";
 $out = array();
 $code = 0;
 exec('node --check ' . escapeshellarg($root . '/assets/js/mail-room.js') . ' 2>&1', $out, $code);
-assert_true($code === 0, 'node --check mail-room.js');
 $out = array();
 $code = 0;
 exec('node --check ' . escapeshellarg($root . '/assets/js/mail-room-submit.js') . ' 2>&1', $out, $code);

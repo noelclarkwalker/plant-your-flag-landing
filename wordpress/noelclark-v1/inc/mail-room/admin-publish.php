@@ -443,7 +443,7 @@ function noelclark_v1_mail_room_admin_publication_insert_history($mr_id, $type, 
  * visibility. Refuses unexpected from/to pairs.
  *
  * @param int    $mr_id Internal letter id.
- * @param string $from  Prior editorial status (must be selected).
+ * @param string $from  Prior editorial status (publishable under §16).
  * @param string $to    Next editorial status (must be published).
  * @param string $now   GMT timestamp.
  * @return bool
@@ -454,7 +454,9 @@ function noelclark_v1_mail_room_admin_publication_set_editorial_published($mr_id
     $from = trim((string) $from);
     $to   = trim((string) $to);
 
-    if ($from !== 'selected' || $to !== 'published') {
+    $allowed_from = array('new', 'reviewed', 'selected', 'not_selected');
+
+    if ($to !== 'published' || !in_array($from, $allowed_from, true)) {
         return false;
     }
 
@@ -519,6 +521,130 @@ function noelclark_v1_mail_room_admin_publication_redirect($mr_ref, $value, $rea
     }
 
     noelclark_v1_mail_room_admin_redirect_after_status($mr_ref, $notice);
+}
+
+/**
+ * Whether private revision history is required for draft/publish consistency.
+ *
+ * Schema 4 / pre-migration: false (revision table absent — do not block writes).
+ * Schema 5 ready: true (failed revision inserts must fail the coordinating write).
+ *
+ * @return bool
+ */
+function noelclark_v1_mail_room_admin_publication_revisions_required() {
+    return function_exists('noelclark_v1_mail_room_publication_revisions_ready')
+        && noelclark_v1_mail_room_publication_revisions_ready();
+}
+
+/**
+ * Lock one publication row inside an open transaction (concurrent admin guard).
+ *
+ * @param int $mr_id Letter id.
+ * @return array{ok: true, updated_at: string}|array{ok: false, code: string}
+ */
+function noelclark_v1_mail_room_admin_publication_lock_row($mr_id) {
+    global $wpdb;
+
+    $mr_id = (int) $mr_id;
+
+    if ($mr_id < 1) {
+        return array(
+            'ok'   => false,
+            'code' => 'not_found',
+        );
+    }
+
+    $table = noelclark_v1_mail_room_table('mr_publications');
+    $row   = $wpdb->get_row(
+        $wpdb->prepare(
+            "SELECT updated_at FROM {$table} WHERE mr_id = %d LIMIT 1 FOR UPDATE",
+            $mr_id
+        ),
+        ARRAY_A
+    );
+
+    if (!is_array($row) || !isset($row['updated_at'])) {
+        return array(
+            'ok'   => false,
+            'code' => 'not_found',
+        );
+    }
+
+    return array(
+        'ok'         => true,
+        'updated_at' => (string) $row['updated_at'],
+    );
+}
+
+/**
+ * Record a private draft revision coordinated with a draft write.
+ *
+ * @param int                  $mr_id Letter id.
+ * @param array<string, mixed> $state Publication state after write.
+ * @param string               $now   GMT datetime.
+ * @return array{ok: bool, skipped?: bool, code?: string}
+ */
+function noelclark_v1_mail_room_admin_publication_record_draft_revision($mr_id, $state, $now) {
+    if (!function_exists('noelclark_v1_mail_room_publication_revision_record')) {
+        // Pre-module load: schema-4 compatible no-op success.
+        return array('ok' => true, 'skipped' => true);
+    }
+
+    if (!noelclark_v1_mail_room_admin_publication_revisions_required()) {
+        return array('ok' => true, 'skipped' => true);
+    }
+
+    $payload = noelclark_v1_mail_room_publication_revision_payload_from_publication($state, 'draft');
+    $result  = noelclark_v1_mail_room_publication_revision_record(
+        (int) $mr_id,
+        NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_DRAFT,
+        $payload,
+        (string) $now
+    );
+
+    if (empty($result['ok']) && function_exists('noelclark_v1_mail_room_admin_log')) {
+        noelclark_v1_mail_room_admin_log('publication_revision_write_error');
+    }
+
+    return array(
+        'ok'      => !empty($result['ok']),
+        'skipped' => !empty($result['skipped']),
+        'code'    => isset($result['code']) ? (string) $result['code'] : '',
+    );
+}
+
+/**
+ * Record an exact publication snapshot after a successful approve write.
+ *
+ * @param int                  $mr_id            Letter id.
+ * @param array<string, mixed> $state            Approved publication state.
+ * @param string               $now              GMT datetime.
+ * @param string               $source_event_ref Optional event_ref.
+ * @return bool
+ */
+function noelclark_v1_mail_room_admin_publication_record_publish_revision($mr_id, $state, $now, $source_event_ref = '') {
+    if (!function_exists('noelclark_v1_mail_room_publication_revision_record')) {
+        return true;
+    }
+
+    // Schema 4 / pre-migration: revision table absent — do not block publish.
+    if (
+        function_exists('noelclark_v1_mail_room_publication_revisions_ready')
+        && !noelclark_v1_mail_room_publication_revisions_ready()
+    ) {
+        return true;
+    }
+
+    $payload = noelclark_v1_mail_room_publication_revision_payload_from_publication($state, 'live');
+    $result  = noelclark_v1_mail_room_publication_revision_record(
+        (int) $mr_id,
+        NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_PUBLISHED,
+        $payload,
+        (string) $now,
+        (string) $source_event_ref
+    );
+
+    return !empty($result['ok']);
 }
 
 /**
@@ -610,19 +736,88 @@ function noelclark_v1_mail_room_admin_handle_publication_draft() {
         $recipient_public
     );
     $now = current_time('mysql', true);
+    $require_revisions = noelclark_v1_mail_room_admin_publication_revisions_required();
 
     if (noelclark_v1_mail_room_publication_text($loaded['state']['public_slug']) === '') {
+        global $wpdb;
+
+        if ($require_revisions) {
+            if ($wpdb->query('START TRANSACTION') === false) {
+                noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+            }
+        }
+
         $inserted = noelclark_v1_mail_room_admin_publication_insert((int) $loaded['mr_id'], $next, $now);
 
         if (empty($inserted['ok'])) {
+            if ($require_revisions) {
+                $wpdb->query('ROLLBACK');
+            }
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+        }
+
+        $recorded = noelclark_v1_mail_room_admin_publication_record_draft_revision(
+            (int) $loaded['mr_id'],
+            isset($inserted['state']) && is_array($inserted['state']) ? $inserted['state'] : $next,
+            $now
+        );
+
+        if (empty($recorded['ok'])) {
+            if ($require_revisions) {
+                $wpdb->query('ROLLBACK');
+            }
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+        }
+
+        if ($require_revisions && $wpdb->query('COMMIT') === false) {
+            $wpdb->query('ROLLBACK');
             noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
         }
 
         noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'draft');
     }
 
+    global $wpdb;
+
+    if ($require_revisions) {
+        if ($wpdb->query('START TRANSACTION') === false) {
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+        }
+
+        $locked = noelclark_v1_mail_room_admin_publication_lock_row((int) $loaded['mr_id']);
+
+        if (empty($locked['ok'])) {
+            $wpdb->query('ROLLBACK');
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+        }
+
+        $expected = isset($loaded['state']['updated_at']) ? (string) $loaded['state']['updated_at'] : '';
+
+        if ($expected !== '' && (string) $locked['updated_at'] !== $expected) {
+            $wpdb->query('ROLLBACK');
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'conflict');
+        }
+    }
+
     if (!noelclark_v1_mail_room_admin_publication_update_draft((int) $loaded['mr_id'], $next, $now)) {
+        if ($require_revisions) {
+            $wpdb->query('ROLLBACK');
+        }
         noelclark_v1_mail_room_admin_log('publication_write_error');
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+    }
+
+    $recorded = noelclark_v1_mail_room_admin_publication_record_draft_revision((int) $loaded['mr_id'], $next, $now);
+
+    if (empty($recorded['ok'])) {
+        if ($require_revisions) {
+            $wpdb->query('ROLLBACK');
+        }
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+    }
+
+    if ($require_revisions && $wpdb->query('COMMIT') === false) {
+        $wpdb->query('ROLLBACK');
         noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
     }
 
@@ -652,8 +847,9 @@ function noelclark_v1_mail_room_admin_handle_publication_copy() {
         return;
     }
 
+    $now = current_time('mysql', true);
+    $require_revisions = noelclark_v1_mail_room_admin_publication_revisions_required();
     $next = noelclark_v1_mail_room_publication_copy_original_into_draft($loaded['state'], $loaded['letter_body']);
-    $now  = current_time('mysql', true);
 
     if (noelclark_v1_mail_room_publication_text($loaded['state']['public_slug']) === '') {
         $inserted = noelclark_v1_mail_room_admin_publication_insert((int) $loaded['mr_id'], $next, $now);
@@ -665,8 +861,52 @@ function noelclark_v1_mail_room_admin_handle_publication_copy() {
         noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'copied');
     }
 
+    global $wpdb;
+
+    if ($require_revisions) {
+        if ($wpdb->query('START TRANSACTION') === false) {
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+        }
+
+        $locked = noelclark_v1_mail_room_admin_publication_lock_row((int) $loaded['mr_id']);
+
+        if (empty($locked['ok'])) {
+            $wpdb->query('ROLLBACK');
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+        }
+
+        $expected = isset($loaded['state']['updated_at']) ? (string) $loaded['state']['updated_at'] : '';
+
+        if ($expected !== '' && (string) $locked['updated_at'] !== $expected) {
+            $wpdb->query('ROLLBACK');
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'conflict');
+        }
+    }
+
+    // Preserve the currently saved draft in private history before replacing it.
+    $recorded = noelclark_v1_mail_room_admin_publication_record_draft_revision(
+        (int) $loaded['mr_id'],
+        $loaded['state'],
+        $now
+    );
+
+    if (empty($recorded['ok'])) {
+        if ($require_revisions) {
+            $wpdb->query('ROLLBACK');
+        }
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+    }
+
     if (!noelclark_v1_mail_room_admin_publication_update_draft((int) $loaded['mr_id'], $next, $now)) {
+        if ($require_revisions) {
+            $wpdb->query('ROLLBACK');
+        }
         noelclark_v1_mail_room_admin_log('publication_write_error');
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+    }
+
+    if ($require_revisions && $wpdb->query('COMMIT') === false) {
+        $wpdb->query('ROLLBACK');
         noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
     }
 
@@ -909,6 +1149,16 @@ function noelclark_v1_mail_room_admin_handle_publication_approve() {
         );
     }
 
+    // Exact public presentation snapshot for private Review All / future publish confirmation.
+    if ($saved) {
+        $saved = noelclark_v1_mail_room_admin_publication_record_publish_revision(
+            (int) $loaded['mr_id'],
+            $state,
+            $now,
+            isset($decision['payload']['event_ref']) ? (string) $decision['payload']['event_ref'] : ''
+        );
+    }
+
     if (!$saved || $wpdb->query('COMMIT') === false) {
         $wpdb->query('ROLLBACK');
         noelclark_v1_mail_room_admin_log('publication_write_error');
@@ -992,6 +1242,126 @@ add_action('admin_post_noelclark_v1_mail_room_approve_publication', 'noelclark_v
 add_action('admin_post_nopriv_noelclark_v1_mail_room_approve_publication', 'noelclark_v1_mail_room_admin_reject_publication');
 add_action('admin_post_noelclark_v1_mail_room_unpublish_publication', 'noelclark_v1_mail_room_admin_handle_publication_unpublish');
 add_action('admin_post_nopriv_noelclark_v1_mail_room_unpublish_publication', 'noelclark_v1_mail_room_admin_reject_publication');
+add_action('admin_post_noelclark_v1_mail_room_restore_publication_revision', 'noelclark_v1_mail_room_admin_handle_publication_restore_revision');
+add_action('admin_post_nopriv_noelclark_v1_mail_room_restore_publication_revision', 'noelclark_v1_mail_room_admin_reject_publication');
+
+/**
+ * Restore a private review version into the working draft only.
+ *
+ * Never changes live public fields, operative permission, credit, or holds.
+ * The immutable original submission is never overwritten.
+ *
+ * @return void
+ */
+function noelclark_v1_mail_room_admin_handle_publication_restore_revision() {
+    if (!noelclark_v1_mail_room_admin_can_read()) {
+        wp_die(esc_html('Sorry, you are not allowed to access this page.'), '', array('response' => 403));
+    }
+
+    $mr_ref = noelclark_v1_mail_room_admin_normalize_ref(noelclark_v1_mail_room_admin_post_string('mr'));
+
+    if ($mr_ref === null) {
+        wp_die(esc_html('Invalid reference ID.'), '', array('response' => 400));
+    }
+
+    check_admin_referer('noelclark_v1_mail_room_publication_restore_revision_' . $mr_ref);
+    $loaded = noelclark_v1_mail_room_admin_publication_begin($mr_ref);
+
+    if ($loaded === null) {
+        return;
+    }
+
+    $key     = sanitize_text_field(noelclark_v1_mail_room_admin_post_string('revision_key'));
+    $resolved = noelclark_v1_mail_room_publication_revision_resolve(
+        (int) $loaded['mr_id'],
+        (string) $loaded['letter_body'],
+        $key
+    );
+
+    if (empty($resolved['ok']) || !isset($resolved['choice']) || !is_array($resolved['choice'])) {
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'revision_missing');
+    }
+
+    $choice = $resolved['choice'];
+    $now    = current_time('mysql', true);
+    $require_revisions = noelclark_v1_mail_room_admin_publication_revisions_required();
+
+    $title = trim((string) $choice['title']);
+
+    if ($title === '' && (string) $choice['key'] === NOELCLARK_V1_MAIL_ROOM_REVISION_ORIGINAL) {
+        $title = noelclark_v1_mail_room_publication_safe_title_fallback();
+    }
+
+    $next = noelclark_v1_mail_room_publication_save_draft(
+        $loaded['state'],
+        $title,
+        (string) $choice['body'],
+        isset($choice['published_on']) ? (string) $choice['published_on'] : '',
+        isset($choice['correspondence_date']) ? (string) $choice['correspondence_date'] : '',
+        isset($choice['recipient_public']) ? (string) $choice['recipient_public'] : ''
+    );
+
+    if (noelclark_v1_mail_room_publication_text($loaded['state']['public_slug']) === '') {
+        $inserted = noelclark_v1_mail_room_admin_publication_insert((int) $loaded['mr_id'], $next, $now);
+
+        if (empty($inserted['ok'])) {
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+        }
+
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'revision_restored');
+    }
+
+    global $wpdb;
+
+    if ($require_revisions) {
+        if ($wpdb->query('START TRANSACTION') === false) {
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+        }
+
+        $locked = noelclark_v1_mail_room_admin_publication_lock_row((int) $loaded['mr_id']);
+
+        if (empty($locked['ok'])) {
+            $wpdb->query('ROLLBACK');
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+        }
+
+        $expected = isset($loaded['state']['updated_at']) ? (string) $loaded['state']['updated_at'] : '';
+
+        if ($expected !== '' && (string) $locked['updated_at'] !== $expected) {
+            $wpdb->query('ROLLBACK');
+            noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'conflict');
+        }
+    }
+
+    // Keep the currently saved draft in private history when it would be replaced.
+    $recorded = noelclark_v1_mail_room_admin_publication_record_draft_revision(
+        (int) $loaded['mr_id'],
+        $loaded['state'],
+        $now
+    );
+
+    if (empty($recorded['ok'])) {
+        if ($require_revisions) {
+            $wpdb->query('ROLLBACK');
+        }
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+    }
+
+    if (!noelclark_v1_mail_room_admin_publication_update_draft((int) $loaded['mr_id'], $next, $now)) {
+        if ($require_revisions) {
+            $wpdb->query('ROLLBACK');
+        }
+        noelclark_v1_mail_room_admin_log('publication_write_error');
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+    }
+
+    if ($require_revisions && $wpdb->query('COMMIT') === false) {
+        $wpdb->query('ROLLBACK');
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+    }
+
+    noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'revision_restored');
+}
 
 /**
  * After a permission save has committed, record a hide when the letter view requires one.
@@ -1349,6 +1719,12 @@ function noelclark_v1_mail_room_admin_render_publication_notice() {
         return;
     }
 
+    if ($saved === 'revision_restored') {
+        noelclark_v1_mail_room_admin_notice('success', 'That version was copied into the draft for editing. The live public letter and original submission are unchanged.');
+
+        return;
+    }
+
     if ($saved === 'approved') {
         noelclark_v1_mail_room_admin_notice('success', 'Approved and published. This version is now available in the public Contemporary Mail Room.');
 
@@ -1369,12 +1745,14 @@ function noelclark_v1_mail_room_admin_render_publication_notice() {
         'empty_title'  => 'Add a public title before approving.',
         'empty_body'   => 'Add the public letter text before approving.',
         'permission'   => 'Current writer permission does not allow publication.',
-        'editorial_transition' => 'Publish requires Selected editorial status first. Previously published letters may be republished without changing that history.',
+        'editorial_transition' => 'This letter cannot be published from its current state. Previously published letters may be republished without changing that history.',
         'empty_reason' => 'Unpublish needs a reason.',
         'not_published'=> 'There is no approved version to unpublish.',
         'invalid_date' => 'Use a real publication date, or leave it blank.',
         'invalid_correspondence_date' => 'Use a real correspondence date (YYYY, YYYY-MM, or YYYY-MM-DD), or leave it blank for Undated.',
         'recipient_ceiling' => 'That public recipient wording is not allowed under the writer’s recipient approval.',
+        'revision_missing' => 'That saved version could not be found for this letter.',
+        'conflict'     => 'This draft was changed in another window. Reload the letter and try again.',
         'storage'      => 'The public version could not be saved.',
         'not_found'    => 'This letter could not be loaded.',
     );
@@ -1597,6 +1975,30 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
     }
 
     $preview_cdate = $v5_ready ? $draft_cdate : '';
+    $letter_body   = isset($loaded['letter_body']) ? (string) $loaded['letter_body'] : '';
+    $revision_rows = (!$ephemeral && function_exists('noelclark_v1_mail_room_publication_revision_rows'))
+        ? noelclark_v1_mail_room_publication_revision_rows((int) $loaded['mr_id'])
+        : array();
+    $review_choices = function_exists('noelclark_v1_mail_room_publication_revision_review_choices')
+        ? noelclark_v1_mail_room_publication_revision_review_choices($letter_body, $revision_rows)
+        : array();
+    $show_review_all = function_exists('noelclark_v1_mail_room_publication_review_all_visible')
+        && noelclark_v1_mail_room_publication_review_all_visible($review_choices);
+    $selected_revision = sanitize_text_field(noelclark_v1_mail_room_admin_request_string('pub_rev'));
+    $reviewing         = null;
+
+    if ($show_review_all && $selected_revision !== '') {
+        $resolved_review = noelclark_v1_mail_room_publication_revision_resolve(
+            (int) $loaded['mr_id'],
+            $letter_body,
+            $selected_revision
+        );
+
+        if (!empty($resolved_review['ok']) && isset($resolved_review['choice']) && is_array($resolved_review['choice'])) {
+            $reviewing = $resolved_review['choice'];
+        }
+    }
+
     $admin_recipient = function_exists('noelclark_v1_mail_room_admin_recipient_presentation')
         ? noelclark_v1_mail_room_admin_recipient_presentation($row, true)
         : array(
@@ -1745,7 +2147,7 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                         >Save edits</button>
                     </form>
 
-                    <details class="nc-mr-pub__recovery">
+                    <details class="nc-mr-pub__recovery"<?php echo ($show_review_all && $reviewing !== null) ? ' open' : ''; ?>>
                         <summary>Restore Original Letter</summary>
                         <p class="nc-mr-pub__preview-note">Undo all edits and return to the letter as it was originally submitted. If the letter has already been published, the published version will remain unchanged.</p>
                         <form
@@ -1760,13 +2162,99 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                             <?php noelclark_v1_mail_room_admin_render_return_inputs($parsed); ?>
                             <button type="submit" class="btn">Restore original into draft</button>
                         </form>
+                        <?php if ($show_review_all) : ?>
+                            <details class="nc-mr-pub__review-all"<?php echo ($reviewing !== null) ? ' open' : ''; ?>>
+                                <summary>Review All</summary>
+                                <p class="nc-mr-pub__preview-note">Private review only. Choosing a version does not change the draft or the live public letter until you restore it.</p>
+                                <form class="nc-mr-pub__review-pick" method="get" action="">
+                                    <input type="hidden" name="page" value="<?php echo esc_attr(NOELCLARK_V1_MAIL_ROOM_ADMIN_PAGE_SLUG); ?>">
+                                    <input type="hidden" name="mr" value="<?php echo esc_attr($mr_ref); ?>">
+                                    <?php
+                                    $review_filters = isset($parsed['filters']) && is_array($parsed['filters'])
+                                        ? $parsed['filters']
+                                        : array(
+                                            'status' => '',
+                                            'share'  => '',
+                                            'ref'    => '',
+                                        );
+                                    $review_page = isset($parsed['page']) ? (int) $parsed['page'] : 1;
+                                    foreach (noelclark_v1_mail_room_admin_context_args($review_filters, $review_page) as $ctx_key => $ctx_value) {
+                                        if ($ctx_value === '' || $ctx_value === null || ($ctx_key === 'paged' && (int) $ctx_value <= 1)) {
+                                            continue;
+                                        }
+
+                                        echo '<input type="hidden" name="' . esc_attr((string) $ctx_key) . '" value="' . esc_attr((string) $ctx_value) . '">';
+                                    }
+                                    ?>
+                                    <label class="eyebrow" for="nc-mr-pub-rev">Saved versions</label>
+                                    <select id="nc-mr-pub-rev" name="pub_rev" onchange="this.form.submit()">
+                                        <option value=""><?php echo esc_html('Choose a version…'); ?></option>
+                                        <?php foreach ($review_choices as $choice) : ?>
+                                            <option
+                                                value="<?php echo esc_attr((string) $choice['key']); ?>"
+                                                title="<?php echo esc_attr((string) $choice['label']); ?>"
+                                                <?php selected($selected_revision, (string) $choice['key']); ?>
+                                            >
+                                                <?php echo esc_html((string) $choice['label']); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                    <noscript><button type="submit" class="btn">Show version</button></noscript>
+                                </form>
+                                <?php if (is_array($reviewing)) : ?>
+                                    <div class="nc-mr-pub__review-panel" aria-live="polite">
+                                        <p class="eyebrow"><?php echo esc_html((string) $reviewing['label']); ?></p>
+                                        <?php if (trim((string) $reviewing['title']) !== '') : ?>
+                                            <p class="nc-mr-pub__preview-title"><?php echo esc_html((string) $reviewing['title']); ?></p>
+                                        <?php endif; ?>
+                                        <?php if ($v5_ready && trim((string) $reviewing['recipient_public']) !== '') : ?>
+                                            <p class="nc-mr-pub__preview-note"><?php echo esc_html('Recipient: ' . (string) $reviewing['recipient_public']); ?></p>
+                                        <?php endif; ?>
+                                        <?php if ($v5_ready) : ?>
+                                            <p class="nc-mr-pub__preview-note"><?php
+                                                $review_cdate = trim((string) $reviewing['correspondence_date']);
+                                                echo esc_html(
+                                                    'Correspondence date: '
+                                                    . (
+                                                        $review_cdate !== '' && function_exists('noelclark_v1_mail_room_correspondence_date_public_label')
+                                                            ? noelclark_v1_mail_room_correspondence_date_public_label($review_cdate)
+                                                            : 'Undated'
+                                                    )
+                                                );
+                                            ?></p>
+                                        <?php endif; ?>
+                                        <div class="nc-mr-pub__review-body"><?php echo nl2br(esc_html((string) $reviewing['body'])); ?></div>
+                                        <form
+                                            class="nc-mr-pub__copy"
+                                            method="post"
+                                            action="<?php echo esc_url(admin_url('admin-post.php')); ?>"
+                                            onsubmit="return window.confirm('Copy this version into the draft?\nThe live public letter will stay unchanged.');"
+                                        >
+                                            <?php wp_nonce_field('noelclark_v1_mail_room_publication_restore_revision_' . $mr_ref); ?>
+                                            <input type="hidden" name="action" value="noelclark_v1_mail_room_restore_publication_revision">
+                                            <input type="hidden" name="mr" value="<?php echo esc_attr($mr_ref); ?>">
+                                            <input type="hidden" name="revision_key" value="<?php echo esc_attr((string) $reviewing['key']); ?>">
+                                            <?php noelclark_v1_mail_room_admin_render_return_inputs($parsed); ?>
+                                            <button type="submit" class="btn">Restore this version into draft</button>
+                                        </form>
+                                    </div>
+                                <?php endif; ?>
+                            </details>
+                        <?php endif; ?>
                     </details>
                 <?php endif; ?>
             </div>
         </div>
 
         <?php if ($can_approve) : ?>
-            <form class="nc-mr-pub__approve" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <div class="nc-mr-pub__confirm" hidden data-nc-mr-pub-confirm>
+                <p class="nc-mr-pub__confirm-text"><?php echo esc_html('Preview the public version above. Edit the public text if needed, then confirm. Cancel leaves the live letter unchanged.'); ?></p>
+                <div class="nc-mr-admin__status-confirm-actions">
+                    <button type="button" class="btn" data-nc-mr-pub-confirm-submit><?php echo esc_html($label === 'Published' || (string) $state['visibility'] === 'unpublished' ? 'Confirm republish' : 'Confirm publish'); ?></button>
+                    <button type="button" class="btn ghost" data-nc-mr-pub-confirm-cancel><?php echo esc_html('Cancel'); ?></button>
+                </div>
+            </div>
+            <form class="nc-mr-pub__approve" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" data-nc-mr-pub-approve-form>
                 <?php wp_nonce_field('noelclark_v1_mail_room_publication_approve_' . $mr_ref); ?>
                 <input type="hidden" name="action" value="noelclark_v1_mail_room_approve_publication">
                 <input type="hidden" name="mr" value="<?php echo esc_attr($mr_ref); ?>">
@@ -1781,17 +2269,21 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                     <input type="hidden" name="draft_correspondence_date" value="">
                 <?php endif; ?>
                 <textarea class="nc-mr-pub__approve-body" name="draft_body" hidden><?php echo esc_textarea($draft_body); ?></textarea>
-                <button type="submit" class="btn" id="nc-mr-pub-publish">Publish</button>
+                <button type="submit" class="btn" id="nc-mr-pub-publish" hidden><?php echo esc_html('Publish'); ?></button>
             </form>
             <script>
             (function () {
               var review = document.getElementById("nc-mr-pub-body");
-              var publishForm = document.getElementById("nc-mr-pub-publish");
-              if (!review || !publishForm || !publishForm.form) {
+              var form = document.querySelector("[data-nc-mr-pub-approve-form]");
+              var confirmBox = document.querySelector("[data-nc-mr-pub-confirm]");
+              var section = document.querySelector(".nc-mr-admin__publication");
+              if (!form) {
                 return;
               }
-              var form = publishForm.form;
               var sync = function () {
+                if (!review) {
+                  return;
+                }
                 var bodyField = form.querySelector('textarea[name="draft_body"]');
                 if (bodyField) {
                   bodyField.value = review.value;
@@ -1801,9 +2293,65 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                 if (recipient && approveRecipient) {
                   approveRecipient.value = recipient.value;
                 }
+                var cdate = document.getElementById("nc-mr-pub-cdate");
+                var draftCdate = form.querySelector('input[name="draft_correspondence_date"]');
+                if (cdate && draftCdate) {
+                  draftCdate.value = cdate.value;
+                }
               };
-              review.addEventListener("input", sync);
+              if (review) {
+                review.addEventListener("input", sync);
+              }
               form.addEventListener("submit", sync);
+              window.ncMrActivatePublishConfirm = function () {
+                sync();
+                if (section) {
+                  section.classList.add("is-publish-confirm");
+                  if (section.scrollIntoView) {
+                    section.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                }
+                if (confirmBox) {
+                  confirmBox.hidden = false;
+                  var submitBtn = confirmBox.querySelector("[data-nc-mr-pub-confirm-submit]");
+                  if (submitBtn) {
+                    window.setTimeout(function () { submitBtn.focus(); }, 120);
+                  }
+                }
+              };
+              window.ncMrCancelPublishConfirm = function () {
+                if (section) {
+                  section.classList.remove("is-publish-confirm");
+                }
+                if (confirmBox) {
+                  confirmBox.hidden = true;
+                }
+              };
+              if (confirmBox) {
+                confirmBox.addEventListener("click", function (event) {
+                  var submit = event.target.closest("[data-nc-mr-pub-confirm-submit]");
+                  var cancel = event.target.closest("[data-nc-mr-pub-confirm-cancel]");
+                  if (cancel) {
+                    event.preventDefault();
+                    window.ncMrCancelPublishConfirm();
+                    return;
+                  }
+                  if (submit) {
+                    event.preventDefault();
+                    sync();
+                    if (typeof form.requestSubmit === "function") {
+                      form.requestSubmit();
+                    } else {
+                      form.submit();
+                    }
+                  }
+                });
+              }
+              document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape") {
+                  window.ncMrCancelPublishConfirm();
+                }
+              });
             })();
             </script>
         <?php elseif ($byline === '' && !$ephemeral) : ?>
@@ -1811,14 +2359,12 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
         <?php endif; ?>
 
         <?php if (!$ephemeral && (string) $state['visibility'] === 'approved') : ?>
-            <form class="nc-mr-pub__unpublish" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+            <form class="nc-mr-pub__unpublish" method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" hidden>
                 <?php wp_nonce_field('noelclark_v1_mail_room_publication_unpublish_' . $mr_ref); ?>
                 <input type="hidden" name="action" value="noelclark_v1_mail_room_unpublish_publication">
                 <input type="hidden" name="mr" value="<?php echo esc_attr($mr_ref); ?>">
                 <?php noelclark_v1_mail_room_admin_render_return_inputs($parsed); ?>
-                <label class="eyebrow" for="nc-mr-pub-reason">Reason for unpublishing</label>
-                <textarea id="nc-mr-pub-reason" class="nc-mr-pub__reason" name="unpublish_reason" rows="3"></textarea>
-                <button type="submit" class="btn">Unpublish</button>
+                <textarea id="nc-mr-pub-reason" class="nc-mr-pub__reason" name="unpublish_reason" rows="2" hidden></textarea>
             </form>
         <?php endif; ?>
     </section>

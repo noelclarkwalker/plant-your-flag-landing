@@ -1024,7 +1024,15 @@ function noelclark_v1_mail_room_admin_handle_author_log() {
     }
 
     noelclark_v1_mail_room_publication_sync_after_permission($mr_ref);
-    noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', 'done');
+
+    // Restore / share-widen restores eligibility only — never auto-publishes.
+    $treatment = isset($result['treatment']) ? (string) $result['treatment'] : '';
+    $done_notice = (
+        ($request_type === 'restore' || $request_type === 'sharing')
+        && ($treatment === 'anonymous' || $treatment === 'named_credit')
+    ) ? 'done_publish' : 'done';
+
+    noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', $done_notice);
 }
 add_action('admin_post_noelclark_v1_mail_room_log_author_request', 'noelclark_v1_mail_room_admin_handle_author_log');
 
@@ -1131,6 +1139,17 @@ function noelclark_v1_mail_room_admin_handle_author_progress() {
     }
 
     noelclark_v1_mail_room_publication_sync_after_permission($mr_ref);
+
+    if ($progress === 'done') {
+        $request_type = isset($logged['request_type']) ? (string) $logged['request_type'] : '';
+        $done_notice = (
+            ($request_type === 'restore' || $request_type === 'sharing')
+            && ($permission_on_file === 'anonymous' || $permission_on_file === 'named_credit')
+        ) ? 'done_publish' : 'done';
+
+        noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', $done_notice);
+    }
+
     noelclark_v1_mail_room_admin_redirect_request($mr_ref, 'areq', 'progress');
 }
 add_action('admin_post_noelclark_v1_mail_room_progress_author_request', 'noelclark_v1_mail_room_admin_handle_author_progress');

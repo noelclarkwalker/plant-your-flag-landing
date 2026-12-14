@@ -704,6 +704,33 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin h1.nc-mr-adm
   background: #fff;
 }
 
+.nc-mr-pub__confirm {
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--nc-field, #d7d0c4);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.nc-mr-admin__publication.is-publish-confirm {
+  outline: 2px solid var(--nc-ink, #000100);
+  outline-offset: 4px;
+}
+
+.nc-mr-pub__confirm-text {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.nc-mr-admin__notice--publish-cta .nc-mr-admin__notice-actions {
+  margin: 8px 0 0;
+}
+
+.nc-mr-admin__notice--publish-cta .btn {
+  cursor: pointer;
+}
+
 .nc-mr-admin__status-confirm-text {
   margin: 0 0 10px;
   font-size: 14px;
@@ -2403,6 +2430,52 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-inbox
   cursor: pointer;
   font-size: 14px;
   line-height: 1.4;
+}
+
+.nc-mr-pub__review-all {
+  margin: 12px 0 0;
+}
+
+.nc-mr-pub__review-all > summary {
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.nc-mr-pub__review-pick {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  max-width: 36rem;
+}
+
+.nc-mr-pub__review-pick select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 2.5rem;
+  font: inherit;
+  font-size: 14px;
+}
+
+.nc-mr-pub__review-panel {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.nc-mr-pub__review-body {
+  margin: 0;
+  padding: 12px 0 0;
+  white-space: normal;
+  line-height: 1.55;
+  max-width: 40rem;
+}
+
+@media (max-width: 640px) {
+  .nc-mr-pub__review-pick,
+  .nc-mr-pub__review-body {
+    max-width: none;
+  }
 }
 
 .nc-mr-pub__approve,

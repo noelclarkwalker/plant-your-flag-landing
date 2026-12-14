@@ -478,23 +478,36 @@ They must **never** automatically become visitor-facing content.
 
 **LOCKED ARCHITECTURE REQUIREMENT**
 
-Canonical editorial statuses:
+### Owner-facing statuses (everyday admin surface)
 
 | Status | Meaning |
 |--------|---------|
-| **NEW** | Successfully received but not yet reviewed. |
-| **REVIEWED** | Noèl has reviewed the submission and it is under editorial consideration. |
-| **SELECTED** | Noèl has chosen it for active potential Mail Room / publication work. **SELECTED is NOT publication.** |
-| **NOT SELECTED** | Noèl has decided not to select it at this time. **NOT SELECTED is NOT permanent rejection.** |
-| **PUBLISHED** | A **separate** public Mail Room artifact has actually been published from / connected to the submission. **PUBLISHED is terminal as an editorial-history status.** |
+| **Unread** | The owner has not opened the correspondence. |
+| **Read** | The owner has opened the correspondence. Opening does **not** constitute publication approval. |
+| **Published** | Currently available on the website. |
+| **Unpublished** | Previously published and administratively removed. |
+| **Withdrawn** | Removed following a granted writer request. |
+| **On Hold** | Temporarily hidden under an applicable protective hold. |
 
-**Why NOT SELECTED is not permanent rejection:** Correspondence that is not relevant today may become creatively or editorially relevant months or years later.
+These are the **primary visible statuses** on inbox cards, detail pages, filters, and the status icon. Do **not** require the owner to interpret internal database states for everyday work. Do **not** show Selected / Not Selected in the everyday owner-facing workflow. Do **not** show a combined “Published / Not currently public” label — use Unpublished, Withdrawn, or On Hold instead.
+
+### Stored editorial history (internal; preserved)
+
+Canonical stored editorial statuses remain for provenance and historical records:
+
+| Stored status | Meaning |
+|---------------|---------|
+| **NEW** | Successfully received but not yet opened (maps to Unread). |
+| **REVIEWED** | Opened / under consideration (maps to Read when not public). |
+| **SELECTED** | Legacy: chosen for active potential publication work. **SELECTED is NOT publication.** Preserved in history; not offered in everyday UI. |
+| **NOT SELECTED** | Legacy: decided not to select at that time. **NOT permanent rejection.** Preserved in history; not offered in everyday UI. |
+| **PUBLISHED** | A **separate** public Mail Room artifact was published. **Terminal as editorial-history status** even if later unpublished/withdrawn. |
 
 **Why PUBLISHED is terminal (editorial history):** Once publication occurred, that historical fact must remain auditable even if the public artifact is later withdrawn or removed (see §20).
 
-**Admin surface binding:** Inbox cards, detail pages, filters, and history must display the **authoritative stored editorial status**. Do not substitute a binary “reviewed / unreviewed” chrome for Published, Selected, or Not Selected. When a Published letter is not currently public (see §20), the status area may show a concise non-editorial availability cue without changing the Published mark.
+**Opening → Read:** When the owner opens a letter whose stored status is NEW, the system **automatically** records REVIEWED (owner-facing Read). This is not publication and does not change operative permission.
 
-**Admin interaction:** Existing status icons remain the control. Clicking the current icon opens available actions; selecting an action requires confirmation; Cancel leaves state unchanged. Publish and republish remain in the Public version workflow with server-side permission safeguards — not from the status icon menu. No adjacent Public Availability control is placed beside the status icon.
+**Admin interaction:** The existing status icon remains the control. Clicking it reveals actions appropriate to the current owner-facing status and sharing permission (Publish / Unpublish / Republish; resolve author requests or holds where relevant). Do not offer actions that violate operative sharing permissions. Publish and Republish navigate to the existing Public version surface for preview and **one** final confirmation — not a separate approval screen or mandatory Selected stage. No adjacent Public Availability control is placed beside the status icon.
 
 ---
 
@@ -502,15 +515,17 @@ Canonical editorial statuses:
 
 **LOCKED ARCHITECTURE REQUIREMENT**
 
-### Allowed transitions
+### Allowed stored transitions
 
 ```
 NEW → REVIEWED
 NEW → SELECTED
 NEW → NOT SELECTED
+NEW → PUBLISHED
 
 REVIEWED → SELECTED
 REVIEWED → NOT SELECTED
+REVIEWED → PUBLISHED
 
 SELECTED → REVIEWED
 SELECTED → NOT SELECTED
@@ -518,32 +533,30 @@ SELECTED → PUBLISHED
 
 NOT SELECTED → REVIEWED
 NOT SELECTED → SELECTED
+NOT SELECTED → PUBLISHED
 ```
 
-### Direct New decisions (owner-approved simplification)
+### Owner-approved everyday workflow
 
-- **NEW → SELECTED** and **NEW → NOT SELECTED** are allowed from the status icon so the owner is not forced through an intermediate Reviewed click.
-- When either direct transition is saved, the system **must** automatically preserve **REVIEWED** in editorial history (history-only intermediate), then record the final stored status as Selected or Not Selected.
-- **REVIEWED** remains available when the owner has read a letter but has not yet decided.
+- **Unread → Read** happens automatically when the owner opens a letter (NEW → REVIEWED). No manual Selected / Not Selected step.
+- **Publish** may advance any eligible opened (or still-unread) letter to PUBLISHED **without** a mandatory Reviewed stage, Selected stage, intermediate confirmation, or separate approval screen. Interaction: status icon or Public version → preview → **one** final confirmation. Cancelled or failed publication must not write false publication history.
+- Legacy **SELECTED** / **NOT SELECTED** may remain in stored history and still transition under permission guards; they are not offered in the everyday owner UI.
+- When a legacy direct NEW → SELECTED / NOT SELECTED transition is still saved by tooling, the system **must** automatically preserve REVIEWED in editorial history (history-only intermediate), then record the target.
 
 ### Forbidden transitions
 
-- **NEW → PUBLISHED** — Publication requires selection and deliberate editorial action.
-- **NOT SELECTED → PUBLISHED** — Must pass through SELECTED (and permission guards).
 - **Any → NEW** — Submissions do not “un-arrive.”
-- **PUBLISHED → (any other editorial status)** — Published is terminal as editorial history. Unpublish changes **availability** (§20), not editorial status.
+- **PUBLISHED → (any other editorial status)** — Published is terminal as editorial history. Unpublish / withdrawal changes **availability** (§20), not editorial status.
 
 ### Rationale
 
 | Transition | Why it exists |
 |------------|---------------|
-| **NEW → SELECTED / NOT SELECTED** (with auto Reviewed history) | Everyday Read → Decide efficiency without losing review provenance. |
-| **SELECTED → REVIEWED** | Noèl may cease active editorial work without deciding against the submission. |
-| **SELECTED → NOT SELECTED** | Noèl may begin working with a selected submission and later decide not to proceed. |
-| **NOT SELECTED → REVIEWED** | Supports indefinite reconsideration. |
-| **NOT SELECTED → SELECTED** | Allows return to active work after reconsideration without inventing a new status. |
+| **NEW → REVIEWED** (auto on open) | Record Read without implying publication approval. |
+| **\* → PUBLISHED** (via Publish confirm) | Direct publication for eligible letters; no Selected gate. |
+| **Legacy SELECTED / NOT SELECTED paths** | Preserve historical records and reconsideration without everyday UI burden. |
 
-Admin UI must only offer valid next states from the current state, via the status-icon menu with confirmation. From **PUBLISHED**, the icon offers **Unpublish** (availability change) rather than editorial rollback.
+From owner-facing **Published**, the status icon offers **Unpublish** (availability change) rather than editorial rollback. From **Unpublished** (when sharing still allows), the icon offers **Republish** into the same Public version confirm flow.
 
 ---
 
@@ -652,12 +665,12 @@ Removing a public artifact or discontinuing the Mail Room does **not** automatic
 
 **Admin binding (owner-approved):**
 
-- Unpublish is accessible from the existing **Published** status icon (confirm + reason). Default administrative unpublish records **REMOVED**. Handled withdrawal grant records **WITHDRAWN** atomically with the decision where practical.
-- A concise **not currently public** / temporary-hold cue may appear in the status area for Published letters that are not LIVE. This cue is **not** a change to editorial status and is **not** an adjacent Public Availability control.
-- Inbox Public Availability filters remain list-level.
-- Restoring sharing eligibility after withdrawal or removal does **not** automatically republish. Publication requires a separate intentional approve under permission guards.
+- Unpublish is accessible from the existing **Published** status icon (confirm + reason). Default administrative unpublish records **REMOVED** and surfaces owner status **Unpublished**. Handled withdrawal grant records **WITHDRAWN** atomically with the decision where practical and surfaces owner status **Withdrawn**.
+- Do **not** display “Published / Not currently public” as a status combination. Owner-facing status must resolve to Published, Unpublished, Withdrawn, or On Hold as appropriate. Stored editorial PUBLISHED remains terminal for history.
+- Inbox filters for everyday work use the simplified owner statuses. Publication-history / availability filters may remain for retrieving historical records without requiring internal DB interpretation.
+- Restoring sharing eligibility after withdrawal or removal does **not** automatically republish. Provide an immediate route to Publish (same Public version + one confirmation). Publication requires intentional confirm under permission guards.
 - **Putting it back up** (restore) may offer **Anonymously** and/or **With their name** only up to the original consent ceiling, and must **not** offer Keep it private. Named restoration requires an original named grant with non-empty public credit; credit is restored from that original when operative credit is empty. Ordinary Sharing controls must not bypass completed-withdrawal protections; the explicit restore path may restore eligibility within the ceiling without publishing.
-- Ordinary protective-hold release clears only the temporary hold; it must not revive WITHDRAWN or REMOVED availability by itself.
+- Ordinary protective-hold release clears only the temporary hold; it must not revive WITHDRAWN or REMOVED availability by itself. On Hold is the owner-facing status while a protective hold applies.
 
 ---
 
@@ -1130,11 +1143,14 @@ A submission view should make it easy to understand:
 
 Public Credit and private contact information should be **visually and structurally distinct**.
 
-The private inbox should eventually support practical retrieval/filtering such as:
+The private inbox must support practical retrieval/filtering such as:
 
-- New / Reviewed / Selected / Not Selected / Published
+- Unread / Read / Published / Unpublished / Withdrawn / On Hold (owner-facing; legacy editorial keys may still resolve for bookmarked URLs)
 - permission tier
 - MR reference ID
+- publication history / availability where needed to retrieve historical records without exposing internal storage states as everyday status
+
+**Letter-first hierarchy:** The letter and Public version remain primary. Do not introduce a new permanent administrative dashboard or redesign the existing visual identity. Upcoming advisory editorial tools (identifying-detail check; original-versus-edited comparison; exact-version confirmation) integrate into the existing Public version / editing experience and must not add mandatory confirmation stages beyond the single Publish confirm.
 
 ---
 

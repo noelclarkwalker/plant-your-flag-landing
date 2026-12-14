@@ -217,7 +217,30 @@ Deploy-turn local corrections notes (Dec 9, 2026):
 
 **Withdrawal atomicity (P0b):** Grant + WITHDRAWN unpublish now share one DB transaction (failed unpublish rolls back the grant). Independent fail-closed: committed `operative_treatment=not_public` / completed withdrawal standing already excludes public feed even if visibility were still approved. Idempotent recovery completes WITHDRAWN on sync if a legacy partial state exists. Hold release clears only `protective_hold` and cannot revive unpublished WITHDRAWN/REMOVED rows.
 
-**Not in this package:** P1–P5 (status icons, Review All, schema 5, detector, publish confirm, etc.).
+### Mail Room simplified owner workflow (Dec 14, 2026)
+
+Owner-approved functional simplification of the private admin experience.
+**Visual design preserved** (layout, typography, cards, banners, colors, spacing, icons).
+
+| Layer | Status |
+|---|---|
+| Owner-facing statuses (Unread / Read / Published / Unpublished / Withdrawn / On Hold) | **Implemented** — presentation over stored editorial + availability + holds; legacy Selected / Not Selected retained in storage only |
+| Automatic Read on open | **Implemented** — `new` → `reviewed`; not publication approval |
+| Direct Publish / Republish / Unpublish from status icon | **Implemented** — Publish activates existing Public version preview + one Confirm; Unpublish is Confirm with optional reason |
+| Mandatory Reviewed / Selected stages removed from everyday UI | **Implemented** |
+| Author-request restore → actionable Publish now (no auto-publish) | **Implemented** |
+| Authority amendments (`MAIL_ROOM_BACKEND_PRODUCT_AUTHORITY.md` §§15–16 / §20 / §36) | **Included** |
+| Offline / synthetic regressions | **PASS** — publication (+ owner-status assertions), notify, Themes, SEO |
+| Development deploy (isolated package; Schema 5 / Terms excluded) | **Deployed** Dec 14, 2026 — 8/8 remote SHA MATCH; backup `backups/dev-mail-room-20261214-0523ET-owner-status-direct/` |
+| Owner browser verification on Development | **PASS (scoped)** — direct **Publish** and **Unpublish** interactions confirmed intuitive |
+| Commit / push checkpoint | **This commit** on `development/v1` |
+| Staging / Production | **Not deployed** |
+| Migration / Terms activation | **Not done** |
+
+**Owner-verified in this checkpoint:** Publish; Unpublish.
+**Not claimed as owner-verified here:** Republish; restore→Publish now; filter retrieval; RED/hold enforcement in the owner browser session (covered by offline/synthetic suites and prior checkpoints where applicable).
+
+**Excluded from this commit (remain local pending):** Schema 5 / revision storage / Review All migrator wiring; commercial / prod5 Terms seeds and allowlist; unrelated UX prototypes and backups.
 
 ### Mail Room publication + status/availability (Dec 13, 2026)
 
@@ -233,9 +256,9 @@ Deploy-turn local corrections notes (Dec 9, 2026):
 
 **Remaining unresolved verification:** live DB transaction/storage-engine proof; withdrawal-linked public availability enforcement; Production cache invalidation; complete public-content provenance; legal/privacy/accessibility launch reviews.
 
-**Upcoming (recorded, not implemented):** icon-driven editorial status with confirmation; auto review history without mandatory manual Reviewed; Published icon → Unpublish; no availability control beside status icon; preserve editorial≠availability distinction; publish still requires public-version review + permissions. Version history / Review All / revision storage / original-vs-edited / identifying-detail detection / publication confirmation / schema 5 / withdrawal-hold enforcement / prelaunch privacy — coordinated later.
+**Upcoming (recorded):** P4 editorial safeguards (identifying-detail scanner; original-vs-edited comparison; exact-version confirmation integrated into the single Publish confirm) — not implemented in the simplified-workflow checkpoint. Prelaunch privacy / cache purge remain owner/ops. Schema 5 / revision storage remain **local pending** (not in the simplified-workflow commit).
 
-**Boundaries:** schema remains **4**; active Terms **prod1**; **prod5** parked; no authority amendment claiming unimplemented admin refinements as current behavior. Dev-verified `commercial-publication.php` (empty capable-Terms allowlist) is a required runtime dependency of this publication commit; pending prod5 commercial wording/allowlist and Terms seeds remain local/uncommitted.
+**Boundaries:** schema remains **4**; active Terms **prod1**; **prod5** parked; Dev-verified `commercial-publication.php` (empty capable-Terms allowlist) remains a required runtime dependency; pending prod5 commercial wording/allowlist and Terms seeds remain local/uncommitted.
 
 ### Mail Room commercial publication rights (Dec 9, 2026)
 

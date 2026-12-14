@@ -56,13 +56,13 @@ const NOELCLARK_V1_MAIL_ROOM_AVAILABILITY_NEVER = 'never';
  * @return array<string, array<int, string>> From status => allowed next statuses.
  */
 function noelclark_v1_mail_room_editorial_allowed_transitions() {
-    // P1: New may advance directly to Selected / Not Selected. The write path
-    // still records Reviewed in history when skipping the intermediate stop.
+    // Owner workflow: Unread→Read on open; Publish may advance Read→Published
+    // without Selected. Legacy selected/not_selected remain valid stored states.
     return array(
-        'new'          => array('reviewed', 'selected', 'not_selected'),
-        'reviewed'     => array('selected', 'not_selected'),
+        'new'          => array('reviewed', 'selected', 'not_selected', 'published'),
+        'reviewed'     => array('selected', 'not_selected', 'published'),
         'selected'     => array('reviewed', 'not_selected', 'published'),
-        'not_selected' => array('reviewed', 'selected'),
+        'not_selected' => array('reviewed', 'selected', 'published'),
         'published'    => array(),
     );
 }
@@ -94,7 +94,7 @@ function noelclark_v1_mail_room_editorial_transition_allowed($from, $to) {
 /**
  * Editorial effect of a successful publication approve (§15–§16).
  *
- * Initial publish: SELECTED → PUBLISHED.
+ * Direct publish: new/reviewed/selected/not_selected → published.
  * Republish of an already-Published letter: no editorial change.
  * Any other current status: refuse (do not advance).
  *
@@ -113,11 +113,17 @@ function noelclark_v1_mail_room_publication_editorial_on_approve($current_status
         );
     }
 
-    if ($current === 'selected' && noelclark_v1_mail_room_editorial_transition_allowed('selected', 'published')) {
+    // Direct publish: any opened/read editorial state (and Unread after auto-Read).
+    $publishable = array('new', 'reviewed', 'selected', 'not_selected');
+
+    if (
+        in_array($current, $publishable, true)
+        && noelclark_v1_mail_room_editorial_transition_allowed($current, 'published')
+    ) {
         return array(
             'ok'     => true,
             'change' => true,
-            'from'   => 'selected',
+            'from'   => $current,
             'to'     => 'published',
         );
     }
@@ -336,6 +342,7 @@ function noelclark_v1_mail_room_publication_blank($public_slug) {
     $result['audience'] = 'everyone';
     $result['unpublished_reason'] = '';
     $result['permission_hold_reason'] = '';
+    $result['updated_at'] = '';
 
     return $result;
 }
