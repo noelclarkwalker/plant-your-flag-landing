@@ -43,10 +43,11 @@ $php_files = array(
     $root . '/functions.php',
     $root . '/page-mail-room.php',
 );
-// Parked / pending-only paths: lint when present; do not require them for schema-4/prod1 commit.
+// Schema 5 helpers are part of the reconciled P2/P3 candidate (no auto-migrate).
+$php_files[] = $root . '/inc/mail-room/publication-revisions.php';
+$php_files[] = $root . '/inc/mail-room/schema-v5-pending.php';
+// Parked Terms seeds: lint when present; do not require for prod1 runtime.
 $php_files_optional = array(
-    $root . '/inc/mail-room/publication-revisions.php',
-    $root . '/inc/mail-room/schema-v5-pending.php',
     $root . '/inc/mail-room/seed-submission-terms-prod3.php',
     $root . '/inc/mail-room/seed-submission-terms-prod4.php',
     $root . '/inc/mail-room/seed-submission-terms-prod5.php',
@@ -1096,11 +1097,12 @@ assert_true(
     'TERMS pending seeds are not auto-required from functions.php'
 );
 assert_true(
-    strpos($functions_src_early, 'schema-v5-pending.php') === false
-    && strpos($functions_src_early, 'publication-revisions.php') === false
+    strpos($functions_src_early, 'schema-v5-pending.php') !== false
+    && strpos($functions_src_early, 'publication-revisions.php') !== false
     && strpos($functions_src_early, 'noelclark_v1_mail_room_migrate_schema_v5') === false
-    && strpos($functions_src_early, 'owner-status.php') !== false,
-    'SCHEMA5 helpers remain unrequired from functions.php; owner-status is required'
+    && strpos($functions_src_early, 'owner-status.php') !== false
+    && strpos($functions_src_early, 'seed-submission-terms-prod5.php') === false,
+    'SCHEMA5 helpers + owner-status required; migrator not invoked; prod5 seed not auto-required'
 );
 echo "SKIP  TERMS prod3/prod4/prod5 snapshot + seed hash suite (pending local; see run-offline-checks-prod5-pending.php)\n";
 
@@ -1189,20 +1191,17 @@ assert_true(
     'SCHEMA4 live recipient lock messaging present'
 );
 $schema_pending_path = $root . '/inc/mail-room/schema-v5-pending.php';
-if (is_file($schema_pending_path)) {
-    $schema_pending = file_get_contents($schema_pending_path);
-    assert_true(
-        strpos($schema_pending, 'does NOT hook init') !== false
-        && strpos($schema_pending, 'FUTURE MIGRATION IMPLEMENTATION PLAN') !== false
-        && strpos($schema_pending, 'noelclark_v1_mail_room_migrate_schema_v5') !== false
-        && strpos($schema_pending, 'ENGINE=InnoDB') !== false
-        && strpos($functions, 'schema-v5-pending.php') === false
-        && !preg_match('/add_action\s*\(\s*[\'"]init[\'"].*migrate_schema_v5/s', $schema_pending),
-        'MIGRATION schema-v5-pending local-pending; migrator explicit and not init-hooked or required'
-    );
-} else {
-    echo "SKIP  MIGRATION schema-v5-pending (not in this commit candidate)\n";
-}
+$schema_pending = file_get_contents($schema_pending_path);
+assert_true(
+    strpos($schema_pending, 'does NOT hook init') !== false
+    && strpos($schema_pending, 'FUTURE MIGRATION IMPLEMENTATION PLAN') !== false
+    && strpos($schema_pending, 'noelclark_v1_mail_room_migrate_schema_v5') !== false
+    && strpos($schema_pending, 'ENGINE=InnoDB') !== false
+    && strpos($functions, 'schema-v5-pending.php') !== false
+    && !preg_match('/add_action\s*\(\s*[\'"]init[\'"].*migrate_schema_v5/s', $schema_pending)
+    && preg_match('/NOELCLARK_V1_MAIL_ROOM_SCHEMA_VERSION\s*=\s*4/', file_get_contents($root . '/inc/mail-room/schema.php')) === 1,
+    'MIGRATION schema-v5-pending required for helpers; migrator explicit; auto-install stays 4'
+);
 assert_true(
     strpos($admin_publish, 'Review All') !== false
     && strpos($admin_publish, 'Restore this version into draft') !== false
@@ -2863,8 +2862,10 @@ assert_true(
     && strpos($admin_pub_p1, 'ncMrActivatePublishConfirm') !== false
     && strpos($admin_pub_p1, 'data-nc-mr-pub-confirm-submit') !== false
     && strpos($admin_inbox_p1, "data-nc-mr-status-publish=\"1\"") !== false
-    && strpos($admin_inbox_p1, 'ncMrActivatePublishConfirm') !== false,
-    'OWNER status Publish activates preview + one Confirm (no browser confirm dialog)'
+    && strpos($admin_inbox_p1, 'ncMrActivatePublishConfirm') !== false
+    && strpos($admin_pub_p1, 'Review All') !== false
+    && strpos($admin_pub_p1, 'Restore Original Letter') !== false,
+    'OWNER status Publish activates preview + one Confirm; Review All remains nested (no extra publish gate)'
 );
 
 assert_true(

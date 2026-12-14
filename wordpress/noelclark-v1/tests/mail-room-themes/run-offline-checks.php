@@ -324,8 +324,10 @@ assert_true(
 assert_true(
     preg_match('/NOELCLARK_V1_MAIL_ROOM_SCHEMA_VERSION\s*=\s*4/', $schema) === 1
     && strpos($themes_schema, 'SCHEMA_VERSION') !== false
-    && strpos($functions, 'schema-v5-pending.php') === false,
-    'schema-4 baseline preserved; schema-5 remains unrequired from functions.php'
+    && strpos($functions, 'schema-v5-pending.php') !== false
+    && strpos($v5, 'does NOT hook init') !== false
+    && !preg_match('/add_action\s*\(\s*[\'"]init[\'"]/', $v5),
+    'schema-4 baseline preserved; schema-5 helpers load without auto-migrate'
 );
 
 echo "\n=== Capability / nonce / privacy static guards ===\n";

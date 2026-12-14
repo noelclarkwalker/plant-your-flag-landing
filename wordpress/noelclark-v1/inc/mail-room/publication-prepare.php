@@ -55,7 +55,7 @@ function noelclark_v1_mail_room_publication_row_load($mr_ref) {
             'SELECT s.id AS mr_id, s.letter_body, p.public_slug, p.draft_title, p.draft_body, '
             . 'p.draft_published_on, p.live_title, p.live_body, p.live_published_on, '
             . 'p.live_approval_mode, p.visibility, p.audience, p.unpublished_reason, '
-            . 'p.permission_hold_reason, p.approved_at'
+            . 'p.permission_hold_reason, p.approved_at, p.updated_at'
             . $extra . ' '
             . "FROM {$submissions} s "
             . "LEFT JOIN {$publications} p ON p.mr_id = s.id "
@@ -103,6 +103,7 @@ function noelclark_v1_mail_room_publication_row_load($mr_ref) {
             'audience',
             'unpublished_reason',
             'permission_hold_reason',
+            'updated_at',
         );
 
         foreach ($fields as $field) {

@@ -36,9 +36,12 @@ require get_template_directory() . '/inc/mail-room/rest-submit.php';
 require get_template_directory() . '/inc/mail-room/rest-questionnaire.php';
 require get_template_directory() . '/inc/mail-room/terms-display.php';
 require get_template_directory() . '/inc/mail-room/window-scenes.php';
+require get_template_directory() . '/inc/social/reactions.php';
+// Schema 5 helpers + private revision storage (no auto-migration; SCHEMA_VERSION stays 4).
+require get_template_directory() . '/inc/mail-room/publication-revisions.php';
+require get_template_directory() . '/inc/mail-room/schema-v5-pending.php';
 // Owner-facing status presentation (Unread/Read/Published/…); storage states unchanged.
 require get_template_directory() . '/inc/mail-room/owner-status.php';
-require get_template_directory() . '/inc/social/reactions.php';
 // Publication store writers + Phase 2A prepare must load on REST accept, not only wp-admin.
 require get_template_directory() . '/inc/mail-room/admin-publish.php';
 require get_template_directory() . '/inc/mail-room/publication-prepare.php';
