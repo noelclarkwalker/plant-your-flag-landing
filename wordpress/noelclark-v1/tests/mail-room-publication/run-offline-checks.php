@@ -46,6 +46,7 @@ $php_files = array(
 // Schema 5 helpers are part of the reconciled P2/P3 candidate (no auto-migrate).
 $php_files[] = $root . '/inc/mail-room/publication-revisions.php';
 $php_files[] = $root . '/inc/mail-room/schema-v5-pending.php';
+$php_files[] = $root . '/inc/mail-room/editorial-safeguards.php';
 // Parked Terms seeds: lint when present; do not require for prod1 runtime.
 $php_files_optional = array(
     $root . '/inc/mail-room/seed-submission-terms-prod3.php',
@@ -2876,7 +2877,9 @@ assert_true(
     && strpos($admin_inbox_p1, "'withdrawn'") !== false
     && strpos($admin_inbox_p1, "'on_hold'") !== false
     && strpos($admin_inbox_p1, 'fill="#E6C200"') !== false
-    && strpos($admin_inbox_p1, 'stroke="#FFFFFF"') !== false,
+    && strpos($admin_inbox_p1, 'stroke="#FFFFFF"') !== false
+    && strpos($admin_inbox_p1, "data-nc-mr-status-unpublish=\"1\"") !== false
+    && preg_match('/data-nc-mr-status-unpublish="1"[\s\S]{0,180}admin_status_icon\(\'unpublished\'\)/', $admin_inbox_p1) === 1,
     'OWNER Unpublished/Withdrawn/On Hold icons are visually distinct'
 );
 

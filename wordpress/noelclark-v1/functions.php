@@ -40,6 +40,7 @@ require get_template_directory() . '/inc/social/reactions.php';
 // Schema 5 helpers + private revision storage (no auto-migration; SCHEMA_VERSION stays 4).
 require get_template_directory() . '/inc/mail-room/publication-revisions.php';
 require get_template_directory() . '/inc/mail-room/schema-v5-pending.php';
+require get_template_directory() . '/inc/mail-room/editorial-safeguards.php';
 // Owner-facing status presentation (Unread/Read/Published/…); storage states unchanged.
 require get_template_directory() . '/inc/mail-room/owner-status.php';
 // Publication store writers + Phase 2A prepare must load on REST accept, not only wp-admin.

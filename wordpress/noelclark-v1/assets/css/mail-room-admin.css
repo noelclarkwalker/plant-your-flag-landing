@@ -717,6 +717,17 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin h1.nc-mr-adm
   outline-offset: 4px;
 }
 
+.nc-mr-admin .btn[hidden],
+.nc-mr-admin [hidden] {
+  display: none !important;
+}
+
+.nc-mr-admin:has(.nc-mr-admin__publication.is-publish-confirm) #nc-mr-pub-publish,
+.nc-mr-admin:has(.nc-mr-admin__publication.is-publish-confirm) [data-nc-mr-status-publish],
+.nc-mr-admin:has(.nc-mr-admin__publication.is-publish-confirm) [data-nc-mr-restore-publish] {
+  display: none !important;
+}
+
 .nc-mr-pub__confirm-text {
   margin: 0 0 10px;
   font-size: 14px;
@@ -2430,6 +2441,55 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-inbox
   cursor: pointer;
   font-size: 14px;
   line-height: 1.4;
+}
+
+.nc-mr-pub__scan,
+.nc-mr-pub__compare {
+  margin: 0;
+}
+
+.nc-mr-pub__scan-list {
+  margin: 8px 0 0;
+  padding: 0 0 0 18px;
+}
+
+.nc-mr-pub__scan-item {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--nc-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.nc-mr-pub__compare-body {
+  margin: 8px 0 0;
+  white-space: pre-wrap;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.nc-mr-pub__compare-body span {
+  white-space: pre-wrap;
+}
+
+.nc-mr-pub__compare-added {
+  background: #eef6ee;
+}
+
+.nc-mr-pub__compare-removed {
+  color: var(--nc-muted);
+  text-decoration: line-through;
+}
+
+.nc-mr-pub__compare-fields {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .nc-mr-pub__review-all {

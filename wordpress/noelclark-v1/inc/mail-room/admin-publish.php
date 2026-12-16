@@ -970,9 +970,63 @@ function noelclark_v1_mail_room_admin_handle_publication_approve() {
         return;
     }
 
+    $preflight = noelclark_v1_mail_room_admin_publication_current_view($mr_ref);
+
+    if (empty($preflight['ok'])) {
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
+    }
+
+    $pre_effective = isset($preflight['effective']) && is_array($preflight['effective'])
+        ? $preflight['effective']
+        : array('mode' => 'no', 'credit' => '');
+    $pre_mode   = isset($pre_effective['mode']) ? (string) $pre_effective['mode'] : 'no';
+    $pre_credit = isset($pre_effective['credit']) ? (string) $pre_effective['credit'] : '';
+
+    if ($pre_mode !== 'anonymous' && $pre_mode !== 'named') {
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'permission');
+    }
+
+    $posted_title = sanitize_text_field(noelclark_v1_mail_room_admin_post_string('draft_title'));
+    if ($posted_title === '') {
+        $posted_title = noelclark_v1_mail_room_publication_safe_title_fallback();
+    }
+    $posted_body_raw = isset($_POST['draft_body']) && is_string($_POST['draft_body'])
+        ? wp_unslash($_POST['draft_body'])
+        : '';
+    $posted_body_for_token = sanitize_textarea_field($posted_body_raw);
+    $posted_cdate = function_exists('noelclark_v1_mail_room_correspondence_date_normalize')
+        ? noelclark_v1_mail_room_correspondence_date_normalize(noelclark_v1_mail_room_admin_post_string('draft_correspondence_date'))
+        : '';
+    $posted_recipient = sanitize_text_field(noelclark_v1_mail_room_admin_post_string('draft_recipient_public'));
+    $token_payload = array(
+        'title'               => $posted_title,
+        'body'                => $posted_body_for_token,
+        'published_on'        => isset($loaded['state']['draft_published_on']) ? (string) $loaded['state']['draft_published_on'] : '',
+        'correspondence_date' => is_string($posted_cdate) ? $posted_cdate : '',
+        'recipient'           => $posted_recipient,
+        'permission_mode'     => $pre_mode,
+        'permission_credit'   => $pre_credit,
+        'visibility'          => isset($loaded['state']['visibility']) ? (string) $loaded['state']['visibility'] : '',
+        'protective_hold'     => isset($preflight['row']['protective_hold']) ? (string) $preflight['row']['protective_hold'] : '',
+        'withdrawal_status'   => isset($preflight['row']['withdrawal_request_status']) ? (string) $preflight['row']['withdrawal_request_status'] : '',
+        'updated_at'          => isset($loaded['state']['updated_at']) ? (string) $loaded['state']['updated_at'] : '',
+    );
+
+    if (
+        !function_exists('noelclark_v1_mail_room_publication_confirm_matches')
+        || !noelclark_v1_mail_room_publication_confirm_matches(
+            noelclark_v1_mail_room_admin_post_string('pub_confirm_token'),
+            $token_payload
+        )
+    ) {
+        noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'stale_confirm');
+    }
+
     // Publish must operate on the exact reviewed version. When draft fields are
     // posted with Publish, persist them first so unsaved redactions are not skipped.
-    $posted_body = noelclark_v1_mail_room_admin_post_string('draft_body');
+    $posted_body = isset($_POST['draft_body']) && is_string($_POST['draft_body'])
+        ? wp_unslash($_POST['draft_body'])
+        : '';
     $has_review_payload = array_key_exists('draft_body', $_POST) || array_key_exists('draft_title', $_POST);
 
     if ($has_review_payload) {
@@ -1800,6 +1854,7 @@ function noelclark_v1_mail_room_admin_render_publication_notice() {
         'recipient_ceiling' => 'That public recipient wording is not allowed under the writer’s recipient approval.',
         'revision_missing' => 'That saved version could not be found for this letter.',
         'conflict'     => 'This draft was changed in another window. Reload the letter and try again.',
+        'stale_confirm'=> 'The public version changed after preview. Review it again, then confirm.',
         'storage'      => 'The public version could not be saved.',
         'not_found'    => 'This letter could not be loaded.',
     );
@@ -2036,6 +2091,49 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
         && noelclark_v1_mail_room_publication_review_all_visible($review_choices);
     $selected_revision = sanitize_text_field(noelclark_v1_mail_room_admin_request_string('pub_rev'));
     $reviewing         = null;
+    $scan_fields = array(
+        'title'               => $draft_title,
+        'body'                => $draft_body,
+        'recipient'           => $preview_recipient,
+        'byline'              => $byline,
+        'correspondence_date' => $preview_cdate,
+    );
+    $scan = function_exists('noelclark_v1_mail_room_editorial_scan_public_fields')
+        ? noelclark_v1_mail_room_editorial_scan_public_fields($scan_fields, $row, $exposure_mode)
+        : array('count' => 0, 'summary' => '', 'findings' => array());
+    $compare_ops = function_exists('noelclark_v1_mail_room_editorial_compare_text')
+        ? noelclark_v1_mail_room_editorial_compare_text($letter_body, $draft_body)
+        : array();
+    $compare_fields = function_exists('noelclark_v1_mail_room_editorial_compare_fields')
+        ? noelclark_v1_mail_room_editorial_compare_fields(
+            array(
+                'title'               => '',
+                'recipient'           => isset($row['recipient_original']) ? (string) $row['recipient_original'] : '',
+                'correspondence_date' => isset($row['correspondence_date']) ? (string) $row['correspondence_date'] : '',
+                'byline'              => '',
+            ),
+            $scan_fields
+        )
+        : array();
+    $confirm_payload = array(
+        'title'               => $draft_title,
+        'body'                => $draft_body,
+        'published_on'        => isset($state['draft_published_on']) ? (string) $state['draft_published_on'] : '',
+        'correspondence_date' => $preview_cdate,
+        'recipient'           => $v5_ready ? ($draft_recipient !== '' ? $draft_recipient : $current_public_recipient) : '',
+        'permission_mode'     => $exposure_mode,
+        'permission_credit'   => $exposure_credit,
+        'visibility'          => isset($state['visibility']) ? (string) $state['visibility'] : '',
+        'protective_hold'     => isset($row['protective_hold']) ? (string) $row['protective_hold'] : '',
+        'withdrawal_status'   => isset($row['withdrawal_request_status']) ? (string) $row['withdrawal_request_status'] : '',
+        'updated_at'          => isset($state['updated_at']) ? (string) $state['updated_at'] : '',
+    );
+    $confirm_token = function_exists('noelclark_v1_mail_room_publication_confirm_fingerprint')
+        ? noelclark_v1_mail_room_publication_confirm_fingerprint($confirm_payload)
+        : '';
+    $safeguard_needles = function_exists('noelclark_v1_mail_room_editorial_identity_needles')
+        ? noelclark_v1_mail_room_editorial_identity_needles($row, $exposure_mode)
+        : array();
 
     if ($show_review_all && $selected_revision !== '') {
         $resolved_review = noelclark_v1_mail_room_publication_revision_resolve(
@@ -2197,6 +2295,66 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                         >Save edits</button>
                     </form>
 
+                    <?php if (!$ephemeral) : ?>
+                        <div class="nc-mr-pub__scan" id="nc-mr-pub-scan">
+                            <p class="eyebrow">Identifying details</p>
+                            <p class="nc-mr-pub__preview-note"><?php echo esc_html((string) $scan['summary']); ?></p>
+                            <?php if (!empty($scan['findings'])) : ?>
+                                <ul class="nc-mr-pub__scan-list">
+                                    <?php foreach ($scan['findings'] as $finding) : ?>
+                                        <li><?php echo esc_html((string) $finding['label'] . ' in ' . (string) $finding['where'] . ': ' . (string) $finding['excerpt']); ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                        </div>
+                        <details class="nc-mr-pub__compare">
+                            <summary>Compare with original letter</summary>
+                            <p class="nc-mr-pub__preview-note">Read-only comparison. This does not change the draft or the published letter.</p>
+                            <?php if (!empty($compare_fields)) : ?>
+                                <ul class="nc-mr-pub__compare-fields">
+                                    <?php foreach ($compare_fields as $change) : ?>
+                                        <li><?php echo esc_html((string) $change['field'] . ': ' . (string) $change['original'] . ' → ' . (string) $change['edited']); ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                            <div class="nc-mr-pub__compare-body"><?php
+                                foreach ($compare_ops as $op) {
+                                    $text = esc_html((string) $op['text']);
+                                    if ($op['type'] === 'added') {
+                                        echo '<span class="nc-mr-pub__compare-added">' . $text . '</span>';
+                                    } elseif ($op['type'] === 'removed') {
+                                        echo '<span class="nc-mr-pub__compare-removed">' . $text . '</span>';
+                                    } else {
+                                        echo $text;
+                                    }
+                                }
+                            ?></div>
+                        </details>
+                        <script>
+                        window.noelclarkV1MailRoomAdminSafeguards = <?php
+                            echo wp_json_encode(
+                                array(
+                                    'title'             => $draft_title,
+                                    'body'              => $draft_body,
+                                    'recipient'         => $preview_recipient,
+                                    'recipientInput'    => $v5_ready ? ($draft_recipient !== '' ? $draft_recipient : $current_public_recipient) : '',
+                                    'byline'            => $byline,
+                                    'correspondenceDate'=> $preview_cdate,
+                                    'publishedOn'       => isset($state['draft_published_on']) ? (string) $state['draft_published_on'] : '',
+                                    'permissionMode'    => $exposure_mode,
+                                    'permissionCredit'  => $exposure_credit,
+                                    'visibility'        => isset($state['visibility']) ? (string) $state['visibility'] : '',
+                                    'protectiveHold'    => isset($row['protective_hold']) ? (string) $row['protective_hold'] : '',
+                                    'withdrawalStatus'  => isset($row['withdrawal_request_status']) ? (string) $row['withdrawal_request_status'] : '',
+                                    'updatedAt'         => isset($state['updated_at']) ? (string) $state['updated_at'] : '',
+                                    'needles'           => $safeguard_needles,
+                                ),
+                                JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+                            );
+                        ?>;
+                        </script>
+                    <?php endif; ?>
+
                     <details class="nc-mr-pub__recovery"<?php echo ($show_review_all && $reviewing !== null) ? ' open' : ''; ?>>
                         <summary>Restore Original Letter</summary>
                         <p class="nc-mr-pub__preview-note">Undo all edits and return to the letter as it was originally submitted. If the letter has already been published, the published version will remain unchanged.</p>
@@ -2304,7 +2462,7 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
 
         <?php if ($can_approve) : ?>
             <div class="nc-mr-pub__confirm" hidden data-nc-mr-pub-confirm>
-                <p class="nc-mr-pub__confirm-text"><?php echo esc_html('Preview the public version above. Edit the public text if needed, then confirm. Cancel leaves the live letter unchanged.'); ?></p>
+                <p class="nc-mr-pub__confirm-text"><?php echo esc_html('Preview the public version above. Confirm publishes this exact version. Cancel leaves the live letter unchanged.'); ?></p>
                 <div class="nc-mr-admin__status-confirm-actions">
                     <button type="button" class="btn" data-nc-mr-pub-confirm-submit><?php echo esc_html($publish_action['confirm']); ?></button>
                     <button type="button" class="btn ghost" data-nc-mr-pub-confirm-cancel><?php echo esc_html('Cancel'); ?></button>
@@ -2325,6 +2483,7 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                     <input type="hidden" name="draft_correspondence_date" value="">
                 <?php endif; ?>
                 <textarea class="nc-mr-pub__approve-body" name="draft_body" hidden><?php echo esc_textarea($draft_body); ?></textarea>
+                <input type="hidden" name="pub_confirm_token" id="nc-mr-pub-confirm-token" value="<?php echo esc_attr($confirm_token); ?>">
                 <button type="submit" class="btn" id="nc-mr-pub-publish" hidden><?php echo esc_html($publish_action['label']); ?></button>
             </form>
             <script>
@@ -2394,12 +2553,26 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                   }
                   if (submit) {
                     event.preventDefault();
-                    sync();
-                    if (typeof form.requestSubmit === "function") {
-                      form.requestSubmit();
-                    } else {
-                      form.submit();
+                    if (submit.getAttribute("data-nc-mr-busy") === "1") {
+                      return;
                     }
+                    submit.setAttribute("data-nc-mr-busy", "1");
+                    sync();
+                    var ready = (typeof window.ncMrPreparePublishConfirm === "function")
+                      ? window.ncMrPreparePublishConfirm()
+                      : Promise.resolve(true);
+                    ready.then(function (ok) {
+                      if (!ok) {
+                        submit.removeAttribute("data-nc-mr-busy");
+                        return;
+                      }
+                      form.setAttribute("data-nc-mr-confirm-ready", "1");
+                      if (typeof form.requestSubmit === "function") {
+                        form.requestSubmit();
+                      } else {
+                        form.submit();
+                      }
+                    });
                   }
                 });
               }

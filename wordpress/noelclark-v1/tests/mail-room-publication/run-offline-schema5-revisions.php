@@ -251,9 +251,11 @@ assert_true(
 );
 
 assert_true(
-    strpos($admin_publish, 'Identifying-detail') === false
-    && strpos($admin_publish, 'final publication confirmation') === false,
-    'SCOPE P4 scanner/confirm gate not implemented here'
+    strpos($admin_publish, 'pub_confirm_token') !== false
+    && strpos($admin_publish, 'stale_confirm') !== false
+    && strpos($admin_publish, 'Compare with original letter') !== false
+    && is_file($root . '/inc/mail-room/editorial-safeguards.php'),
+    'SCOPE P4 safeguards are integrated without a separate confirm stage'
 );
 
 echo "\n=== SQLite synthetic Schema 5 migration ===\n";

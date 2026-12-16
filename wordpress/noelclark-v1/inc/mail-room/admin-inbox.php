@@ -110,6 +110,13 @@ function noelclark_v1_mail_room_admin_enqueue($hook_suffix) {
                 'assetBase' => trailingslashit($theme_uri) . 'assets/',
             )
         );
+        wp_enqueue_script(
+            'noelclark-v1-mail-room-admin-safeguards',
+            $theme_uri . '/assets/js/mail-room-admin-safeguards.js',
+            array(),
+            noelclark_v1_asset_version('assets/js/mail-room-admin-safeguards.js'),
+            true
+        );
     }
 
     wp_enqueue_style(
@@ -4215,7 +4222,7 @@ function noelclark_v1_mail_room_admin_render_status_editor($row, $parsed, $event
                 <?php endif; ?>
                 <?php if ($can_unpublish) : ?>
                     <button type="button" class="nc-mr-admin__status-option nc-mr-admin__status-option--unpublish" role="menuitem" data-nc-mr-status-unpublish="1">
-                        <?php echo noelclark_v1_mail_room_admin_status_icon('published'); ?>
+                        <?php echo noelclark_v1_mail_room_admin_status_icon('unpublished'); ?>
                         <span><?php echo esc_html('Unpublish'); ?></span>
                     </button>
                 <?php endif; ?>

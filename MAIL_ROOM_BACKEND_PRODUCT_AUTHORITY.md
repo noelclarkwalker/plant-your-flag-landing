@@ -1154,7 +1154,13 @@ The private inbox must support practical retrieval/filtering such as:
 - MR reference ID
 - publication history / availability where needed to retrieve historical records without exposing internal storage states as everyday status
 
-**Letter-first hierarchy:** The letter and Public version remain primary. Do not introduce a new permanent administrative dashboard or redesign the existing visual identity. Upcoming advisory editorial tools (identifying-detail check; original-versus-edited comparison; exact-version confirmation) integrate into the existing Public version / editing experience and must not add mandatory confirmation stages beyond the single Publish confirm.
+**Letter-first hierarchy:** The letter and Public version remain primary. Do not introduce a new permanent administrative dashboard or redesign the existing visual identity. Advisory editorial tools (identifying-detail check; original-versus-edited comparison; exact-version confirmation) integrate into the existing Public version / editing experience and must not add mandatory confirmation stages beyond the single Publish confirm.
+
+**Identifying-detail check (advisory):** Scan public-facing fields locally. Warnings do not redact, publish, or claim that a letter is free of identifiers. The owner remains the editorial decision-maker.
+
+**Original-versus-edited comparison:** Read-only and private. Preserve paragraph breaks. Do not show the generic default title **A letter** as a comparison change.
+
+**Exact-version confirmation:** Publish, Publish Changes, and Republish still use one confirmation. While that confirmation strip is active, hide the ordinary publication action so only Confirm and Cancel remain. Cancel restores the ordinary action.
 
 ---
 

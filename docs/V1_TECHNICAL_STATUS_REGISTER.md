@@ -258,6 +258,20 @@ Development schema advanced to **5** on `WP Engine Development` only. Active Ter
 
 **Owner-verified vs automated/database:** Owner browser checks cover Review All interaction. Offline suites and read-only SQL cover code contracts, revision preservation, and original/live hashes. These are not substitutes for each other.
 
+### Mail Room P4 editorial privacy safeguards (Dec 16, 2026)
+
+Schema remains **5**. Active Terms **prod1**. Prod5 parked. No additional migration.
+
+| Layer | Status |
+|---|---|
+| Advisory identifying-detail detection, click-to-locate, read-only original comparison, exact-version confirm | **Deployed to Development** |
+| Owner browser verification on synthetic letter DEVTEST-YEL-1210 | **PASS (scoped)** — detection flagged the synthetic name; click selected editor text; save updated draft; comparison showed removal; Publish Changes accessible; success message **Published changes. The public letter now shows this confirmed version.** |
+| Database verification after owner Publish Changes | **PASS** — live matches confirmed draft; synthetic name absent from live; original hash unchanged; `publication_snapshot` recorded; prior revisions intact; new `publication_approved` at 2026-12-16 07:06:25 UTC (2:06 AM ET) |
+| Confirm strip hides ordinary Publish / Publish Changes / Republish | **Implemented** in this checkpoint |
+| Offline regressions | **PASS** — P4, publication, Schema 5, MariaDB synth, Themes, Notify, SEO |
+
+**Owner-verified vs automated/database:** The success message is owner-observed UI. Live/draft/snapshot/history facts above are read-only database checks. Neither replaces the other.
+
 ### Mail Room publication + status/availability (Dec 13, 2026)
 
 | Layer | Status |
