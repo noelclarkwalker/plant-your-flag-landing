@@ -78,11 +78,11 @@ function noelclark_v1_mail_room_owner_status_icon_key($owner_status) {
         case NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_PUBLISHED:
             return 'published';
         case NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_UNPUBLISHED:
-            return 'not_selected';
+            return 'unpublished';
         case NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_WITHDRAWN:
-            return 'not_selected';
+            return 'withdrawn';
         case NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_ON_HOLD:
-            return 'selected';
+            return 'on_hold';
         default:
             return 'reviewed';
     }

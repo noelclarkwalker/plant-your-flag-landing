@@ -507,7 +507,9 @@ Canonical stored editorial statuses remain for provenance and historical records
 
 **Opening → Read:** When the owner opens a letter whose stored status is NEW, the system **automatically** records REVIEWED (owner-facing Read). This is not publication and does not change operative permission.
 
-**Admin interaction:** The existing status icon remains the control. Clicking it reveals actions appropriate to the current owner-facing status and sharing permission (Publish / Unpublish / Republish; resolve author requests or holds where relevant). Do not offer actions that violate operative sharing permissions. Publish and Republish navigate to the existing Public version surface for preview and **one** final confirmation — not a separate approval screen or mandatory Selected stage. No adjacent Public Availability control is placed beside the status icon.
+**Admin interaction:** The existing status icon remains the control. Clicking it reveals actions appropriate to the current owner-facing status and sharing permission (Publish / Publish Changes / Unpublish / Republish; resolve author requests or holds where relevant). Do not offer actions that violate operative sharing permissions. Publish, Publish Changes, and Republish navigate to the existing Public version surface for preview and **one** final confirmation — not a separate approval screen or mandatory Selected stage. No adjacent Public Availability control is placed beside the status icon.
+
+**Status icons (everyday surfaces):** Unpublished keeps the existing red X. Withdrawn uses a red background with a white return/undo arrow. On Hold uses a yellow background with a black pause symbol. Unpublished and Withdrawn must remain visually distinct on inbox cards, filters, and letter status controls. Icon size and surrounding visual styling stay unchanged.
 
 ---
 
@@ -556,7 +558,9 @@ NOT SELECTED → PUBLISHED
 | **\* → PUBLISHED** (via Publish confirm) | Direct publication for eligible letters; no Selected gate. |
 | **Legacy SELECTED / NOT SELECTED paths** | Preserve historical records and reconsideration without everyday UI burden. |
 
-From owner-facing **Published**, the status icon offers **Unpublish** (availability change) rather than editorial rollback. From **Unpublished** (when sharing still allows), the icon offers **Republish** into the same Public version confirm flow.
+From owner-facing **Published**, the status icon offers **Publish Changes** (update the live public version after the existing single confirmation) and **Unpublish** (availability change) rather than editorial rollback. From **Unpublished** (when sharing still allows), the icon offers **Republish** into the same Public version confirm flow. First-time publication remains **Publish**. **Save edits** stores a private draft and must not replace the live public letter. Owner-facing **Published** continues to reflect current public availability even while unpublished draft changes exist.
+
+**Review All (private):** Nested under Restore Original Letter. Dropdown label **Letter versions**. Explanation: **Preview previous versions without changing the published letter.** Migration-captured drafts use **Saved draft · [capture date]** from the recorded revision timestamp. Migration-captured live copies use **Published version · [capture date]**. Restoration confirmation is unchanged.
 
 ---
 

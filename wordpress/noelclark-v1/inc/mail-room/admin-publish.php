@@ -37,6 +37,38 @@ function noelclark_v1_mail_room_admin_publication_date($raw) {
 }
 
 /**
+ * Owner-facing publication action for the current public availability.
+ *
+ * @param string $visibility Stored publication visibility.
+ * @return array{label: string, confirm: string, success: string}
+ */
+function noelclark_v1_mail_room_admin_publication_owner_action($visibility) {
+    $visibility = trim((string) $visibility);
+
+    if ($visibility === 'approved') {
+        return array(
+            'label'   => 'Publish Changes',
+            'confirm' => 'Confirm publish changes',
+            'success' => 'changes_published',
+        );
+    }
+
+    if ($visibility === 'unpublished') {
+        return array(
+            'label'   => 'Republish',
+            'confirm' => 'Confirm republish',
+            'success' => 'republished',
+        );
+    }
+
+    return array(
+        'label'   => 'Publish',
+        'confirm' => 'Confirm publish',
+        'success' => 'approved',
+    );
+}
+
+/**
  * Whether pending schema v5 publication presentation columns exist.
  *
  * @return bool
@@ -1165,7 +1197,10 @@ function noelclark_v1_mail_room_admin_handle_publication_approve() {
         noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'error', 'storage');
     }
 
-    noelclark_v1_mail_room_admin_publication_redirect($mr_ref, 'approved');
+    $success = noelclark_v1_mail_room_admin_publication_owner_action(
+        isset($loaded['state']['visibility']) ? (string) $loaded['state']['visibility'] : ''
+    );
+    noelclark_v1_mail_room_admin_publication_redirect($mr_ref, $success['success']);
 }
 
 /**
@@ -1726,7 +1761,19 @@ function noelclark_v1_mail_room_admin_render_publication_notice() {
     }
 
     if ($saved === 'approved') {
-        noelclark_v1_mail_room_admin_notice('success', 'Approved and published. This version is now available in the public Contemporary Mail Room.');
+        noelclark_v1_mail_room_admin_notice('success', 'Published. This version is now available in the public Contemporary Mail Room.');
+
+        return;
+    }
+
+    if ($saved === 'changes_published') {
+        noelclark_v1_mail_room_admin_notice('success', 'Published changes. The public letter now shows this confirmed version.');
+
+        return;
+    }
+
+    if ($saved === 'republished') {
+        noelclark_v1_mail_room_admin_notice('success', 'Republished. This version is now available in the public Contemporary Mail Room.');
 
         return;
     }
@@ -1929,6 +1976,9 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
         ? noelclark_v1_mail_room_admin_eastern_parts($removed['created_at'])
         : null;
     $is_live_published = ((string) $state['visibility'] === 'approved');
+    $publish_action    = noelclark_v1_mail_room_admin_publication_owner_action(
+        isset($state['visibility']) ? (string) $state['visibility'] : ''
+    );
     $v5_ready          = noelclark_v1_mail_room_admin_publication_v5_columns_ready();
     $schema4_live_lock = $is_live_published && !$v5_ready;
     $writer_choice     = isset($row['recipient_display_choice']) && $row['recipient_display_choice'] !== null
@@ -2165,7 +2215,7 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                         <?php if ($show_review_all) : ?>
                             <details class="nc-mr-pub__review-all"<?php echo ($reviewing !== null) ? ' open' : ''; ?>>
                                 <summary>Review All</summary>
-                                <p class="nc-mr-pub__preview-note">Private review only. Choosing a version does not change the draft or the live public letter until you restore it.</p>
+                                <p class="nc-mr-pub__preview-note">Preview previous versions without changing the published letter.</p>
                                 <form class="nc-mr-pub__review-pick" method="get" action="">
                                     <input type="hidden" name="page" value="<?php echo esc_attr(NOELCLARK_V1_MAIL_ROOM_ADMIN_PAGE_SLUG); ?>">
                                     <input type="hidden" name="mr" value="<?php echo esc_attr($mr_ref); ?>">
@@ -2186,7 +2236,7 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                                         echo '<input type="hidden" name="' . esc_attr((string) $ctx_key) . '" value="' . esc_attr((string) $ctx_value) . '">';
                                     }
                                     ?>
-                                    <label class="eyebrow" for="nc-mr-pub-rev">Saved versions</label>
+                                    <label class="eyebrow" for="nc-mr-pub-rev">Letter versions</label>
                                     <select id="nc-mr-pub-rev" name="pub_rev" onchange="this.form.submit()">
                                         <option value=""><?php echo esc_html('Choose a version…'); ?></option>
                                         <?php foreach ($review_choices as $choice) : ?>
@@ -2204,8 +2254,14 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                                 <?php if (is_array($reviewing)) : ?>
                                     <div class="nc-mr-pub__review-panel" aria-live="polite">
                                         <p class="eyebrow"><?php echo esc_html((string) $reviewing['label']); ?></p>
-                                        <?php if (trim((string) $reviewing['title']) !== '') : ?>
-                                            <p class="nc-mr-pub__preview-title"><?php echo esc_html((string) $reviewing['title']); ?></p>
+                                        <?php
+                                        $review_title = trim((string) $reviewing['title']);
+                                        $generic_title = function_exists('noelclark_v1_mail_room_publication_safe_title_fallback')
+                                            ? noelclark_v1_mail_room_publication_safe_title_fallback()
+                                            : 'A letter';
+                                        if ($review_title !== '' && strcasecmp($review_title, $generic_title) !== 0) :
+                                            ?>
+                                            <p class="nc-mr-pub__preview-title"><?php echo esc_html($review_title); ?></p>
                                         <?php endif; ?>
                                         <?php if ($v5_ready && trim((string) $reviewing['recipient_public']) !== '') : ?>
                                             <p class="nc-mr-pub__preview-note"><?php echo esc_html('Recipient: ' . (string) $reviewing['recipient_public']); ?></p>
@@ -2250,7 +2306,7 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
             <div class="nc-mr-pub__confirm" hidden data-nc-mr-pub-confirm>
                 <p class="nc-mr-pub__confirm-text"><?php echo esc_html('Preview the public version above. Edit the public text if needed, then confirm. Cancel leaves the live letter unchanged.'); ?></p>
                 <div class="nc-mr-admin__status-confirm-actions">
-                    <button type="button" class="btn" data-nc-mr-pub-confirm-submit><?php echo esc_html($label === 'Published' || (string) $state['visibility'] === 'unpublished' ? 'Confirm republish' : 'Confirm publish'); ?></button>
+                    <button type="button" class="btn" data-nc-mr-pub-confirm-submit><?php echo esc_html($publish_action['confirm']); ?></button>
                     <button type="button" class="btn ghost" data-nc-mr-pub-confirm-cancel><?php echo esc_html('Cancel'); ?></button>
                 </div>
             </div>
@@ -2269,7 +2325,7 @@ function noelclark_v1_mail_room_admin_render_publication($row, $view, $parsed, $
                     <input type="hidden" name="draft_correspondence_date" value="">
                 <?php endif; ?>
                 <textarea class="nc-mr-pub__approve-body" name="draft_body" hidden><?php echo esc_textarea($draft_body); ?></textarea>
-                <button type="submit" class="btn" id="nc-mr-pub-publish" hidden><?php echo esc_html('Publish'); ?></button>
+                <button type="submit" class="btn" id="nc-mr-pub-publish" hidden><?php echo esc_html($publish_action['label']); ?></button>
             </form>
             <script>
             (function () {

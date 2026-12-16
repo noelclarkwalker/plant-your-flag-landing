@@ -2869,6 +2869,34 @@ assert_true(
 );
 
 assert_true(
+    noelclark_v1_mail_room_owner_status_icon_key(NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_UNPUBLISHED) === 'unpublished'
+    && noelclark_v1_mail_room_owner_status_icon_key(NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_WITHDRAWN) === 'withdrawn'
+    && noelclark_v1_mail_room_owner_status_icon_key(NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_ON_HOLD) === 'on_hold'
+    && strpos($admin_inbox_p1, "'unpublished'") !== false
+    && strpos($admin_inbox_p1, "'withdrawn'") !== false
+    && strpos($admin_inbox_p1, "'on_hold'") !== false
+    && strpos($admin_inbox_p1, 'fill="#E6C200"') !== false
+    && strpos($admin_inbox_p1, 'stroke="#FFFFFF"') !== false,
+    'OWNER Unpublished/Withdrawn/On Hold icons are visually distinct'
+);
+
+assert_true(
+    strpos($admin_pub_p1, "return array(\n            'label'   => 'Publish Changes'") !== false
+    && strpos($admin_pub_p1, "'confirm' => 'Confirm publish changes'") !== false
+    && strpos($admin_pub_p1, "'label'   => 'Republish'") !== false
+    && strpos($admin_pub_p1, "'confirm' => 'Confirm republish'") !== false
+    && strpos($admin_pub_p1, "'label'   => 'Publish'") !== false
+    && strpos($admin_pub_p1, "'confirm' => 'Confirm publish'") !== false
+    && strpos($admin_inbox_p1, 'Publish Changes') !== false
+    && strpos($admin_pub_p1, 'Save edits') !== false
+    && strpos($admin_pub_p1, 'Letter versions') !== false
+    && strpos($admin_pub_p1, 'Preview previous versions without changing the published letter.') !== false
+    && strpos($admin_pub_p1, 'changes_published') !== false
+    && strpos($admin_pub_p1, 'republished') !== false,
+    'OWNER publication actions are context-aware; Review All wording updated'
+);
+
+assert_true(
     strpos($admin_inbox_p1, 'Confirm unpublish') !== false
     && strpos($admin_inbox_p1, 'Optional reason') !== false
     && strpos($admin_inbox_p1, 'required maxlength="500" placeholder="<?php echo esc_attr(\'Why this is being unpublished\')') === false,

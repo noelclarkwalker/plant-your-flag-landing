@@ -242,6 +242,22 @@ Owner-approved functional simplification of the private admin experience.
 
 **Excluded from this commit (remain local pending):** Schema 5 / revision storage / Review All migrator wiring; commercial / prod5 Terms seeds and allowlist; unrelated UX prototypes and backups.
 
+### Mail Room Schema 5 + Review All (Dec 14–16, 2026)
+
+Development schema advanced to **5** on `WP Engine Development` only. Active Terms remain **prod1**. Prod5 remains parked. Staging/Production were not migrated.
+
+| Layer | Status |
+|---|---|
+| Schema 5 helpers + explicit WP-CLI migrator (no `init` auto-migrate) | **Deployed to Development** at checkpoint `6745727` |
+| Hosted Schema 5 migration | **Completed** Dec 14, 2026 ~8:15 PM ET — option **5**; five presentation columns; InnoDB `mr_publication_revisions` |
+| Migration-time revision seed | **Recorded** — 3 `migration_existing_draft` + 1 `migration_existing_live` |
+| Review All nested in Restore Original Letter | **Owner verified** Dec 16, 2026 — dropdown, private preview, save-creates-version, previous versions remain, restore-to-draft, confirmation + success |
+| Original / live isolation after owner Review All session | **Database-verified** (read-only) — published live still matches migration-captured draft; intervening `draft_save` remains and differs from original/live/current draft; no new `publication_approved` event after the Dec 14 publish |
+| Icon / Review All wording / publication-label corrections | **Deployed to Development** — 4/4 remote SHA MATCH; backup `backups/dev-mail-room-20261216-0135ET-review-all-corrections/`. Runtime WP-CLI: labels use recorded capture dates; Publish / Publish Changes / Republish wording present. Authenticated owner re-check of the corrected icons/labels **not** claimed in this turn. |
+| Commercial / prod5 Terms | **Not included / not activated** |
+
+**Owner-verified vs automated/database:** Owner browser checks cover Review All interaction. Offline suites and read-only SQL cover code contracts, revision preservation, and original/live hashes. These are not substitutes for each other.
+
 ### Mail Room publication + status/availability (Dec 13, 2026)
 
 | Layer | Status |

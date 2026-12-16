@@ -130,9 +130,27 @@ $choices = noelclark_v1_mail_room_publication_revision_review_choices('Original 
 assert_true(count($choices) === 2, 'REVIEW dedupes identical stored content');
 assert_true(noelclark_v1_mail_room_publication_review_all_visible($choices), 'REVIEW All visible with original + distinct save');
 assert_true(
-    strpos(noelclark_v1_mail_room_publication_revision_label(NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_MIGRATE_DRAFT, ''), 'Schema 5 migration') !== false
-    && strpos(noelclark_v1_mail_room_publication_revision_label(NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_PUBLISHED, '2026-12-14 12:00:00'), 'Published') !== false,
-    'REVIEW labels are owner-readable'
+    noelclark_v1_mail_room_publication_revision_label(
+        NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_MIGRATE_DRAFT,
+        '2026-12-15 01:16:00'
+    ) === 'Saved draft · Eastern:2026-12-15 01:16:00'
+    && noelclark_v1_mail_room_publication_revision_label(
+        NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_DRAFT,
+        '2026-12-16 06:24:28'
+    ) === 'Saved draft · Eastern:2026-12-16 06:24:28'
+    && noelclark_v1_mail_room_publication_revision_label(
+        NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_MIGRATE_LIVE,
+        '2026-12-15 01:16:00'
+    ) === 'Published version · Eastern:2026-12-15 01:16:00'
+    && strpos(
+        noelclark_v1_mail_room_publication_revision_label(NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_MIGRATE_DRAFT, '2026-12-15 01:16:00'),
+        'Schema 5'
+    ) === false
+    && strpos(
+        noelclark_v1_mail_room_publication_revision_label(NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_PUBLISHED, '2026-12-14 12:00:00'),
+        'Published'
+    ) !== false,
+    'REVIEW labels use capture dates without technical migration wording'
 );
 
 $resolved_bad = noelclark_v1_mail_room_publication_revision_resolve(1, 'Original', 'not-a-ref');
@@ -378,9 +396,11 @@ assert_true(
     && strpos($admin_publish, 'Restore original into draft') !== false
     && strpos($admin_publish, 'Review All') !== false
     && strpos($admin_publish, 'nc-mr-pub__review-all') !== false
-    && strpos($admin_publish, 'Selecting a version') === false // copy uses "Choosing a version"
-    && strpos($admin_publish, 'Choosing a version does not change the draft') !== false
-    && strpos($admin_publish, 'Restore this version into draft') !== false,
+    && strpos($admin_publish, 'Letter versions') !== false
+    && strpos($admin_publish, 'Saved versions') === false
+    && strpos($admin_publish, 'Preview previous versions without changing the published letter.') !== false
+    && strpos($admin_publish, 'Restore this version into draft') !== false
+    && strpos($admin_publish, 'Copy this version into the draft?') !== false,
     'UI Restore Original section nests Review All correctly'
 );
 

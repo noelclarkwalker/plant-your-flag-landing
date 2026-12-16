@@ -131,19 +131,18 @@ function noelclark_v1_mail_room_publication_revision_label($kind, $created_at) {
     }
 
     if ($kind === NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_PUBLISHED) {
-        return $when !== '' ? ('Published — ' . $when) : 'Published version';
+        return $when !== '' ? ('Published · ' . $when) : 'Published version';
     }
 
-    if ($kind === NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_DRAFT) {
-        return $when !== '' ? ('Saved draft — ' . $when) : 'Saved draft';
-    }
-
-    if ($kind === NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_MIGRATE_DRAFT) {
-        return 'Existing draft at Schema 5 migration';
+    if (
+        $kind === NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_DRAFT
+        || $kind === NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_MIGRATE_DRAFT
+    ) {
+        return $when !== '' ? ('Saved draft · ' . $when) : 'Saved draft';
     }
 
     if ($kind === NOELCLARK_V1_MAIL_ROOM_REVISION_KIND_MIGRATE_LIVE) {
-        return 'Existing published version at Schema 5 migration';
+        return $when !== '' ? ('Published version · ' . $when) : 'Published version';
     }
 
     if ($kind === NOELCLARK_V1_MAIL_ROOM_REVISION_ORIGINAL || $kind === 'original') {

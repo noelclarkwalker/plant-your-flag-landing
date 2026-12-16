@@ -1448,6 +1448,14 @@ function noelclark_v1_mail_room_admin_status_icon($stored) {
             . '<path d="M7.2 17.8 L14.2 25.4 L27 8.6" stroke="#000100" stroke-width="3.6"/>',
         'not_selected' => '<rect width="34" height="34" rx="2" fill="#9E1B1B"/>'
             . '<path d="M8.2 8.2 L25.8 25.8 M25.8 8.2 L8.2 25.8" stroke="#000100" stroke-width="3.6"/>',
+        'unpublished'  => '<rect width="34" height="34" rx="2" fill="#9E1B1B"/>'
+            . '<path d="M8.2 8.2 L25.8 25.8 M25.8 8.2 L8.2 25.8" stroke="#000100" stroke-width="3.6"/>',
+        'withdrawn'    => '<rect width="34" height="34" rx="2" fill="#9E1B1B"/>'
+            . '<path d="M12.4 12.2 H22.2 A6.4 6.4 0 1 1 15.8 24.8" stroke="#FFFFFF" stroke-width="2.6"/>'
+            . '<path d="M12.4 12.2 L16.6 8.6 M12.4 12.2 L16.4 16.2" stroke="#FFFFFF" stroke-width="2.6"/>',
+        'on_hold'      => '<rect width="34" height="34" rx="2" fill="#E6C200"/>'
+            . '<rect x="11.2" y="9.2" width="3.6" height="15.6" rx="0.8" fill="#000100"/>'
+            . '<rect x="19.2" y="9.2" width="3.6" height="15.6" rx="0.8" fill="#000100"/>',
         'published'    => '<path d="M17 8.2 V2.2 M13.2 5.8 L17 2 L20.8 5.8" stroke="#000100" stroke-width="1.75"/>'
             . '<path d="M6 17.4 H28 V30.4 H6 Z" stroke="#000100" stroke-width="1.5"/>'
             . '<path d="M6 17.4 L11.2 12.9 H22.8 L28 17.4" stroke="#000100" stroke-width="1.5"/>'
@@ -4174,6 +4182,7 @@ function noelclark_v1_mail_room_admin_render_status_editor($row, $parsed, $event
         $owner === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_UNPUBLISHED
         || ($owner === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_READ && $visibility === 'unpublished')
     );
+    $can_publish_changes = $share_ok && ($owner === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_PUBLISHED);
     $can_unpublish = ($owner === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_PUBLISHED);
     $pending_withdrawal = (
         isset($row['withdrawal_request_status'])
@@ -4183,8 +4192,8 @@ function noelclark_v1_mail_room_admin_render_status_editor($row, $parsed, $event
     $pending_permission = !empty($row['pending_permission_request']);
     $on_hold = ($owner === NOELCLARK_V1_MAIL_ROOM_OWNER_STATUS_ON_HOLD);
     $can_resolve_request = ($pending_withdrawal || $pending_permission || $on_hold);
-    $has_actions = ($can_publish || $can_republish || $can_unpublish || $can_resolve_request);
-    $publish_label = $can_republish ? 'Republish' : 'Publish';
+    $has_actions = ($can_publish || $can_republish || $can_publish_changes || $can_unpublish || $can_resolve_request);
+    $publish_label = $can_publish_changes ? 'Publish Changes' : ($can_republish ? 'Republish' : 'Publish');
     ?>
     <div class="nc-mr-admin__status-editor" data-nc-mr-status-editor>
         <p class="eyebrow" id="nc-mr-editorial-label">Status</p>
@@ -4198,7 +4207,7 @@ function noelclark_v1_mail_room_admin_render_status_editor($row, $parsed, $event
             </summary>
             <?php if ($has_actions) : ?>
             <div class="nc-mr-admin__status-panel" role="menu" aria-label="<?php echo esc_attr('Status actions'); ?>">
-                <?php if ($can_publish || $can_republish) : ?>
+                <?php if ($can_publish || $can_republish || $can_publish_changes) : ?>
                     <button type="button" class="nc-mr-admin__status-option" role="menuitem" data-nc-mr-status-publish="1">
                         <?php echo noelclark_v1_mail_room_admin_status_icon('published'); ?>
                         <span><?php echo esc_html($publish_label); ?></span>
