@@ -2640,7 +2640,7 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-inbox
   /* style containment only — layout containment coerces overflow and can clip tall letters. */
   contain: style;
   /* Preview mounts outside .mail-envelope-rail; keep the same visitor font tokens. */
-  --font-c1-to: "Caveat", "Segoe Script", cursive;
+  --font-c1-to: "Playfair Display", Georgia, serif;
   --font-c2-to: "Oswald", "Arial Narrow", sans-serif;
   --font-c3-to: "Playfair Display", Georgia, serif;
   --font-c4-to: "Playfair Display", Georgia, serif;
@@ -2722,7 +2722,7 @@ body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__
 }
 
 body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mail-envelope--c1 .mail-envelope__to {
-  font-family: var(--font-c1-to);
+  font-family: var(--font-c3-to);
 }
 
 body.toplevel_page_noelclark-mail-room #wpbody-content .nc-mr-admin .nc-mr-pub__public-preview .mail-envelope--c2 .mail-envelope__to {

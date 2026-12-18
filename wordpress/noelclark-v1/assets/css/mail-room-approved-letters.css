@@ -192,14 +192,14 @@
   line-height: 1.5;
   text-transform: uppercase;
 }
+.mail-reading .mr-letter .meta span {
+  white-space: nowrap;
+}
 .mail-reading .mr-letter .meta i {
   height: 1px;
   background: var(--mr-letter-meta-rule);
   flex: 1;
   min-width: 12px;
-}
-.mail-reading .mr-letter .meta span:last-child {
-  white-space: nowrap;
 }
 
 .mail-reading .mr-letter .nav {
@@ -233,34 +233,6 @@
 }
 .mail-reading .mr-letter .closing {
   margin-top: 1em !important;
-}
-
-/* Page navigation (distinct from previous/next correspondence) */
-.mail-reading .mr-letter-pages {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  justify-content: center;
-  margin: 0.35rem auto 1.25rem;
-  max-width: 680px;
-  padding: 0 1rem;
-}
-.mail-reading .mr-letter-pages button {
-  font: 600 11px/1 "Open Sans", Arial, sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  min-height: 40px;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid #b9b0ae;
-  background: #fff;
-  color: #171416;
-  cursor: pointer;
-  border-radius: 2px;
-}
-.mail-reading .mr-letter-pages button[aria-pressed="true"] {
-  background: #171416;
-  color: #fff;
-  border-color: #171416;
 }
 
 /* Extras from existing system, kept below letter chrome */

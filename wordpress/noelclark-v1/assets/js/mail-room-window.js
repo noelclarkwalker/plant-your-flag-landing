@@ -39,7 +39,25 @@
     return (focal.x != null ? focal.x : 50) + "% " + (focal.y != null ? focal.y : 45) + "%";
   }
 
+  function localReviewScene() {
+    var host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return null;
+    }
+    var id = new URLSearchParams(window.location.search).get("review_scene") || "";
+    if (!id) {
+      return null;
+    }
+    return scenes.find(function (scene) {
+      return scene.id === id;
+    }) || null;
+  }
+
   function pickScene() {
+    var review = localReviewScene();
+    if (review) {
+      return review;
+    }
     if (!scenes.length) return null;
     if (scenes.length === 1) return scenes[0];
     var last = readLast();
@@ -65,6 +83,7 @@
       node.decoding = "async";
       node.width = 1672;
       node.height = 941;
+      node.fetchPriority = "high";
       root.innerHTML = "";
       root.appendChild(node);
       img = node;
@@ -87,20 +106,27 @@
       writeLast(scene.id);
     };
     next.onerror = function () {
-      root.innerHTML = '<div class="mail-room-stage__fallback" aria-hidden="true"></div>';
+      root.innerHTML =
+        '<div class="mail-room-stage__fallback" aria-hidden="true"></div>';
       writeLast("");
     };
     next.src = scene.url;
   }
 
-  /* Navtype reload / navigate: re-pick. Back-forward keeps painted scene. */
+  /* Navtype reload / navigate: re-pick. Back-forward keeps the previous scene. */
   var nav = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
   var navType = nav ? nav.type : "navigate";
-  var existingId = img && img.getAttribute("data-scene-id");
+  var existingId = (img && img.getAttribute("data-scene-id")) || "";
 
-  if (navType === "back_forward" && existingId) {
-    writeLast(existingId);
-    return;
+  if (navType === "back_forward") {
+    var keepId = existingId || readLast();
+    var kept = scenes.find(function (scene) {
+      return scene.id === keepId;
+    });
+    if (kept) {
+      applyScene(kept);
+      return;
+    }
   }
 
   applyScene(pickScene());

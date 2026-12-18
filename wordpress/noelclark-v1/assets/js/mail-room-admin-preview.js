@@ -55,8 +55,13 @@
 
   function contemporaryTreatment(artifactId) {
     var id = String(artifactId || "");
+    var variant = pickStable(C_VARIANTS, id + ":env") || "c3";
+    /* Dec 16, 2026: retired C1 Caveat maps to the existing C3 Playfair treatment. */
+    if (variant === "c1") {
+      variant = "c3";
+    }
     return {
-      variant: pickStable(C_VARIANTS, id + ":env") || "c1",
+      variant: variant,
       stamp: pickStable(CONTEMP_STAMPS, id + ":stamp"),
       cancel: true,
       cancelCircle: pickStable([true, false], id + ":cc"),
@@ -190,7 +195,7 @@
       "</h2>" +
       '<div class="meta"><span>' +
       escapeHtml(dateLine) +
-      "</span><i></i><span>01/01</span></div>" +
+      "</span><i></i></div>" +
       "</header>" +
       '<section class="body">' +
       bodyInner +

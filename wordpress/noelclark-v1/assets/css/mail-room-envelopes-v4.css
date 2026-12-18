@@ -5,7 +5,8 @@
   --mr-env-ink: #17141a;
   --mr-env-plum: #6b2d6b;
   --mr-env-shadow: 0 16px 36px rgba(0, 0, 0, 0.22), 0 2px 8px rgba(0, 0, 0, 0.12);
-  --font-c1-to: "Caveat", "Segoe Script", cursive;
+  /* Former C1 script recipient treatment retired Dec 16, 2026. Those recipients use the C3 Playfair treatment. */
+  --font-c1-to: "Playfair Display", Georgia, serif;
   --font-c2-to: "Oswald", "Arial Narrow", sans-serif;
   --font-c3-to: "Playfair Display", Georgia, serif;
   --font-c4-to: "Playfair Display", Georgia, serif;
@@ -120,10 +121,16 @@
   font-family: "Open Sans", Arial, sans-serif;
   font-weight: 500;
 }
+/* Retired C1 class, if still present, uses the existing C3 recipient treatment. */
+.mail-envelope--v4.mail-envelope--c1 .mail-envelope__from {
+  max-width: min(42%, 10rem);
+}
 .mail-envelope--v4.mail-envelope--c1 .mail-envelope__to {
-  font-family: var(--font-c1-to);
+  font-family: var(--font-c3-to);
   font-weight: 600;
-  font-size: clamp(1.45rem, 4vw, 2.05rem);
+  font-size: clamp(0.95rem, 2.5vw, 1.35rem);
+  width: min(68%, 12.5rem);
+  padding-right: 0.25rem;
 }
 .mail-envelope--v4.mail-envelope--c2 .mail-envelope__to {
   font-family: var(--font-c2-to);

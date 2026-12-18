@@ -1,6 +1,10 @@
 <?php
 /**
- * Mail Room window scenery — owner-managed inventory (disabled by default).
+ * Mail Room window scenery — owner-managed inventory.
+ * December 16, 2026: the owner revised the active rotation to 21 scenes.
+ * Fourteen photographs remain from the original 34-scene inventory.
+ * Seven newly approved photographs join that rotation.
+ * The other 20 original photographs stay in the repository and ship disabled.
  *
  * @package NoelClark_V1
  */
@@ -30,7 +34,7 @@ function noelclark_v1_mail_room_window_image_uri() {
 }
 
 /**
- * Seed inventory shipped with the theme (all disabled).
+ * Seed inventory shipped with the theme.
  *
  * @return array<int, array<string, mixed>>
  */
@@ -96,7 +100,18 @@ function noelclark_v1_mail_room_window_normalize_scene($scene) {
 }
 
 /**
- * Stored scenes merged over seed (preserves owner toggles).
+ * Room component URI for the approved Mail Room environment.
+ *
+ * @return string
+ */
+function noelclark_v1_mail_room_window_room_uri() {
+    return noelclark_v1_mail_room_window_image_uri() . 'room/';
+}
+
+/**
+ * Stored scenes merged over seed.
+ * A saved option may rename, refocus, or turn an approved scene off.
+ * It cannot turn a seed-disabled scene back on.
  *
  * @return array<int, array<string, mixed>>
  */
@@ -118,7 +133,12 @@ function noelclark_v1_mail_room_window_scenes_all() {
             }
             if (isset($seed[$norm['id']])) {
                 $base = $seed[$norm['id']];
-                $base['enabled'] = !empty($norm['enabled']);
+                /*
+                 * Seed eligibility is the owner-approved rotation.
+                 * A previously saved option must not re-enable an excluded scene.
+                 * A saved disable still turns an approved scene off.
+                 */
+                $base['enabled'] = !empty($base['enabled']) && !empty($norm['enabled']);
                 $base['internal_name'] = $norm['internal_name'];
                 $base['seasons'] = $norm['seasons'];
                 $base['focal_desktop'] = $norm['focal_desktop'];
@@ -210,11 +230,10 @@ function noelclark_v1_mail_room_window_scene_is_eligible($scene) {
     if (($scene['pool'] ?? '') === 'review-only' || ($scene['status'] ?? '') === 'review-only') {
         return false;
     }
-    $seasons = isset($scene['seasons']) && is_array($scene['seasons']) ? $scene['seasons'] : array('all');
-    $current = noelclark_v1_mail_room_window_current_season();
-    if (!in_array('all', $seasons, true) && !in_array($current, $seasons, true)) {
-        return false;
-    }
+    /*
+     * Season tags describe the photograph. Visitor rotation uses the complete
+     * enabled library and does not restrict scenes by the current season.
+     */
     return noelclark_v1_mail_room_window_scene_url($scene) !== '';
 }
 
@@ -302,6 +321,12 @@ function noelclark_v1_mail_room_window_admin_save() {
     $existing = noelclark_v1_mail_room_window_scenes_all();
     $posted   = isset($_POST['scenes']) && is_array($_POST['scenes']) ? wp_unslash($_POST['scenes']) : array();
     $next     = array();
+    $seed_enabled = array();
+    foreach (noelclark_v1_mail_room_window_scenes_seed() as $seed_row) {
+        if (!empty($seed_row['id'])) {
+            $seed_enabled[sanitize_title($seed_row['id'])] = !empty($seed_row['enabled']);
+        }
+    }
 
     foreach ($existing as $scene) {
         $id = $scene['id'];
@@ -316,6 +341,8 @@ function noelclark_v1_mail_room_window_admin_save() {
             $scene['status'] = 'review';
         }
         if (($scene['pool'] ?? '') === 'review-only') {
+            $scene['enabled'] = false;
+        } elseif (isset($seed_enabled[$scene['id']]) && empty($seed_enabled[$scene['id']])) {
             $scene['enabled'] = false;
         } else {
             $scene['enabled'] = !empty($row['enabled']);
@@ -396,10 +423,16 @@ function noelclark_v1_mail_room_window_admin_render() {
     }
     $scenes = noelclark_v1_mail_room_window_scenes_all();
     $arch   = noelclark_v1_mail_room_window_architecture();
+    $seed_enabled = array();
+    foreach (noelclark_v1_mail_room_window_scenes_seed() as $seed_row) {
+        if (!empty($seed_row['id'])) {
+            $seed_enabled[(string) $seed_row['id']] = !empty($seed_row['enabled']);
+        }
+    }
     ?>
     <div class="wrap">
         <h1>Mail Room Window</h1>
-        <p>Manage exterior scenery. All scenes ship <strong>disabled</strong>. Review-only assets cannot enter rotation. Enable only after compositing review.</p>
+        <p>Manage exterior scenery. The active rotation ships with 21 owner-approved scenes. The other original photographs remain in the library and ship disabled. A saved option cannot return an excluded scene to rotation. Season tags describe each photograph and do not restrict visitor rotation. Review-only assets cannot enter rotation until promoted.</p>
         <?php if (!empty($_GET['updated'])) : ?>
             <div class="notice notice-success is-dismissible"><p>Scenes saved.</p></div>
         <?php endif; ?>
@@ -449,6 +482,9 @@ function noelclark_v1_mail_room_window_admin_render() {
                                     <input type="checkbox" name="scenes[<?php echo esc_attr($scene['id']); ?>][promote_inventory]" value="1" />
                                     Promote to inventory
                                 </label>
+                            <?php elseif (isset($seed_enabled[$scene['id']]) && empty($seed_enabled[$scene['id']])) : ?>
+                                <input type="checkbox" disabled />
+                                <p class="description">Excluded from the approved rotation.</p>
                             <?php else : ?>
                                 <label><input type="checkbox" name="scenes[<?php echo esc_attr($scene['id']); ?>][enabled]" value="1" <?php checked(!empty($scene['enabled'])); ?> /> On</label>
                             <?php endif; ?>
@@ -501,54 +537,31 @@ function noelclark_v1_mail_room_window_admin_render() {
 }
 
 /**
- * Render the public architectural stage markup.
- * Correspondence and discovery live inside the stage so the sill is one environment.
+ * Render the public Mail Room stage markup.
+ * Correspondence and discovery live inside the approved room.
  */
 function noelclark_v1_mail_room_window_render_stage() {
-    $arch = noelclark_v1_mail_room_window_architecture();
-    $eligible = noelclark_v1_mail_room_window_scenes_eligible();
-    $initial = $eligible ? $eligible[array_rand($eligible)] : null;
-    $pos = $initial ? $initial['focal_desktop']['x'] . '% ' . $initial['focal_desktop']['y'] . '%' : '50% 45%';
+    $room = noelclark_v1_mail_room_window_room_uri();
     ?>
     <section class="mail-room-stage" aria-label="The Mail Room">
         <div class="mail-room-stage__frame">
+            <div class="mail-room-stage__plane">
             <div class="mail-room-stage__scenery" data-mail-room-scenery>
-                <?php if ($initial) : ?>
-                    <img
-                        class="mail-room-stage__scenery-img"
-                        src="<?php echo esc_url($initial['url']); ?>"
-                        alt=""
-                        width="1672"
-                        height="941"
-                        decoding="async"
-                        fetchpriority="high"
-                        data-scene-id="<?php echo esc_attr($initial['id']); ?>"
-                        style="object-position: <?php echo esc_attr($pos); ?>"
-                    />
-                <?php else : ?>
-                    <div class="mail-room-stage__fallback" aria-hidden="true"></div>
-                <?php endif; ?>
+                <?php
+                /*
+                 * The visitor script selects one eligible scene on each load.
+                 * Do not emit a scenery image here, or the page would fetch a
+                 * discarded scene before that selection.
+                 */
+                ?>
+                <div class="mail-room-stage__fallback" aria-hidden="true"></div>
             </div>
-            <picture class="mail-room-stage__architecture">
-                <source media="(max-width: 700px)" srcset="<?php echo esc_url($arch['mobile']); ?>" type="image/webp" />
-                <source media="(max-width: 700px)" srcset="<?php echo esc_url($arch['mobilePng']); ?>" type="image/png" />
-                <source srcset="<?php echo esc_url($arch['desktop']); ?>" type="image/webp" />
-                <img
-                    class="mail-room-stage__architecture-img"
-                    src="<?php echo esc_url($arch['desktopPng']); ?>"
-                    alt=""
-                    width="1671"
-                    height="941"
-                    decoding="async"
-                    fetchpriority="high"
-                />
-            </picture>
+            <div class="mail-room-stage__room" aria-hidden="true">
+                <img class="mail-room-stage__plate" src="<?php echo esc_url($room . 'integrated-room.webp'); ?>" alt="" width="1750" height="899" decoding="async" fetchpriority="high" data-room-landscape="<?php echo esc_url($room . 'integrated-room.webp'); ?>" data-room-tablet="<?php echo esc_url($room . 'tablet-room.webp'); ?>" data-room-mobile="<?php echo esc_url($room . 'mobile-room.webp'); ?>" onerror="this.closest('.mail-room-stage').classList.add('mail-room-stage--art-failed')" />
+            </div>
 
             <div class="mail-room-stage__titles">
-                <h1 class="mail-room-stage__title">
-                    <span class="mail-room-stage__title-line">THE</span>
-                    <span class="mail-room-stage__title-line mail-room-stage__title-line--room">MAIL ROOM</span>
-                </h1>
+                <h1 class="mail-room-stage__title">The Mail Room</h1>
             </div>
 
             <div class="mail-room-stage__sill" aria-labelledby="mail-room-field-heading">
@@ -560,12 +573,14 @@ function noelclark_v1_mail_room_window_render_stage() {
                             <path d="M15.2 4.8 L7.8 12 l7.4 7.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </button>
-                    <div
-                        class="mail-envelope-rail"
-                        id="mail-room-artifacts"
-                        tabindex="0"
-                        aria-label="Correspondence"
-                    ></div>
+                    <div class="mail-room-holder" data-mail-room-holder>
+                        <div
+                            class="mail-envelope-rail"
+                            id="mail-room-artifacts"
+                            tabindex="0"
+                            aria-label="Correspondence"
+                        ></div>
+                    </div>
                     <button type="button" class="mail-envelope-nav mail-envelope-nav--next" id="mail-envelope-next" aria-label="Next correspondence">
                         <svg class="mail-envelope-nav__icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false">
                             <path d="M8.8 4.8 L16.2 12 l-7.4 7.2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -575,6 +590,7 @@ function noelclark_v1_mail_room_window_render_stage() {
 
                 <p class="mail-browse__empty" id="mail-browse-empty" hidden>No correspondence matches.</p>
                 <button type="button" class="mail-browse__more" id="mail-browse-more" hidden>Load more</button>
+            </div>
             </div>
 
             <div class="mail-room-stage__chrome" id="mail-browse" aria-label="Search and explore correspondence">

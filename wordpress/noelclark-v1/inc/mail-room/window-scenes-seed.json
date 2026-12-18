@@ -6,7 +6,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -16,7 +16,7 @@
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 28,
       "y": 45
     },
     "focal_tablet": {
@@ -33,7 +33,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "winter"
@@ -60,7 +60,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -82,22 +82,22 @@
   },
   {
     "id": "alpine-lake",
-    "internal_name": "Alpine Lake",
+    "internal_name": "Snowy Backyard Squirrel",
     "file": "scenery/alpine-lake.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
-      "all"
+      "winter"
     ],
     "focal_desktop": {
       "x": 50,
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 78,
       "y": 45
     },
     "focal_tablet": {
@@ -109,12 +109,12 @@
   },
   {
     "id": "ocean-sunset",
-    "internal_name": "Ocean Sunset",
+    "internal_name": "Paris Rooftops Dusk",
     "file": "scenery/ocean-sunset.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -141,7 +141,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -163,22 +163,22 @@
   },
   {
     "id": "river-valley-morning",
-    "internal_name": "River Valley Morning",
+    "internal_name": "Colorful Hillside Town",
     "file": "scenery/river-valley-morning.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
-      "all"
+      "summer"
     ],
     "focal_desktop": {
       "x": 50,
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 78,
       "y": 45
     },
     "focal_tablet": {
@@ -190,12 +190,12 @@
   },
   {
     "id": "alpine-pasture",
-    "internal_name": "Alpine Pasture",
+    "internal_name": "Harbor City Skyline",
     "file": "scenery/alpine-pasture.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -222,7 +222,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "autumn"
@@ -249,7 +249,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -259,7 +259,7 @@
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 32,
       "y": 45
     },
     "focal_tablet": {
@@ -271,15 +271,15 @@
   },
   {
     "id": "european-rooftops-dusk",
-    "internal_name": "European Rooftops Dusk",
+    "internal_name": "Alpine Lake Village",
     "file": "scenery/european-rooftops-dusk.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
-      "all"
+      "summer"
     ],
     "focal_desktop": {
       "x": 50,
@@ -298,12 +298,12 @@
   },
   {
     "id": "deer-at-woodland-edge",
-    "internal_name": "Deer At Woodland Edge",
+    "internal_name": "Misty Forest Valley",
     "file": "scenery/deer-at-woodland-edge.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -330,7 +330,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -352,15 +352,15 @@
   },
   {
     "id": "midwest-ranch-houses",
-    "internal_name": "Midwest Ranch Houses",
+    "internal_name": "Morning River Valley",
     "file": "scenery/midwest-ranch-houses.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
-      "all"
+      "summer"
     ],
     "focal_desktop": {
       "x": 50,
@@ -379,15 +379,15 @@
   },
   {
     "id": "apartment-parking-after-rain",
-    "internal_name": "Apartment Parking After Rain",
+    "internal_name": "Rainy Brownstone Street",
     "file": "scenery/apartment-parking-after-rain.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
-      "all"
+      "autumn"
     ],
     "focal_desktop": {
       "x": 50,
@@ -411,7 +411,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -438,7 +438,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -465,7 +465,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -475,7 +475,7 @@
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 22,
       "y": 45
     },
     "focal_tablet": {
@@ -492,7 +492,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "winter"
@@ -502,7 +502,7 @@
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 64,
       "y": 45
     },
     "focal_tablet": {
@@ -519,7 +519,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -546,7 +546,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -556,7 +556,7 @@
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 72,
       "y": 45
     },
     "focal_tablet": {
@@ -573,7 +573,7 @@
     "width": 1672,
     "height": 941,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -595,15 +595,15 @@
   },
   {
     "id": "indian-courtyard-peacock",
-    "internal_name": "Indian Courtyard Peacock",
+    "internal_name": "Coastal Garden and Ocean",
     "file": "scenery/indian-courtyard-peacock.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
-      "all"
+      "summer"
     ],
     "focal_desktop": {
       "x": 50,
@@ -622,15 +622,15 @@
   },
   {
     "id": "apartment-balcony-laundry",
-    "internal_name": "Apartment Balcony Laundry",
+    "internal_name": "Pasture Sunset Horses",
     "file": "scenery/apartment-balcony-laundry.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review",
+    "enabled": true,
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
-      "all"
+      "summer"
     ],
     "focal_desktop": {
       "x": 50,
@@ -664,7 +664,7 @@
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 32,
       "y": 45
     },
     "focal_tablet": {
@@ -718,7 +718,7 @@
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 72,
       "y": 45
     },
     "focal_tablet": {
@@ -735,7 +735,7 @@
     "width": 1448,
     "height": 1086,
     "enabled": false,
-    "status": "review",
+    "status": "owner-approved",
     "pool": "inventory",
     "seasons": [
       "all"
@@ -784,13 +784,13 @@
   },
   {
     "id": "rainy-family-porch",
-    "internal_name": "Rainy Family Porch",
+    "internal_name": "Misty Pasture Dawn",
     "file": "review-only/rainy-family-porch.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review-only",
-    "pool": "review-only",
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
     "seasons": [
       "all"
     ],
@@ -811,15 +811,15 @@
   },
   {
     "id": "rainy-urban-walk",
-    "internal_name": "Rainy Urban Walk",
+    "internal_name": "Tropical Ocean Sunset",
     "file": "review-only/rainy-urban-walk.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review-only",
-    "pool": "review-only",
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
     "seasons": [
-      "all"
+      "summer"
     ],
     "focal_desktop": {
       "x": 50,
@@ -838,15 +838,15 @@
   },
   {
     "id": "misty-woodland",
-    "internal_name": "Misty Woodland",
+    "internal_name": "Alpine Pasture Sunset",
     "file": "review-only/misty-woodland.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review-only",
-    "pool": "review-only",
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
     "seasons": [
-      "all"
+      "summer"
     ],
     "focal_desktop": {
       "x": 50,
@@ -865,13 +865,13 @@
   },
   {
     "id": "rainy-urban-autumn",
-    "internal_name": "Rainy Urban Autumn",
+    "internal_name": "Rainy Dense City Dusk",
     "file": "review-only/rainy-urban-autumn.webp",
     "width": 1672,
     "height": 941,
-    "enabled": false,
-    "status": "review-only",
-    "pool": "review-only",
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
     "seasons": [
       "autumn"
     ],
@@ -907,7 +907,7 @@
       "y": 45
     },
     "focal_mobile": {
-      "x": 50,
+      "x": 78,
       "y": 45
     },
     "focal_tablet": {
@@ -916,5 +916,194 @@
     },
     "source_bytes": 773784,
     "webp_bytes": 341842
+  },
+  {
+    "id": "rainy-brownstone-evening",
+    "internal_name": "Rainy Brownstone Evening",
+    "file": "scenery/rainy-brownstone-evening.webp",
+    "width": 1672,
+    "height": 941,
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
+    "seasons": [
+      "autumn"
+    ],
+    "focal_desktop": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_mobile": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_tablet": {
+      "x": 50,
+      "y": 45
+    },
+    "source_bytes": 544698,
+    "webp_bytes": 544698
+  },
+  {
+    "id": "waterfront-skyline",
+    "internal_name": "Waterfront Skyline",
+    "file": "scenery/waterfront-skyline.webp",
+    "width": 1672,
+    "height": 941,
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
+    "seasons": [
+      "summer"
+    ],
+    "focal_desktop": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_mobile": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_tablet": {
+      "x": 50,
+      "y": 45
+    },
+    "source_bytes": 473680,
+    "webp_bytes": 473680
+  },
+  {
+    "id": "snowy-city-sunrise",
+    "internal_name": "Snowy City Sunrise",
+    "file": "scenery/snowy-city-sunrise.webp",
+    "width": 1672,
+    "height": 941,
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
+    "seasons": [
+      "winter"
+    ],
+    "focal_desktop": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_mobile": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_tablet": {
+      "x": 50,
+      "y": 45
+    },
+    "source_bytes": 559160,
+    "webp_bytes": 559160
+  },
+  {
+    "id": "community-garden",
+    "internal_name": "Community Garden",
+    "file": "scenery/community-garden.webp",
+    "width": 1672,
+    "height": 941,
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
+    "seasons": [
+      "summer"
+    ],
+    "focal_desktop": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_mobile": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_tablet": {
+      "x": 50,
+      "y": 45
+    },
+    "source_bytes": 535262,
+    "webp_bytes": 535262
+  },
+  {
+    "id": "village-sunset-pasture",
+    "internal_name": "Village Sunset Pasture",
+    "file": "scenery/village-sunset-pasture.webp",
+    "width": 1672,
+    "height": 941,
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
+    "seasons": [
+      "summer"
+    ],
+    "focal_desktop": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_mobile": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_tablet": {
+      "x": 50,
+      "y": 45
+    },
+    "source_bytes": 575072,
+    "webp_bytes": 575072
+  },
+  {
+    "id": "hillside-town-street",
+    "internal_name": "Hillside Town Street",
+    "file": "scenery/hillside-town-street.webp",
+    "width": 1672,
+    "height": 941,
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
+    "seasons": [
+      "summer"
+    ],
+    "focal_desktop": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_mobile": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_tablet": {
+      "x": 50,
+      "y": 45
+    },
+    "source_bytes": 455400,
+    "webp_bytes": 455400
+  },
+  {
+    "id": "urban-backyard-gardens",
+    "internal_name": "Urban Backyard Gardens",
+    "file": "scenery/urban-backyard-gardens.webp",
+    "width": 1672,
+    "height": 941,
+    "enabled": true,
+    "status": "owner-approved",
+    "pool": "inventory",
+    "seasons": [
+      "summer"
+    ],
+    "focal_desktop": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_mobile": {
+      "x": 50,
+      "y": 45
+    },
+    "focal_tablet": {
+      "x": 50,
+      "y": 45
+    },
+    "source_bytes": 445740,
+    "webp_bytes": 445740
   }
 ]

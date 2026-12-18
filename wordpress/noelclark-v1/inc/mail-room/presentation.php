@@ -912,7 +912,10 @@ function noelclark_v1_mail_room_presentation_stamp_path($public_slug) {
 }
 
 /**
- * Envelope variant class (c1..c4) matching public id+":env" pick.
+ * Envelope variant class matching public id+":env" pick.
+ *
+ * The four-way hash is unchanged so existing C2, C3, and C4 letters stay stable.
+ * Retired C1 Caveat maps to the existing C3 Playfair treatment (Dec 16, 2026).
  *
  * @param string $public_slug Opaque public slug.
  * @return string
@@ -922,7 +925,11 @@ function noelclark_v1_mail_room_presentation_envelope_variant($public_slug) {
     $slug     = trim((string) $public_slug);
     $picked   = noelclark_v1_mail_room_presentation_pick_stable($variants, $slug . ':env');
 
-    return is_string($picked) ? $picked : 'c1';
+    if ($picked === 'c1' || !is_string($picked)) {
+        return 'c3';
+    }
+
+    return $picked;
 }
 
 /**

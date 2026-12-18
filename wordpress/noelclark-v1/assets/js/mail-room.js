@@ -190,9 +190,14 @@
     var postage = postageEligibility(artifact);
     var id = (artifact && artifact.id) || String(index);
     if (era === "contemporary") {
+      var contemporaryVariant = pickStable(C_VARIANTS, id + ":env");
+      /* Dec 16, 2026: C1 Caveat is retired. Keep the four-way hash so C2–C4 stay stable, then render former C1 letters with the existing C3 treatment. */
+      if (contemporaryVariant === "c1") {
+        contemporaryVariant = "c3";
+      }
       return {
         era: era,
-        variant: pickStable(C_VARIANTS, id + ":env"),
+        variant: contemporaryVariant,
         stamp: postage.showStamp ? pickStable(CONTEMP_STAMPS, id + ":stamp") : null,
         cancel: postage.showStamp,
         cancelCircle: postage.showStamp && pickStable([true, false], id + ":cc"),
@@ -247,13 +252,6 @@
       return date + " · " + String(artifact.excerptLabel || "EXCERPT").toLocaleUpperCase("en-US");
     }
     return date.toLocaleUpperCase("en-US");
-  }
-
-  function pageLabel(pageIndex, total) {
-    function pad(n) {
-      return n < 10 ? "0" + n : String(n);
-    }
-    return pad(pageIndex + 1) + "/" + pad(total);
   }
 
   function letterPages(artifact) {
@@ -869,6 +867,85 @@
     );
   }
 
+  /**
+   * Eager postage for the first envelopes on the sill (visible + approaching).
+   * Farther postage stays on data-src until near the rail viewport so offscreen
+   * stamps/cancels do not contend on first paint. Same approved URLs; no cache-bust.
+   */
+  var EAGER_POSTAGE_COUNT = 6;
+  var postageObserver = null;
+
+  function postageImgTag(className, url, eager) {
+    var safeUrl = escapeHtml(url);
+    if (eager) {
+      return (
+        '<img class="' +
+        className +
+        '" src="' +
+        safeUrl +
+        '" alt="" decoding="async" loading="eager">'
+      );
+    }
+    return (
+      '<img class="' +
+      className +
+      '" data-src="' +
+      safeUrl +
+      '" alt="" decoding="async">'
+    );
+  }
+
+  function hydratePostageImg(img) {
+    if (!img || img.getAttribute("src")) {
+      return;
+    }
+    var src = img.getAttribute("data-src");
+    if (!src) {
+      return;
+    }
+    img.setAttribute("src", src);
+    img.removeAttribute("data-src");
+  }
+
+  function bindPostageLazyHydration() {
+    if (!fieldGrid) {
+      return;
+    }
+    if (postageObserver) {
+      postageObserver.disconnect();
+      postageObserver = null;
+    }
+    var pending = fieldGrid.querySelectorAll(
+      ".mail-envelope__stamp[data-src], .mail-envelope__cancel[data-src]"
+    );
+    if (!pending.length) {
+      return;
+    }
+    if (!("IntersectionObserver" in window)) {
+      Array.prototype.forEach.call(pending, hydratePostageImg);
+      return;
+    }
+    postageObserver = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) {
+            return;
+          }
+          hydratePostageImg(entry.target);
+          postageObserver.unobserve(entry.target);
+        });
+      },
+      {
+        root: fieldGrid,
+        rootMargin: "0px 120% 0px 120%",
+        threshold: 0.01,
+      }
+    );
+    Array.prototype.forEach.call(pending, function (img) {
+      postageObserver.observe(img);
+    });
+  }
+
   function renderArtifacts() {
     fieldGrid.innerHTML = artifacts
       .map(function (artifact, index) {
@@ -877,7 +954,7 @@
         var treatment = envelopeTreatment(artifact, index);
         var canOpen = Boolean(artifact.transcription);
         var label = envelopeAriaLabel(artifact, canOpen);
-        var variant = treatment.variant || "c1";
+        var variant = treatment.variant || (treatment.era === "historical" ? "h1" : "c3");
         var classes = [
           "mail-envelope",
           "mail-envelope--v4",
@@ -899,21 +976,26 @@
 
         var postageHtml = "";
         if (treatment.stamp) {
+          var eager = index < EAGER_POSTAGE_COUNT;
           postageHtml =
             '<span class="mail-envelope__postage" aria-hidden="true">' +
-            '<img class="mail-envelope__stamp" src="' +
-            escapeHtml(assetUrl(treatment.stamp)) +
-            '" alt="">';
+            postageImgTag(
+              "mail-envelope__stamp",
+              assetUrl(treatment.stamp),
+              eager
+            );
           if (treatment.cancel) {
-            postageHtml +=
-              '<img class="mail-envelope__cancel" src="' +
-              escapeHtml(assetUrl("images/mail-room/shared/cancel-waves.svg")) +
-              '" alt="">';
+            postageHtml += postageImgTag(
+              "mail-envelope__cancel",
+              assetUrl("images/mail-room/shared/cancel-waves.svg"),
+              eager
+            );
             if (treatment.cancelCircle) {
-              postageHtml +=
-                '<img class="mail-envelope__cancel mail-envelope__cancel--circle" src="' +
-                escapeHtml(assetUrl("images/mail-room/shared/cancel-circle.svg")) +
-                '" alt="">';
+              postageHtml += postageImgTag(
+                "mail-envelope__cancel mail-envelope__cancel--circle",
+                assetUrl("images/mail-room/shared/cancel-circle.svg"),
+                eager
+              );
             }
           }
           postageHtml += "</span>";
@@ -951,6 +1033,7 @@
         );
       })
       .join("");
+    bindPostageLazyHydration();
   }
 
   function matchingArtifacts() {
@@ -1228,10 +1311,6 @@
   function renderReadingContent(artifact) {
     var era = artifactEra(artifact);
     var pages = letterPages(artifact);
-    if (readingPageIndex >= pages.length) {
-      readingPageIndex = 0;
-    }
-    var page = pages[readingPageIndex] || { html: "" };
     var prevDisabled = readingNav.index <= 0;
     var nextDisabled = readingNav.index >= readingNav.ids.length - 1;
     var prevAriaLabel =
@@ -1242,9 +1321,11 @@
     renderReadingToolbar();
 
     var bodyInner = "";
-    if (page.html) {
-      bodyInner = page.html;
-    } else {
+    pages.forEach(function (page) {
+      if (page.html) {
+        bodyInner += page.html;
+        return;
+      }
       if (page.salutation) {
         bodyInner += '<p class="salutation">' + escapeHtml(page.salutation) + "</p>";
       }
@@ -1258,7 +1339,7 @@
           (page.signoff ? "<br>" + escapeHtml(page.signoff) : "") +
           "</p>";
       }
-    }
+    });
 
     var html =
       '<article class="mr-letter ' +
@@ -1278,9 +1359,7 @@
       "</h2>" +
       '<div class="meta"><span>' +
       escapeHtml(formatDateLine(artifact)) +
-      "</span><i></i><span>" +
-      pageLabel(readingPageIndex, pages.length) +
-      "</span></div>" +
+      "</span><i></i></div>" +
       "</header>";
 
     if (era === "historical") {
@@ -1305,21 +1384,6 @@
       nextAriaLabel +
       ">NEXT LETTER →</button>" +
       "</footer></article>";
-
-    if (pages.length > 1) {
-      html += '<div class="mr-letter-pages" aria-label="Letter pages">';
-      for (var i = 0; i < pages.length; i++) {
-        html +=
-          '<button type="button" data-letter-page="' +
-          i +
-          '" aria-pressed="' +
-          (i === readingPageIndex) +
-          '">Page ' +
-          pageLabel(i, pages.length) +
-          "</button>";
-      }
-      html += "</div>";
-    }
 
     html +=
       '<div class="mr-letter-extras">' +
@@ -1898,22 +1962,6 @@
 
         if (event.target.closest(".mail-reading__next:not([disabled])")) {
           stepReading(1);
-          return;
-        }
-
-        var pageButton = event.target.closest("[data-letter-page]");
-        if (pageButton && readingBody) {
-          var nextPage = Number(pageButton.getAttribute("data-letter-page"));
-          if (!Number.isNaN(nextPage) && nextPage !== readingPageIndex) {
-            readingPageIndex = nextPage;
-            var currentId = readingNav.ids[readingNav.index];
-            var currentArtifact = artifacts.find(function (item) {
-              return item.id === currentId;
-            });
-            if (currentArtifact) {
-              renderReadingContent(currentArtifact);
-            }
-          }
         }
       });
     }
