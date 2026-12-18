@@ -322,11 +322,11 @@ assert_true($home['key'] === 'home', 'home context key');
 assert_true($home['title'] === 'NoelClark.com', 'home document title is NoelClark.com');
 assert_true($home['site'] === '', 'home site part empty to avoid duplicated site name');
 assert_true(
-    $home['description'] === 'A living investigation of being human through curiosity, correspondence and creative work by Noèl Clark.',
+    $home['description'] === "People in their own words. P.S. There's art, too.",
     'home uses owner-approved description exactly'
 );
-assert_true($home['description_status'] === 'owner_approved_2026-12-12', 'home description marked owner-approved');
-assert_true(strpos($home['image']['url'], 'homepage-hero-paint.png') !== false, 'home prefers public hero image');
+assert_true($home['description_status'] === 'owner_approved_2026-12-18b', 'home description marked owner-approved');
+assert_true(strpos($home['image']['url'], 'mail-room-homepage.png') !== false, 'home prefers public homepage artwork');
 assert_true($home['robots_extra'] === '', 'ordinary home has no extra robots');
 
 nc_reset_query(array('is_front_page' => true, 'get' => array('replay' => '1')));

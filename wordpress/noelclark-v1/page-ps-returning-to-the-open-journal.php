@@ -21,16 +21,10 @@ $ps_hl_pen_src = $theme_uri . '/assets/images/ps-pen-button.png';
 
 <main class="ps-work ps-writing" id="ps-work-returning-open-journal">
     <div class="ps-writing__shell">
-        <header class="ps-writing__top">
-            <span class="ps-writing__brand">Personal Seal, P.S.</span>
-        </header>
+        <!-- Editorial rule only — visible brand/meta labels intentionally omitted -->
+        <div class="ps-writing__top ps-writing__top--rule" aria-hidden="true"></div>
 
         <div class="ps-writing__grid">
-            <div class="ps-writing__meta">
-                Writing<br>
-                Noèl Clark
-            </div>
-
             <h1 class="ps-writing__title" data-ps-hl-scope>Returning to the Open Journal</h1>
 
             <!-- Essay-only band: sticky highlighter lives here and ends before P.S. -->
@@ -206,6 +200,7 @@ $ps_hl_pen_src = $theme_uri . '/assets/images/ps-pen-button.png';
                 ></div>
             </article>
 
+            <?php if (function_exists('noelclark_v1_ps_highlights_public_ui_enabled') && noelclark_v1_ps_highlights_public_ui_enabled()) : ?>
             <aside class="ps-writing__pen-rail" aria-label="Highlight tool">
                 <button type="button" class="ps-pen-launch" data-ps-pen-launch aria-label="Highlight selected text">
                     <img
@@ -218,6 +213,7 @@ $ps_hl_pen_src = $theme_uri . '/assets/images/ps-pen-button.png';
                     />
                 </button>
             </aside>
+            <?php endif; ?>
             </div><!-- /.ps-writing__essay-band -->
 
             <?php
@@ -227,6 +223,7 @@ $ps_hl_pen_src = $theme_uri . '/assets/images/ps-pen-button.png';
             }
             ?>
 
+            <?php if (function_exists('noelclark_v1_ps_highlights_public_ui_enabled') && noelclark_v1_ps_highlights_public_ui_enabled()) : ?>
             <section class="ps-writing__ps" aria-labelledby="ps-writing-notes-heading">
                 <header class="ps-writing__ps-header">
                     <h2 id="ps-writing-notes-heading" class="ps-writing__ps-title">P.S.</h2>
@@ -277,6 +274,7 @@ $ps_hl_pen_src = $theme_uri . '/assets/images/ps-pen-button.png';
                     <button type="submit" class="ps-comment-form__submit" data-ps-comment-submit>Post Comment</button>
                 </form>
             </section>
+            <?php endif; ?>
 
             <nav class="ps-writing__nav" aria-label="Writing">
                 <a class="ps-writing__nav-link" href="<?php echo esc_url(home_url('/ps/')); ?>">BACK TO WRITING</a>
@@ -285,6 +283,7 @@ $ps_hl_pen_src = $theme_uri . '/assets/images/ps-pen-button.png';
             </nav>
         </div>
 
+        <?php if (function_exists('noelclark_v1_ps_highlights_public_ui_enabled') && noelclark_v1_ps_highlights_public_ui_enabled()) : ?>
         <aside
             class="ps-hl-sheet"
             data-ps-hl-sheet
@@ -309,6 +308,7 @@ $ps_hl_pen_src = $theme_uri . '/assets/images/ps-pen-button.png';
                 <button type="button" class="ps-hl-sheet__submit" data-ps-hl-submit>Submit Highlight</button>
             </div>
         </aside>
+        <?php endif; ?>
     </div>
 </main>
 

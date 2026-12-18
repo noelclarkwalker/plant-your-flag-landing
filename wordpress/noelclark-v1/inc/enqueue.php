@@ -247,11 +247,18 @@ function noelclark_v1_enqueue_mail_room_assets() {
         array('noelclark-v1-mail-room', 'noelclark-v1-mail-room-fonts'),
         noelclark_v1_asset_version('assets/css/mail-room-approved-letters.css')
     );
+    wp_enqueue_style(
+        'noelclark-v1-mail-room-approved-room',
+        $theme_uri . '/assets/css/mail-room-approved-room.css',
+        array('noelclark-v1-mail-room', 'noelclark-v1-mail-room-envelopes-v4'),
+        noelclark_v1_asset_version('assets/css/mail-room-approved-room.css')
+    );
 
     wp_enqueue_script('noelclark-v1-browse-core', $theme_uri . '/assets/js/browse-core.js', array(), noelclark_v1_asset_version('assets/js/browse-core.js'), true);
     wp_enqueue_script('noelclark-v1-mail-room-data', $theme_uri . '/assets/js/mail-room-data.js', array(), noelclark_v1_asset_version('assets/js/mail-room-data.js'), true);
     wp_enqueue_script('noelclark-v1-mail-room-window', $theme_uri . '/assets/js/mail-room-window.js', array(), noelclark_v1_asset_version('assets/js/mail-room-window.js'), true);
     wp_enqueue_script('noelclark-v1-mail-room', $theme_uri . '/assets/js/mail-room.js', array('noelclark-v1-browse-core', 'noelclark-v1-mail-room-data'), noelclark_v1_asset_version('assets/js/mail-room.js'), true);
+    wp_enqueue_script('noelclark-v1-mail-room-approved-room', $theme_uri . '/assets/js/mail-room-approved-room.js', array('noelclark-v1-mail-room'), noelclark_v1_asset_version('assets/js/mail-room-approved-room.js'), true);
     wp_enqueue_script('noelclark-v1-mail-room-questions', $theme_uri . '/assets/js/mail-room-questions.js', array(), noelclark_v1_asset_version('assets/js/mail-room-questions.js'), true);
     wp_enqueue_script('noelclark-v1-mail-room-submit', $theme_uri . '/assets/js/mail-room-submit.js', array(), noelclark_v1_asset_version('assets/js/mail-room-submit.js'), true);
 
@@ -502,21 +509,20 @@ function noelclark_v1_enqueue_ps_work_assets() {
 add_action('wp_enqueue_scripts', 'noelclark_v1_enqueue_ps_work_assets');
 
 /**
- * P.S. highlights Phase 1 pilot — Returning to the Open Journal only.
+ * P.S. Writing Phase A chrome — Returning to the Open Journal.
+ *
+ * Always loads on the pilot essay so temporary public-highlighter deactivation
+ * cannot strip shared editorial fonts/styles (warm reading surface, title,
+ * figures, nav). Highlighter CSS/JS remain separately gated below.
  *
  * @return void
  */
-function noelclark_v1_enqueue_ps_highlights_pilot_assets() {
+function noelclark_v1_enqueue_ps_writing_pilot_assets() {
     if (!function_exists('noelclark_v1_is_ps_highlights_pilot_page') || !noelclark_v1_is_ps_highlights_pilot_page()) {
         return;
     }
 
     $theme_uri = get_template_directory_uri();
-    $page_id   = (int) get_queried_object_id();
-
-    if ($page_id <= 0) {
-        return;
-    }
 
     /* Writing Phase A fonts — Open Journal only; weights match the reference. */
     wp_enqueue_style(
@@ -532,6 +538,33 @@ function noelclark_v1_enqueue_ps_highlights_pilot_assets() {
         array('noelclark-v1-ps', 'noelclark-v1-ps-writing-fonts'),
         noelclark_v1_asset_version('assets/css/ps-writing.css')
     );
+}
+add_action('wp_enqueue_scripts', 'noelclark_v1_enqueue_ps_writing_pilot_assets');
+
+/**
+ * P.S. highlights Phase 1 pilot — Returning to the Open Journal only.
+ * Public UI assets only; writing chrome is enqueued independently above.
+ *
+ * @return void
+ */
+function noelclark_v1_enqueue_ps_highlights_pilot_assets() {
+    if (
+        !function_exists('noelclark_v1_ps_highlights_public_ui_enabled')
+        || !noelclark_v1_ps_highlights_public_ui_enabled()
+    ) {
+        return;
+    }
+
+    if (!function_exists('noelclark_v1_is_ps_highlights_pilot_page') || !noelclark_v1_is_ps_highlights_pilot_page()) {
+        return;
+    }
+
+    $theme_uri = get_template_directory_uri();
+    $page_id   = (int) get_queried_object_id();
+
+    if ($page_id <= 0) {
+        return;
+    }
 
     wp_enqueue_style(
         'noelclark-v1-ps-highlights',

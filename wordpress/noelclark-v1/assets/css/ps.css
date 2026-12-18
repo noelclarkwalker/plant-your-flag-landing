@@ -739,16 +739,28 @@
 
 /* --- Browse collection ------------------------------------- */
 
+/*
+ * Full-bleed black discovery band (edge to edge under the hero / before footer).
+ * Content measure stays on .ps-field__layout — do not stretch images/text.
+ */
 .ps-field {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+
+  padding: 0;
+
+  background: var(--ps-ink);
+
+  color: var(--ps-text);
+}
+
+.ps-field__layout {
   max-width: var(--site-max-width);
   margin: 0 auto;
 
   padding: clamp(2.5rem, 6vw, 4rem) clamp(1.25rem, 4vw, 3rem)
     clamp(4rem, 10vw, 7rem);
-
-  background: var(--ps-ink);
-
-  color: var(--ps-text);
 }
 
 .ps-preview__medium,
@@ -1487,6 +1499,16 @@ a.ps-preview__listen {
 
 .ps-field__canvas {
   min-width: 0;
+}
+
+/* When the public highlighter UI is temporarily off, drop the reserved pen rail. */
+body.ps-highlights-public-off .ps-writing__essay-band {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 42rem;
+}
+
+body.ps-highlights-public-off .ps-writing__article {
+  padding-right: 0;
 }
 
 .ps-browse {

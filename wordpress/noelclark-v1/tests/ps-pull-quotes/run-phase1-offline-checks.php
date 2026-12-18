@@ -47,7 +47,8 @@ assert_contains($functions, 'page-ps-writing-essay.php', 'body class recognizes 
 $template = file_get_contents($root . '/page-ps-writing-essay.php');
 assert_contains($template, 'Template Name: P.S. — Writing Essay', 'template name present');
 assert_contains($template, 'the_content()', 'template renders editor content');
-assert_contains($template, 'Personal Seal, P.S.', 'Writing brand chrome present');
+assert_not_contains($template, 'Personal Seal, P.S.', 'redundant Personal Seal brand chrome removed');
+assert_not_contains($template, 'ps-writing__meta', 'redundant Writing/author meta chrome removed');
 assert_not_contains($template, 'data-ps-pen-launch', 'no highlighter pen rail on new essay template');
 assert_not_contains($template, 'data-ps-comment-form', 'no comment form on new essay template');
 

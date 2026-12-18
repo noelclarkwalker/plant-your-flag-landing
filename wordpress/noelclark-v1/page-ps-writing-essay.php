@@ -20,16 +20,10 @@ $essay_id = 'ps-writing-essay-' . (int) get_the_ID();
 
 <main class="ps-work ps-writing ps-writing--editor" id="<?php echo esc_attr($essay_id); ?>">
     <div class="ps-writing__shell">
-        <header class="ps-writing__top">
-            <span class="ps-writing__brand">Personal Seal, P.S.</span>
-        </header>
+        <!-- Editorial rule only — visible brand/meta labels intentionally omitted -->
+        <div class="ps-writing__top ps-writing__top--rule" aria-hidden="true"></div>
 
         <div class="ps-writing__grid">
-            <div class="ps-writing__meta">
-                Writing<br>
-                Noèl Clark
-            </div>
-
             <h1 class="ps-writing__title"><?php the_title(); ?></h1>
 
             <div class="ps-writing__essay-band ps-writing__essay-band--solo">

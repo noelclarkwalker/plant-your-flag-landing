@@ -34,6 +34,18 @@ const NOELCLARK_V1_PS_HIGHLIGHTS_LOCK_TIMEOUT     = 8;
 const NOELCLARK_V1_PS_HIGHLIGHTS_IDEMPOTENCY_TTL  = 120;
 
 /**
+ * Temporary public-facing highlighter / visitor-notes UI gate.
+ *
+ * Set true to restore the floating pen, sheet, and visitor notes interface.
+ * Code, stored highlights, REST routes, and admin tooling remain intact.
+ *
+ * @return bool
+ */
+function noelclark_v1_ps_highlights_public_ui_enabled() {
+    return false;
+}
+
+/**
  * Pilot page only: Returning to the Open Journal.
  *
  * @return bool

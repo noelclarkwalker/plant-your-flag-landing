@@ -140,6 +140,13 @@ function noelclark_v1_body_classes($classes) {
         $classes[] = 'ps-writing-page';
     }
 
+    if (
+        function_exists('noelclark_v1_ps_highlights_public_ui_enabled')
+        && !noelclark_v1_ps_highlights_public_ui_enabled()
+    ) {
+        $classes[] = 'ps-highlights-public-off';
+    }
+
     return $classes;
 }
 add_filter('body_class', 'noelclark_v1_body_classes');
