@@ -1511,6 +1511,26 @@ body.ps-highlights-public-off .ps-writing__article {
   padding-right: 0;
 }
 
+/*
+ * After visible meta labels were removed, center the reading composition
+ * (title + essay + strip + nav) in the viewport. Do not center-align body text.
+ */
+body.ps-highlights-public-off .ps-writing__title,
+body.ps-highlights-public-off .ps-writing__essay-band,
+body.ps-highlights-public-off .ps-writing__nav,
+body.ps-highlights-public-off .ps-icon-strip {
+  justify-self: center;
+  width: 100%;
+  max-width: 42rem;
+  box-sizing: border-box;
+}
+
+body.ps-highlights-public-off .ps-writing__title,
+body.ps-highlights-public-off .ps-writing__body,
+body.ps-highlights-public-off .ps-writing__nav {
+  text-align: start;
+}
+
 .ps-browse {
   margin: 0 0 clamp(1.5rem, 3.5vw, 2.25rem);
   padding-top: 0;

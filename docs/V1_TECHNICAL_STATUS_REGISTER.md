@@ -19,12 +19,11 @@ Status vocabulary used below (do not collapse into a generic COMPLETE):
 - Integrated
 - Promoted
 
-Last register preparation: **December 11, 2026** (America/New_York).  
-Evidence basis: prior Dec 8–9 baseline plus Mail Room private editorial
-Themes workstream (Development deploy + owner verification Dec 11);
-administrative letter-detail hierarchy; Themes management UI;
-transactional soft consolidation; administrative preview scroll correction
-(separately verified; minor white-arrow defect deferred).
+Last register preparation: **December 18, 2026** (America/New_York).  
+Evidence basis: prior Dec 8–9 baseline plus Mail Room Themes (Dec 11);
+consolidated `development/v1` baseline (Dec 18); two final targeted
+corrections (optional-empty unpublish reason + Open Journal centering)
+owner-verified on Development and reconciled to the repository.
 
 ---
 
@@ -102,7 +101,8 @@ Statuses are technical/evidence statuses, not creative sign-off unless noted.
 | Mail Room submission backend | Implemented | Present | Destructive retests not authorized Dec 8 |
 | Mail Room private admin | Implemented (`admin-inbox.php` et al.) | Present on Dev | Letter-detail hierarchy + Themes management **Owner verified** Dec 11; Handoff text still stale vs code |
 | Mail Room private editorial Themes | **Implemented locally** + **Deployed to Development** (feature-scoped storage; assign/persist; inbox filter/search; soft consolidate; management UI) | **Installed** on Dev (owner-triggered installer after DB backup); runtime files hash-matched Dec 11 | **Owner verified** on Development Dec 11 (create/assign/persist/inbox/filter/management/combine). Offline suite PASS. Private-only — never public tags/REST/feeds. See §F Themes |
-| Mail Room publication backend | **Implemented locally** (admin → `nc_mr_publications` → allowlisted `publishedArtifacts` merge with seed; Name Withheld; recipient approval; correspondence-date prep; no render-time slug) | **Deployed to Development** Dec 9, 2026 (limited runtime package; remote SHA matched) | Offline **143 PASS / 0 FAIL**; non-mutating public HTTP smoke done; **authenticated admin / owner E2E pending**; Terms prod3 pending legal review / not active |
+| Mail Room publication backend | **Implemented locally** (admin → `nc_mr_publications` → allowlisted `publishedArtifacts` merge with seed; Name Withheld; recipient approval; correspondence-date prep; no render-time slug) | **Deployed to Development** Dec 9, 2026 (limited runtime package; remote SHA matched); optional-empty unpublish reason fix **Dev-deployed** Dec 18 | Offline focused STATUS/P0/privacy asserts **PASS** (incl. empty-reason unpublish → default reason); suite still has **2 pre-existing unrelated FAILs** (FNV pickStable; approved-letters.css checksum); non-mutating public HTTP smoke done; **authenticated admin / owner E2E still outstanding** (distinct from offline); Terms prod3 pending legal review / not active |
+| Open Journal reading column centering | **Implemented locally** (`ps.css` under `body.ps-highlights-public-off`) | **Deployed to Development** Dec 18 (`two-fixes-deploy-20261218T060044Z`); live SHA **MATCH** | **Owner verified** Dec 18 — composition centered; body text remains start-aligned; highlighter remains off |
 | Mail Room commercial publication rights | **Owner-approved product direction**; derived private indicator + inbox filter (batch events; filter-before-pagination) + dormant submission notice under prod1; synthetic Terms offline-only | **Deployed to Development** (module + wiring); **Terms not activated**; **Not legally effective** | Runtime allowlist empty; commercial notice gated off on Dev; qualified legal review + distinct Terms version still required; documented-grant UI **not** activated |
 | P.S. Journey | Implemented | Present | Owner approval **UNKNOWN** beyond copy commits |
 | Writing / Music / Art formats | Templates + browse registry present | Present | Collective room completion **UNKNOWN** |
@@ -555,6 +555,8 @@ Avoid unnecessary long-lived side branches from obsolete tips.
 | SEO local refinement (home canonical + medium og:url) | Dec 12, 2026 | `inc/seo.php` + offline suite; no commit/push |
 | SEO canonical/og refinement scoped Development deploy | Dec 12, 2026 | Stamp `seo-canonical-og-dev-deploy-20261212T093936Z`; `inc/seo.php` only; backup prior SHA `41087cf4…`; deployed `6e47c702…`; runtime 16/16 PASS; no commit/push |
 | SEO repository reconciliation preparation | Dec 12, 2026 | SEO-only proposed commit from `f72a37e`; Dev publication drift excluded; offline SEO 120 + Themes suite; docs updated; **no commit/push** |
+| Two final corrections (optional unpublish reason + Open Journal center) Dev deploy | Dec 18, 2026 | Stamp `two-fixes-deploy-20261218T060044Z`; owner verified; one-shot removed |
+| Two final corrections repository reconcile on `development/v1` | Dec 18, 2026 | `publish.php` + `ps.css` + offline empty-reason assert + status register; live Dev SHA MATCH; no redeploy |
 
 ---
 
@@ -813,3 +815,41 @@ promotion or as creative redesign authorization.
 - Acrylic holder markup removed. Live envelopes stand on the desk with contact shadows that travel with each card.
 - Landscape, tablet portrait, and mobile portrait plates are selected from viewport size and aspect ratio.
 - Owner visual review remains outstanding.
+
+## Two final targeted corrections (December 18, 2026)
+
+**Owner-authorized Development corrections**, then repository reconcile to `development/v1`. No Staging/Production. No migrations. No redesign. Letter was **not** republished and no new live test submission was created.
+
+### 1. Mail Room unpublish (optional empty reason)
+
+| Item | Status |
+|---|---|
+| Root cause | Admin Unpublish UI treats reason as optional, but `noelclark_v1_mail_room_publication_unpublish()` refused `empty_reason`, so visibility stayed `approved` and the letter remained in the public feed. **Not** cache, seed duplicate, or routing. |
+| Code fix | `inc/mail-room/publish.php` — empty reason defaults to `"Unpublished by administrator"`; live copy + publication history retained; availability **REMOVED**. |
+| Stuck letter remediation | Temporary Dev one-shot unpublished slug `56d6648416b96b697b1dd71df5c466a5` / `DEVTEST-YEL-1210`; one-shot **removed** after success. |
+| One-shot absence | **Absent from Git** (not tracked) and **absent from Development** (`inc/mail-room/` listing; HTTP 404 on former paths; `functions.php` has no require). |
+| Owner verification | Letter gone from carousel / Explore / search / direct public letter URL (**Owner confirmed**). |
+| Offline verification | **PASS** — `STATUS optional empty unpublish reason still unpublishes and keeps live copy`; admin unpublish keeps live copy; Published editorial history retained across unpublish/withdrawal; protective-hold / WITHDRAWN / REMOVED privacy asserts PASS; authorization / permission-ceiling / fail-closed asserts PASS. |
+| Authenticated admin E2E | **Still outstanding** — offline suite does **not** substitute for authenticated wp-admin publish→unpublish→public-feed E2E. |
+
+### 2. Open Journal centered reading column
+
+| Item | Status |
+|---|---|
+| Root cause | After meta/brand labels were removed, residual grid/column constraints left the reading composition off-center. |
+| Code fix | `assets/css/ps.css` — under `body.ps-highlights-public-off`, center title / essay-band / nav / icon-strip (`max-width: 42rem`); keep body/title/nav `text-align: start`. |
+| Owner verification | Essay layout **Owner confirmed** centered on Development. |
+| Preserved | Warm reading surface, editorial rule, lavender photograph, interactive pull quotes, Organic B, highlighter **disabled**. |
+
+### Runtime parity (read-only SFTP, Dec 18)
+
+| File | Local SHA-256 | Development SHA-256 |
+|---|---|---|
+| `assets/css/ps.css` | `31dca2529b5d6f2dcd644bb3d52858c553e701db8b46e712c713c92eb670d4b4` | **MATCH** |
+| `inc/mail-room/publish.php` | `51b5bd19331595959e87058217b0a55bfbcc5485463f125684126c899bf87125` | **MATCH** |
+
+Deploy stamp (prior): `two-fixes-deploy-20261218T060044Z`.
+
+### Offline suite note
+
+`tests/mail-room-publication/run-offline-checks.php` on this tip: focused unpublish/privacy/authorization asserts **PASS**. Full suite still reports **2 pre-existing unrelated FAILs** (`PREVIEW/PUBLIC PHP FNV pickStable matches mail-room.js algorithm`; `CREATIVE approved-letters.css checksum preserved`) — **not** introduced by these corrections; **not** treated as blockers for this reconcile.

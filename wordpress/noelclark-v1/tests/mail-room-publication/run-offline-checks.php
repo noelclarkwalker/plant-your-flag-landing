@@ -2103,6 +2103,31 @@ assert_true(
     'STATUS admin unpublish defaults to Removed availability and keeps live copy'
 );
 
+$unpublish_optional = noelclark_v1_mail_room_publication_unpublish(
+    array(
+        'public_slug'        => 'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
+        'draft_title'        => 'Title',
+        'draft_body'         => 'Body',
+        'draft_published_on' => '2026-12-09',
+        'live_title'         => 'Title',
+        'live_body'          => 'Body',
+        'live_published_on'  => '2026-12-09',
+        'live_approval_mode' => 'anonymous',
+        'visibility'         => 'approved',
+        'unpublished_reason' => '',
+        'permission_hold_reason' => '',
+    ),
+    '',
+    '7'
+);
+assert_true(
+    !empty($unpublish_optional['ok'])
+    && $unpublish_optional['publication']['visibility'] === 'unpublished'
+    && $unpublish_optional['publication']['unpublished_reason'] === 'Unpublished by administrator'
+    && $unpublish_optional['publication']['live_body'] === 'Body',
+    'STATUS optional empty unpublish reason still unpublishes and keeps live copy'
+);
+
 assert_true(
     noelclark_v1_mail_room_public_availability_from_state('approved', 'Body', 'anonymous') === 'public'
     && noelclark_v1_mail_room_public_availability_from_state('approved', 'Body', 'named_credit') === 'public'

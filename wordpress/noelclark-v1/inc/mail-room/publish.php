@@ -551,8 +551,12 @@ function noelclark_v1_mail_room_publication_unpublish($publication, $reason, $us
         array('availability' => $availability)
     );
 
+    /*
+     * Admin UI labels the reason optional (OWNER status Unpublish single confirm).
+     * An empty note must still unpublish; record a stable default for history.
+     */
     if ($reason === '') {
-        return noelclark_v1_mail_room_publication_refusal('empty_reason');
+        $reason = 'Unpublished by administrator';
     }
 
     if ($live_body === '' || (string) $publication['visibility'] === 'draft') {
