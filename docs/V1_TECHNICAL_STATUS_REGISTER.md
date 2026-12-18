@@ -34,8 +34,8 @@ transactional soft consolidation; administrative preview scroll correction
 |---|---|
 | Repository | `noelclarkwalker/plant-your-flag-landing` |
 | Designated baseline branch | `development/v1` |
-| **Consolidated V1 baseline (Dec 18, 2026)** | tip after docs commit on `development/v1` (see § Consolidation below); prior remote tip was `03eb5375d68e8c0c352e8af5493c7ec7debd9dc1` |
-| Implementation commits secured | `22cc772` Mail Room · `ec07af9` Homepage/About · `0c85ab3` P.S./RTN |
+| **Consolidated V1 baseline (Dec 18, 2026)** | `1b49e1cf5c41f169f5613d44590c7f1b37c6e1e9` on `development/v1` (prior remote tip `03eb5375d68e8c0c352e8af5493c7ec7debd9dc1`) |
+| Implementation commits secured | `22cc772` Mail Room · `ec07af9` Homepage/About · `0c85ab3` P.S./RTN · `1b49e1c` docs |
 | Prior Organic B runtime tip | `436a687fca87be432545481bf65e42c3a075979b` (already in ancestry; formally closed Dec 18) |
 | Default branch | `main` (unchanged; **not** the V1 engineering baseline) |
 | Dedicated engineering worktree | `/agent/repos/plant-your-flag-landing-v1` |
@@ -764,7 +764,8 @@ promotion or as creative redesign authorization.
 **Owner-authorized repository reconcile only.** No Staging/Production deploy. No force-push. No merge to `main`. No new features.
 
 **Previous remote tip:** `03eb5375d68e8c0c352e8af5493c7ec7debd9dc1`  
-**Secured implementation commits:** `22cc772`, `ec07af9`, `0c85ab3` (+ this documentation commit)
+**New remote tip:** `1b49e1cf5c41f169f5613d44590c7f1b37c6e1e9`  
+**Secured commits:** `22cc772` · `ec07af9` · `0c85ab3` · `1b49e1c`
 
 ### Included (approved / Dev-deployed or approved local assets)
 
