@@ -18,22 +18,8 @@ get_header();
 ?>
 
 <main class="about" id="about-noel">
-    <section class="about-hero" aria-label="Portrait of Noèl Clark">
-        <div class="about-hero__stage">
-            <img
-                class="about-hero__portrait"
-                src="<?php echo esc_url($theme_uri . '/assets/images/nc-portrait.jpg'); ?>"
-                alt="Portrait of Noèl Clark seated beside a window, looking toward the camera"
-                width="1024"
-                height="706"
-                fetchpriority="high"
-            />
-
-            <p class="about-hero__roles">Mom · Writer · Artist · Creative · Curious Soul</p>
-        </div>
-    </section>
-
     <article class="about-journey">
+        <p class="about-roles">Mom · Writer · Artist · Creative · Curious Soul</p>
         <header class="about-journey__ident">
             <h2 class="about-journey__name">Noèl Clark</h2>
             <p class="about-journey__tagline">
@@ -51,7 +37,7 @@ get_header();
                 <div class="about-proof-proto__duo-copy">
                     <p class="about-copy about-copy--lead">
                         I am a very proud mom to my little girl, Dallas, who is beautiful, bright, kind,
-                        witty, confident, and curious. Currently, her favorite artist is
+                        witty, confident, and curious. Currently, her favorite artists are
                         <button
                             type="button"
                             class="about-portal about-portal--proof-proto"
@@ -59,7 +45,8 @@ get_header();
                             aria-expanded="false"
                         >
                             Bruno Mars
-                        </button>, and she loves popsicles.
+                        </button>
+                        and Michael Jackson, and she loves popsicles.
                     </p>
                 </div>
 

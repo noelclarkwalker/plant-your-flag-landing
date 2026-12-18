@@ -129,6 +129,7 @@ body.homepage-entered #scene-03 .home-world {
   display: flex;
 
   align-items: center;
+  flex-wrap: nowrap;
   gap: clamp(0.75rem, 2vw, 1.5rem);
 }
 
@@ -138,7 +139,7 @@ body.homepage-entered #scene-03 .home-world {
 
 .home-header__nav {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
   gap: clamp(0.55rem, 1.5vw, 1.1rem);
@@ -221,84 +222,50 @@ a.home-header__link {
   outline-offset: 3px;
 }
 
-/* --- Hero ---------------------------------------------------- */
+/* --- Intro --------------------------------------------------- */
 
-.home-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
-  align-items: center;
-  gap: clamp(1.5rem, 4vw, 3rem);
-
+.home-intro {
   max-width: var(--home-max-width);
   margin: 0 auto;
 
-  padding: clamp(2.5rem, 6vw, 5rem) clamp(1.25rem, 4vw, 3rem)
-    clamp(2rem, 5vw, 4rem);
+  padding: clamp(1.35rem, 3.2vw, 2.35rem) clamp(1.25rem, 4vw, 3rem)
+    clamp(1.15rem, 2.8vw, 1.85rem);
 }
 
-.home-hero__title {
-  margin: 0 0 1.25rem;
+.home-intro__statement {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+
+  max-width: 34rem;
+  margin: 0;
 
   color: var(--home-text);
 
-  font-family: var(--heading-font);
-  font-size: clamp(2.75rem, 7vw, 5.5rem);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  line-height: 0.95;
-  text-transform: uppercase;
+  font-family: var(--body-font);
+  font-size: clamp(1.2rem, 2.1vw, 1.55rem);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
 }
 
-.home-hero__lead {
-  max-width: 22rem;
-  margin: 0;
+.home-intro__line,
+.home-intro__ps {
+  display: block;
+}
 
+.home-intro__ps {
   color: var(--home-text-muted);
 
-  font-family: var(--body-font);
-  font-size: clamp(1.05rem, 2vw, 1.35rem);
+  font-size: 0.92em;
   font-weight: 400;
-  line-height: 1.55;
+  font-style: italic;
+  letter-spacing: 0;
+  line-height: 1.4;
 }
 
-.home-hero__art {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  overflow: visible;
-}
-
-.home-hero__graphic {
-  position: relative;
-
-  width: min(100%, 72rem);
-
-  overflow: visible;
-}
-
-.home-hero__paint {
-  display: block;
-
-  width: 100%;
-  height: auto;
-}
-
-.home-hero__monogram {
-  position: absolute;
-
-  left: 53%;
-  top: 47%;
-
-  width: min(82%, 44rem);
-  height: auto;
-
-  transform: translate(-50%, -50%);
-
-  pointer-events: none;
-}
-
-/* --- Two doors ----------------------------------------------- */
+/* --- Two rooms ----------------------------------------------- */
 
 .home-doors {
   max-width: var(--home-max-width);
@@ -307,23 +274,11 @@ a.home-header__link {
   padding: 0 clamp(1.25rem, 4vw, 3rem) clamp(2.5rem, 5vw, 4rem);
 }
 
-.home-doors__heading {
-  margin: 0 0 clamp(1.25rem, 3vw, 2rem);
-
-  color: var(--home-text);
-
-  font-family: var(--heading-font);
-  font-size: clamp(1.5rem, 3.5vw, 2.35rem);
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  text-transform: uppercase;
-}
-
 .home-doors__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1rem, 2.5vw, 1.75rem);
+  gap: clamp(1.5rem, 3.5vw, 2.75rem);
+  align-items: start;
 }
 
 .home-door {
@@ -334,29 +289,22 @@ a.home-header__link {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1rem;
+  gap: 0.75rem;
 
-  min-height: 100%;
-  padding: clamp(1.25rem, 3vw, 2rem);
+  width: 100%;
+  padding: 0;
 
-  border-radius: 1rem;
-}
-
-.home-door--mail-room .home-door__body {
-  background: var(--purple);
-  color: var(--white);
-}
-
-.home-door--ps .home-door__body {
-  background: var(--pink);
-  color: var(--white);
+  color: var(--home-text);
+  background: transparent;
 }
 
 .home-door__title {
-  margin: 0;
+  margin: 0.2rem 0 0;
+
+  color: var(--home-text);
 
   font-family: var(--heading-font);
-  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  font-size: clamp(1.85rem, 3.8vw, 2.65rem);
   font-weight: 400;
   letter-spacing: 0.04em;
   line-height: 0.95;
@@ -364,18 +312,21 @@ a.home-header__link {
 }
 
 .home-door__copy {
-  max-width: 26rem;
+  max-width: 30rem;
   margin: 0;
 
+  color: var(--home-text);
+
   font-family: var(--body-font);
-  font-size: clamp(0.95rem, 1.8vw, 1.1rem);
+  font-size: clamp(0.98rem, 1.7vw, 1.12rem);
   font-weight: 400;
   line-height: 1.55;
 }
 
 .home-door__art-link {
   display: block;
-  margin-top: auto;
+  width: 100%;
+  margin: 0;
   text-decoration: none;
   color: inherit;
 }
@@ -385,80 +336,64 @@ a.home-header__link {
   outline-offset: 4px;
 }
 
-.home-door__art {
+.home-door__art-link picture {
   display: block;
-
-  width: min(100%, 18rem);
-  height: auto;
-  margin-top: 0;
-
-  object-fit: contain;
-}
-
-.home-door__art-link .home-door__art {
   width: 100%;
 }
 
-.home-door--mail-room .home-door__art-link,
-.home-door--mail-room .home-door__art {
-  align-self: center;
+.home-door__art {
+  display: block;
 
-  width: min(100%, 36rem);
-}
+  width: 100%;
+  max-width: 46.6875rem; /* native 747px — avoid soft upscaling */
+  height: auto;
+  margin: 0;
 
-.home-door--mail-room .home-door__art {
-  transform: translateX(2.3%);
-
-  filter: drop-shadow(2px 4px 6px rgba(0, 0, 0, 0.34))
-    drop-shadow(4px 12px 18px rgba(0, 0, 0, 0.2));
-}
-
-.home-door--ps .home-door__art-link,
-.home-door--ps .home-door__art {
-  align-self: center;
-
-  /* Square P.S. artwork: keep footprint close to prior landscape door art. */
-  width: min(100%, 21rem);
-}
-
-.home-door--ps .home-door__art {
-  filter: drop-shadow(2px 4px 5px rgba(0, 0, 0, 0.32))
-    drop-shadow(3px 11px 16px rgba(0, 0, 0, 0.18));
+  object-fit: contain;
 }
 
 .home-door__enter,
 .home-destination__enter {
   min-height: 2.75rem;
 
-  margin-top: 0.5rem;
-  padding: 0.65rem 0;
+  margin-top: 0.35rem;
+  padding: 0.35rem 0;
 
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.35);
+  border-top: none;
 
   background: transparent;
-  color: inherit;
+  color: var(--home-text);
 
   font-family: var(--heading-font);
-  font-size: clamp(0.95rem, 2vw, 1.15rem);
+  font-size: clamp(1rem, 2vw, 1.2rem);
   font-weight: 400;
   letter-spacing: 0.06em;
   line-height: 1.2;
   text-align: left;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 0.28em;
+  text-decoration-thickness: 0.08em;
   text-transform: uppercase;
 
   cursor: pointer;
 }
 
+.home-door__enter:hover,
+.home-door__enter:focus-visible {
+  color: var(--home-text);
+}
+
 .home-door__enter:focus-visible,
 .home-destination__enter:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--purple);
   outline-offset: 4px;
 }
 
 .home-destination__enter {
-  border-top-color: var(--home-border);
+  border-top: 1px solid var(--home-border);
+  padding-top: 0.65rem;
+  text-decoration: none;
   color: var(--home-text);
 }
 
@@ -603,49 +538,11 @@ body.homepage-entered #scene-03 .home-header {
 
 /* --- Responsive ---------------------------------------------- */
 
-@media (max-width: 56rem) {
-  .home-hero {
-    grid-template-columns: 1fr;
-  }
-
-  .home-hero__copy {
-    order: 1;
-  }
-
-  .home-hero__art {
-    order: 2;
-  }
-
-  .home-hero__graphic {
-    width: min(100%, 52rem);
-  }
-
-  .home-hero__monogram {
-    left: 52%;
-    top: 48%;
-
-    width: min(80%, 36rem);
-  }
-
-  .home-door--mail-room .home-door__art {
-    width: min(100%, 28rem);
-  }
-
-  .home-door--ps .home-door__art-link,
-  .home-door--ps .home-door__art {
-    width: min(100%, 18rem);
-  }
-
-  .home-doors__grid {
-    grid-template-columns: 1fr;
-  }
-
-  .home-destinations__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 40rem) {
+/*
+ * Homepage header only: switch to compact MENU before the full desktop
+ * link row wraps (tablet / mid widths). Does not affect Mail Room chrome.
+ */
+@media (max-width: 74rem) {
   .home-header__desktop {
     display: none;
   }
@@ -698,6 +595,7 @@ body.homepage-entered #scene-03 .home-header {
     top: calc(100% + 0.5rem);
     right: 0;
     left: auto;
+    z-index: 30;
 
     width: min(18rem, calc(100vw - 2rem));
 
@@ -718,21 +616,35 @@ body.homepage-entered #scene-03 .home-header {
     border-color: var(--purple);
   }
 
-  .home-header__nav {
+  .home-header__menu .home-header__nav {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
   }
 
-  .home-header__link {
+  .home-header__menu .home-header__link {
     min-height: 2.75rem;
   }
 
-  .home-header__membership {
+  .home-header__menu .home-header__membership {
     align-self: flex-start;
 
     width: auto;
   }
+}
 
+@media (max-width: 56rem) {
+  .home-doors__grid {
+    grid-template-columns: 1fr;
+    gap: clamp(1.75rem, 4.5vw, 2.5rem);
+  }
+
+  .home-destinations__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 40rem) {
   .home-destinations__grid {
     grid-template-columns: 1fr;
   }

@@ -306,66 +306,45 @@ $save_total     = is_array($social_totals) ? $social_totals['saves'] : 0;
                 </div>
             </header>
 
-            <section class="home-hero" aria-labelledby="home-hero-heading">
-                <div class="home-hero__copy">
-                    <h1 class="home-hero__title" id="home-hero-heading">
-                        A NEW KIND OF FOLLOW.
-                    </h1>
-                    <p class="home-hero__lead">
-                        A living collection of thoughts, curiosities, and connections.
-                    </p>
-                </div>
-                <div class="home-hero__art">
-                    <div class="home-hero__graphic">
-                        <img
-                            class="home-hero__paint"
-                            src="<?php echo esc_url($theme_uri . '/assets/images/homepage-hero-paint.png'); ?>"
-                            alt=""
-                            width="1672"
-                            height="941"
-                            fetchpriority="high"
-                        />
-                        <img
-                            class="home-hero__monogram"
-                            src="<?php echo esc_url($theme_uri . '/assets/images/black-monogram-nc.png'); ?>"
-                            alt=""
-                            width="1200"
-                            height="1000"
-                        />
-                    </div>
-                </div>
+            <section class="home-intro" aria-labelledby="home-intro-heading">
+                <h1 class="home-intro__statement" id="home-intro-heading">
+                    <span class="home-intro__line">People in their own words.</span>
+                    <span class="home-intro__ps">P.S. There's art, too.</span>
+                </h1>
             </section>
 
-            <section class="home-doors" aria-labelledby="home-doors-heading">
-                <h2 class="home-doors__heading" id="home-doors-heading">
-                    Two doors. Two kinds of curiosity.
-                </h2>
-
+            <section class="home-doors" aria-label="Primary destinations">
                 <div class="home-doors__grid">
                     <article
                         class="home-door home-door--mail-room"
                         id="home-door-mail-room"
                     >
                         <div class="home-door__body">
-                            <h3 class="home-door__title">The Mail Room</h3>
-                            <p class="home-door__copy">
-                                Letters, notes, photographs, things sent in, and correspondence
-                                gathered from across time. All waiting to be read.
-                            </p>
                             <a
                                 class="home-door__art-link"
                                 href="<?php echo esc_url($mail_room_url); ?>"
                                 aria-label="Enter the Mail Room"
                             >
-                                <img
-                                    class="home-door__art"
-                                    src="<?php echo esc_url($theme_uri . '/assets/images/mail-room-envelope.png'); ?>"
-                                    alt=""
-                                    width="1536"
-                                    height="1024"
-                                    loading="lazy"
-                                />
+                                <picture>
+                                    <source
+                                        type="image/webp"
+                                        srcset="<?php echo esc_url($theme_uri . '/assets/images/mail-room-homepage.webp'); ?>"
+                                    />
+                                    <img
+                                        class="home-door__art"
+                                        src="<?php echo esc_url($theme_uri . '/assets/images/mail-room-homepage.png'); ?>"
+                                        alt=""
+                                        width="747"
+                                        height="443"
+                                        decoding="async"
+                                        fetchpriority="high"
+                                    />
+                                </picture>
                             </a>
+                            <h2 class="home-door__title">The Mail Room</h2>
+                            <p class="home-door__copy">
+                                A curated collection of historical and contemporary correspondence.
+                            </p>
                             <a href="<?php echo esc_url($mail_room_url); ?>" class="home-door__enter">
                                 Enter the Mail Room →
                             </a>
@@ -374,28 +353,34 @@ $save_total     = is_array($social_totals) ? $social_totals['saves'] : 0;
 
                     <article class="home-door home-door--ps" id="home-door-ps">
                         <div class="home-door__body">
-                            <h3 class="home-door__title">Personal Seal, P.S.</h3>
-                            <p class="home-door__copy">Sealed with a P.S.</p>
-                            <p class="home-door__copy">
-                                Essays, stories, photographs, music, art, reviews, research,
-                                experiments, and everything in between.
-                            </p>
                             <a
                                 class="home-door__art-link"
                                 href="<?php echo esc_url($ps_url); ?>"
                                 aria-label="Enter Personal Seal, P.S."
                             >
-                                <img
-                                    class="home-door__art"
-                                    src="<?php echo esc_url($theme_uri . '/assets/images/ps-personal-seal.webp'); ?>"
-                                    alt=""
-                                    width="1000"
-                                    height="1000"
-                                    loading="lazy"
-                                />
+                                <picture>
+                                    <source
+                                        type="image/webp"
+                                        srcset="<?php echo esc_url($theme_uri . '/assets/images/personal-seal-homepage.webp'); ?>"
+                                    />
+                                    <img
+                                        class="home-door__art"
+                                        src="<?php echo esc_url($theme_uri . '/assets/images/personal-seal-homepage.png'); ?>"
+                                        alt=""
+                                        width="747"
+                                        height="443"
+                                        decoding="async"
+                                        fetchpriority="high"
+                                    />
+                                </picture>
                             </a>
+                            <h2 class="home-door__title">Personal Seal, P.S.</h2>
+                            <p class="home-door__copy">
+                                Art has always been a response to and reflection of the human experience.
+                                P.S. is my response and reflection.
+                            </p>
                             <a href="<?php echo esc_url($ps_url); ?>" class="home-door__enter">
-                                Enter P.S. →
+                                Enter Personal Seal, P.S. →
                             </a>
                         </div>
                     </article>

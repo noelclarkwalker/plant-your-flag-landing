@@ -254,60 +254,42 @@
             </div>
           </header>
 
-          <section class="home-hero" aria-labelledby="home-hero-heading">
-            <div class="home-hero__copy">
-              <h1 class="home-hero__title" id="home-hero-heading">
-                A NEW KIND OF FOLLOW.
-              </h1>
-              <p class="home-hero__lead">
-                A living collection of thoughts, curiosities, and connections.
-              </p>
-            </div>
-            <div class="home-hero__art">
-              <div class="home-hero__graphic">
-                <img
-                  class="home-hero__paint"
-                  src="assets/images/homepage-hero-paint.png"
-                  alt=""
-                  width="1672"
-                  height="941"
-                  fetchpriority="high"
-                />
-                <img
-                  class="home-hero__monogram"
-                  src="assets/images/black-monogram-nc.png"
-                  alt=""
-                  width="1200"
-                  height="1000"
-                />
-              </div>
-            </div>
+          <section class="home-intro" aria-labelledby="home-intro-heading">
+            <h1 class="home-intro__statement" id="home-intro-heading">
+              <span class="home-intro__line">People in their own words.</span>
+              <span class="home-intro__ps">P.S. There's art, too.</span>
+            </h1>
           </section>
 
-          <section class="home-doors" aria-labelledby="home-doors-heading">
-            <h2 class="home-doors__heading" id="home-doors-heading">
-              Two doors. Two kinds of curiosity.
-            </h2>
-
+          <section class="home-doors" aria-label="Primary destinations">
             <div class="home-doors__grid">
               <article
                 class="home-door home-door--mail-room"
                 id="home-door-mail-room"
               >
                 <div class="home-door__body">
-                  <h3 class="home-door__title">The Mail Room</h3>
+                  <a
+                    class="home-door__art-link"
+                    href="mail-room.html"
+                    aria-label="Enter the Mail Room"
+                  >
+                    <picture>
+                      <source type="image/webp" srcset="assets/images/mail-room-homepage.webp" />
+                      <img
+                        class="home-door__art"
+                        src="assets/images/mail-room-homepage.png"
+                        alt=""
+                        width="747"
+                        height="443"
+                        decoding="async"
+                        fetchpriority="high"
+                      />
+                    </picture>
+                  </a>
+                  <h2 class="home-door__title">The Mail Room</h2>
                   <p class="home-door__copy">
-                    Letters, notes, photographs, things sent in, and correspondence
-                    gathered from across time. All waiting to be read.
+                    A curated collection of historical and contemporary correspondence.
                   </p>
-                  <img
-                    class="home-door__art"
-                    src="assets/images/mail-room-envelope.png"
-                    alt=""
-                    width="1536"
-                    height="1024"
-                    loading="lazy"
-                  />
                   <a href="mail-room.html" class="home-door__enter">
                     Enter the Mail Room →
                   </a>
@@ -316,22 +298,31 @@
 
               <article class="home-door home-door--ps" id="home-door-ps">
                 <div class="home-door__body">
-                  <h3 class="home-door__title">Personal Seal, P.S.</h3>
-                  <p class="home-door__copy">Sealed with a P.S.</p>
+                  <a
+                    class="home-door__art-link"
+                    href="ps.html"
+                    aria-label="Enter Personal Seal, P.S."
+                  >
+                    <picture>
+                      <source type="image/webp" srcset="assets/images/personal-seal-homepage.webp" />
+                      <img
+                        class="home-door__art"
+                        src="assets/images/personal-seal-homepage.png"
+                        alt=""
+                        width="747"
+                        height="443"
+                        decoding="async"
+                        fetchpriority="high"
+                      />
+                    </picture>
+                  </a>
+                  <h2 class="home-door__title">Personal Seal, P.S.</h2>
                   <p class="home-door__copy">
-                    Essays, stories, photographs, music, art, reviews, research,
-                    experiments, and everything in between.
+                    Art has always been a response to and reflection of the human experience.
+                    P.S. is my response and reflection.
                   </p>
-                  <img
-                    class="home-door__art"
-                    src="assets/images/ps-journal.png"
-                    alt=""
-                    width="1536"
-                    height="1024"
-                    loading="lazy"
-                  />
                   <a href="ps.html" class="home-door__enter">
-                    Enter P.S. →
+                    Enter Personal Seal, P.S. →
                   </a>
                 </div>
               </article>
