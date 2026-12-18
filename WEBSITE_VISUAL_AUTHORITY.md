@@ -87,7 +87,9 @@ NoelClark.com itself remains contemporary.
 
 ## 4. HOMEPAGE — APPROVED VISUAL COMPOSITION
 
-The approved Homepage visual direction visible in the locked mockup includes:
+**December 18, 2026 update:** Homepage composition and copy are now governed by `docs/homepage-creative-authority-2026-12-18/`. The monogram/paint-splash hero and superseded slogans listed historically below are no longer current Homepage requirements.
+
+The earlier approved Homepage visual direction visible in the locked mockup included:
 
 - **NOELCLARK.COM** identity at upper left.
 - Primary navigation includes:
@@ -223,6 +225,48 @@ Those matters remain governed or unresolved elsewhere.
 ---
 
 ## 10. DOCUMENT STATUS
+
+## Homepage creative redesign (December 18, 2026)
+
+Owner-directed Homepage creative authority is versioned at `docs/homepage-creative-authority-2026-12-18/`.
+
+`homepage-reference.png` governs Homepage composition for this redesign. The supplied `mail-room-homepage.png` and `personal-seal-homepage.png` are the only Homepage room artworks for this assignment and must not be regenerated or reinterpreted.
+
+Current Homepage public copy is the later same-day owner refinement recorded in that authority README: “People in their own words.” / “P.S. There's art, too.” and the refined Mail Room / Personal Seal blurbs. The longer curated opening statement from the initial December 18 package is superseded.
+
+This authority supersedes earlier Homepage-specific requirements for the oversized NC monogram, paint splash hero, “A NEW KIND OF FOLLOW.”, “TWO DOORS. TWO KINDS OF CURIOSITY.”, superseded Homepage room descriptions, and “Sealed with a P.S.” Homepage tagline. Sections above that describe those earlier Homepage treatments remain historical. Mail Room interiors, Personal Seal interiors, and the Philosophy / former entrance experience are outside this Homepage redesign.
+
+## Opened letters and About opening (December 17, 2026)
+
+The owner directed two visual changes after iPhone testing of Development. These decisions supersede any earlier requirement to show a page counter on an opened letter, and any earlier requirement that the About page open with the large portrait of Noèl Clark.
+
+Opened Contemporary and Historical letters do not show `01/01` or any equivalent page count. The date, decorative horizontal rule, approved typography, gradient accents, paper textures, letter content, and continuous scrolling remain.
+
+The About page no longer begins with the large portrait photograph. The photograph is not replaced. The remaining About content, including the roles line, later photographs, and interactions, stays. The original image asset is retained and is not deleted.
+
+## Mail Room environment note (December 16, 2026)
+
+The later owner-approved Mail Room environment is `TMR_Approved.jpg`. That room reference governs the local stage implementation: industrial window and interchangeable scenery, dimensional Bebas Neue signage, gold picture light, brick wall, wooden desk, clear acrylic correspondence holder, flowers, books, and trailing greenery. Existing approved envelope typography, navigation, and correspondence behavior remain authoritative. Mock footer labels and mock envelopes in the reference are not public copy.
+
+## Mail Room concealed supports (December 17, 2026)
+
+The owner approved concealed envelope supports across desktop, tablet, and mobile. This display decision supersedes the acrylic holder, including the December 16 holder language above and the earlier portrait holder specification. The December 16 record remains historical.
+
+Envelopes stand on the walnut desk with subtle contact shadows. Visible acrylic, dividers, lips, rails, grooves, brackets, and stands are removed. The approved landscape room remains the desktop plate. Tablet portrait uses `tablet-room.webp` (1161 × 1355). Mobile portrait uses `mobile-room.webp` (919 × 1711). Comparison mock envelopes, typography, stamps, and navigation are illustrative only and do not replace approved runtime envelope designs. Discovery controls remain in the dark band beneath the desk.
+
+## Evening visual refinements (December 18, 2026)
+
+Owner-directed Development refinements before private sharing. Not a Homepage or Mail Room redesign.
+
+- **P.S. landing:** Under the existing hero, the black discovery and content listing field is full viewport width (no white side gutters) until the shared footer. Inner content margins and readable measures remain. Hero, category navigation, search, Explore, alternating listings, typography, brand colors, and shared white header/footer are preserved.
+- **P.S. public highlighter:** The floating public highlighter and visitor notes UI are temporarily off for private sharing. The feature is not deleted; stored data and admin remain. Reversible. Open Journal Phase A writing styles (warm reading surface, title hierarchy, editorial rule, lavender crop) must continue to load while the highlighter is off.
+- **P.S. essay visible labels:** Individual works do not show the redundant pre-title lines Personal Seal, P.S. / Writing / Noèl Clark. Landing discovery category labels remain.
+- **Return to Nature:** “magical” in “Life is a magical adventure.” must remain fully visible; excess space above the colorful gateway blocks is tightened. Portrait, pink period, blocks, copy, and destinations stay. About’s removed opening portrait is not restored.
+- **Replay:** Interim `?replay=1` / Feature 01 preservation remains; standalone Replay creative is not finalized in this document. No Replay visual change without separate owner approval.
+
+## Organic B P.S. supplemental strip (December 18, 2026)
+
+Organic B is **formally approved** for Development: implemented, automatically tested, owner-verified. The centered end-of-piece supplemental icon strip — including approved icon treatments, curves, spacing, glow and lift interactions, responsive behavior, and editable supplemental titles/URLs — is **LOCKED**. Do not reopen or redesign without explicit owner authorization. The temporary Development test page is removed; production/staging promotion is a separate decision. Repository baseline for this locked work is GitHub branch `development/v1` (December 18, 2026 consolidation).
 
 This document is currently:
 

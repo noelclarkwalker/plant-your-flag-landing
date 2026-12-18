@@ -618,7 +618,7 @@ Owner browser verification on Development covers create/assign/persist/inbox fil
 
 **Status:** Owner-approved entrance direction; **Development runtime deployed**; **owner browser verification complete** (all five checks passed; homepage appearance and functionality approved on Development). Stamp `two-doors-entrance-dev-deploy-20261212T100856Z`. Interim `?replay=1` preservation of former sequence. **Repository reconciliation prepared** (entrance-only inclusion; publication drift excluded from commit scope). **No commit/push yet.** No Staging/Production.
 
-**Terminology:** “Two Doors of Curiosity” is **internal engineering/authority terminology** only. It must not appear in public headings, navigation, metadata, taglines, or explanatory copy. The public homepage retains its existing approved design and wording (including “TWO DOORS. TWO KINDS OF CURIOSITY.”).
+**Terminology:** “Two Doors of Curiosity” is **internal engineering/authority terminology** only. It must not appear in public headings, navigation, metadata, taglines, or explanatory copy. Public Homepage wording from this decision is superseded by **Homepage creative redesign (December 18, 2026)**; the direct-entrance architecture remains.
 
 ### Owner-approved entrance direction
 
@@ -733,4 +733,127 @@ Mail Room SEO is **page-level** only. `?letter=` deep links keep canonical `/mai
 ### Repository reconciliation note
 
 Proposed SEO commit isolates SEO-only deltas from `f72a37e`. Development runtime `functions.php` / `enqueue.php` also contain **pre-existing publication** requires/localize not present at the repository baseline; that drift is **documented and excluded** from the SEO commit scope.
+
+## Mail Room approved room and 21-scene rotation (December 16, 2026)
+
+**Status:** Implemented locally from the recovered approved assets. Not deployed. Commit and push withheld pending owner visual review.
+
+- `TMR_Approved.jpg` is the creative authority for the Mail Room environment.
+- The active rotation is the 21 approved scenes: contact-sheet photographs 04, 05, 07, 08, 11, 12, 14, 15, 23, 24, 30, 31, 32, and 33, plus the seven newly approved photographs.
+- The other 20 original scenery files remain in the repository and stay disabled.
+- A previously saved scenery option cannot re-enable an excluded scene.
+- Season tags describe photographs and do not restrict visitor rotation.
+- Snowy city sunrise is the initial review scene.
+- Contemporary C1 Caveat recipient treatment remains retired. Former C1 letters use the C3 Playfair Display treatment.
+
+## Mail Room concealed supports (December 17, 2026)
+
+**Status:** Owner-approved display direction. Implemented locally only. Not deployed. Commit and push withheld pending owner visual review. Schema 5 unchanged. Terms remain prod1. Prod5 remains parked.
+
+- Concealed supports supersede the acrylic holder on every screen size. The December 16 acrylic-holder decision remains the historical record of that earlier approval.
+- Correspondence stands on the desk. No visible holder, divider, lip, rail, groove, bracket, or stand is rendered.
+- Desktop continues to use the corrected integrated landscape room. Tablet and mobile portrait use the dedicated concealed-support plates.
+- Approved envelope geometry, typography, stamps, scenery rotation, letter opening, and discovery controls are unchanged in authority.
+- `docs/MAIL_ROOM_PORTRAIT_ASSET_SPEC.md` remains the earlier portrait production specification. Its acrylic-holder requirements are superseded by this decision.
+
+## Homepage creative redesign (December 18, 2026)
+
+**Status:** Owner-directed. Implemented locally and deployed to Development only. Commit and push withheld pending owner review.
+
+**Versioned authority:** `docs/homepage-creative-authority-2026-12-18/` (`homepage-reference.png`, supplied room artwork, and README).
+
+- The Homepage follows the supplied editorial composition from `homepage-reference.png`.
+- Homepage artwork uses the supplied `mail-room-homepage.png` and `personal-seal-homepage.png` without regeneration or reinterpretation.
+- Both room images and their entry links are actionable and equal in visual importance.
+- Oversized NC monogram, paint splash, “A NEW KIND OF FOLLOW.”, “TWO DOORS. TWO KINDS OF CURIOSITY.”, superseded room descriptions, and “Sealed with a P.S.” are removed from the Homepage.
+- Established brand fonts, colors, navigation, destinations strip, footer, routing, access controls, Mail Room / P.S. interiors, and Philosophy / former entrance (`?replay=1`) remain unchanged.
+- Earlier Homepage-specific visual/copy requirements that conflict with this package are superseded. Historical records remain for audit.
+
+### Homepage copy and tablet navigation refinement (same authority day)
+
+**Status:** Owner-directed refinement after Development screenshot review. Development-only. No commit/push.
+
+- Opening copy is exactly: “People in their own words.” / “P.S. There's art, too.” as two distinct lines, with the second as a visual postscript.
+- Mail Room blurb: “A curated collection of historical and contemporary correspondence.”
+- Personal Seal blurb: “Art has always been a response to and reflection of the human experience. P.S. is my response and reflection.” (Supersedes the longer “draws inspiration from correspondence…” wording from the same-day refinement.)
+- The earlier December 18 long curated opening statement and the interim room blurbs from that package are superseded.
+- Opening typography stays conversational within existing brand fonts; it must not overwhelm the room entries.
+- Homepage header uses the compact MENU treatment when the full desktop link row cannot fit comfortably (tablet / mid widths), instead of wrapping Replay/Membership awkwardly. Mail Room page chrome is unchanged.
+- Transient Development HTTP 429 after Homepage→Mail Room was investigated: Cloudflare challenge mitigation on Development, amplified by a temporary cache-busted retry helper.
+- Owner-authorized frontend fix: remove that retry helper; lazy-hydrate offscreen postage; keep shared asset caching. Artwork unchanged. Remaining Cloudflare challenges on Development are a hosting-review item, not a further theme retry layer.
+
+## Evening visual refinements before private sharing (December 18, 2026)
+
+**Status:** Owner-directed. Implemented locally and deployed to Development only. Commit and push withheld. No Staging/Production. Homepage and Mail Room creative/optimization assignments not reopened.
+
+### P.S. public highlighter — temporary public off
+
+- Public-facing highlighter control and visitor highlighting/notes UI are **temporarily disabled** via `noelclark_v1_ps_highlights_public_ui_enabled()` returning `false`.
+- Existing code, stored highlights, notes, database records, REST routes, and administrative functionality remain intact. Re-enable by returning the gate to `true` (and redeploying if needed).
+- Normal browser text selection, interactive pull quotes, and the P.S. supplemental icon strip are not part of this disablement.
+
+### P.S. landing full-bleed discovery/content
+
+- The black discovery and content listing section under the P.S. hero extends **edge to edge** (no white side gutters) through the listing until the shared footer.
+- Internal content margins and readable measures remain on the inner layout. Hero artwork, category navigation, search, Explore, alternating listings, typography, brand colors, and shared white header/footer are preserved. Not a redesign.
+
+### P.S. essay header chrome removed (same evening)
+
+- Writing essays no longer show the redundant pre-title lines **Personal Seal, P.S.** / **Writing** / **Noèl Clark**.
+- Applies to the Open Journal template and the editor-hosted Writing Essay template. Essay titles begin the content. Site header navigation is unchanged.
+- The thick editorial horizontal rule remains (rule-only strip). Underlying SEO/author/category classification is unchanged. P.S. landing category labels are unchanged.
+
+### Open Journal writing styles must load when highlighter is off
+
+- Temporary public highlighter deactivation must **not** skip Phase A writing fonts/CSS for Returning to the Open Journal.
+- Writing chrome enqueue is independent of highlighter asset enqueue. Highlighter CSS/JS stay gated behind the public UI flag.
+
+### Return to Nature opening typography and spacing
+
+- “Life is a magical adventure.” must show the full word **magical** without clipping at desktop, tablet, and mobile.
+- Excess vertical space between the opening composition and the colorful gateway blocks is reduced while preserving portrait, italic style, pink period, blocks, copy, and destinations.
+- Does not alter the About page or restore its removed opening portrait.
+
+### Organic B / Replay (same evening scope)
+
+- Organic B: finish only if substantially complete; otherwise stop and report. Formal sign-off and owner device/auth save-reopen checks may remain. Temporary Organic B test page must not be deleted in this assignment.
+- Replay: **assessment only**. Recover approved Feature 01 / Two Doors interim (`?replay=1`) authority; compare to current; report effort. Do not modify Replay until owner reviews. Preserve entry/session behavior, Philosophy experience, social counters, and replay routing.
+
+## Organic B formal approval (December 18, 2026)
+
+**Status:** Implemented on Development; offline suite **222 PASS**; **owner-verified**; **formally approved**. Temporary Development test page removed. Secured on GitHub `development/v1` in the December 18, 2026 V1 baseline consolidation. No Staging/Production. Do not reopen or redesign.
+
+### Locked experience (preserve)
+
+- Centered P.S. end-of-piece supplemental icon strip (Organic B).
+- Approved icon treatments, curves, spacing, glow and lift interactions, and responsive behavior.
+- Editable supplemental titles and URLs via existing WordPress authoring controls.
+- Hide when no supplemental content is assigned.
+
+### Owner verification completed
+
+Owner confirmed all outstanding manual tests passed, including behaviors previously deferred to physical device and authenticated authoring (touch, authoring add/edit/remove, save/reopen, smaller icon combinations, empty assignment).
+
+### Temporary test page
+
+- Page “Organic B Dev Test — DELETE ME” (`/organic-b-dev-test-delete-me/`, former ID 41) was Development-only scaffolding and is **removed**.
+- Reusable Organic B implementation, authoring functionality, and existing P.S. published content remain.
+
+## V1 Development baseline consolidation (December 18, 2026)
+
+**Status:** Owner-authorized. Accumulated approved V1 implementation and documentation committed and pushed to `origin/development/v1`. Not a feature activation, Staging/Production deploy, or `main` merge.
+
+Secures Mail Room, Homepage/About, P.S./Return to Nature evening refinements, Organic B formal closure records, and authority documentation. Replay/Philosophy interim behavior preserved without redesign. Public highlighter remains temporarily disabled. Cloudflare Development residual and standalone Replay remain deferred.
+
+## Opened-letter page counter and About portrait (December 17, 2026)
+
+**Status:** Owner-directed. Implemented and Development-deployed; secured on `development/v1` in the December 18, 2026 consolidation.
+
+- Opened Contemporary and Historical letters no longer show a visible page counter, including `01/01` and equivalent page counts. Continuous scrolling makes that indicator unnecessary.
+- The date, decorative horizontal rule, approved typography, gradient accents, paper textures, letter content, and continuous scrolling remain. Spacing previously reserved for the counter is removed.
+- Any earlier requirement to show a page count on an opened letter is superseded by this decision.
+- The large portrait photograph at the beginning of the About page is removed. It is not replaced by another photograph, placeholder, or graphic.
+- The empty portrait container and the spacing reserved for that photograph are removed so the remaining About content begins naturally. The roles line, biography, later photographs, and interactions remain.
+- The original portrait image asset stays in the media library and theme files. It is no longer displayed on the About page.
+- Any earlier requirement that the About page open with that portrait is superseded by this decision.
 

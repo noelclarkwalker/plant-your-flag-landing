@@ -34,8 +34,9 @@ transactional soft consolidation; administrative preview scroll correction
 |---|---|
 | Repository | `noelclarkwalker/plant-your-flag-landing` |
 | Designated baseline branch | `development/v1` |
-| Prior documentation HEAD | `a9ee1aacb5905540549b8ff631e6b7562cf84763` |
-| Prior Organic B runtime tip | `436a687fca87be432545481bf65e42c3a075979b` |
+| **Consolidated V1 baseline (Dec 18, 2026)** | tip after docs commit on `development/v1` (see § Consolidation below); prior remote tip was `03eb5375d68e8c0c352e8af5493c7ec7debd9dc1` |
+| Implementation commits secured | `22cc772` Mail Room · `ec07af9` Homepage/About · `0c85ab3` P.S./RTN |
+| Prior Organic B runtime tip | `436a687fca87be432545481bf65e42c3a075979b` (already in ancestry; formally closed Dec 18) |
 | Default branch | `main` (unchanged; **not** the V1 engineering baseline) |
 | Dedicated engineering worktree | `/agent/repos/plant-your-flag-landing-v1` |
 
@@ -44,6 +45,17 @@ preserved (no squash/rebase/reconstruction of history).
 
 **Not authorized by baseline creation alone:** merges, Staging/Production
 promotion, default-branch change, or new feature work without scoped approval.
+
+### Repository vs environments (Dec 18 consolidation)
+
+| Layer | Status |
+|---|---|
+| **GitHub `development/v1`** | Consolidated approved V1 implementation + docs (this reconcile) |
+| **Development (WP Engine)** | Runtime already carries the evening/Mail Room/Homepage deploys; commit does **not** by itself redeploy |
+| **Staging** | Not deployed; not authorized |
+| **Production** | Not deployed; not authorized; not launch-ready |
+
+Committing implementation ≠ activating dormant features (Terms prod3/prod5, schema v5, public highlighter, commercial grants).
 
 ---
 
@@ -67,11 +79,13 @@ Unexpected Dev-only file previously present:
 
 - `inc/mail-room/admin-inbox.phpput` — **removed** Dec 8, 2026 (see §J).
 
-Organic B temporary test page (preserve until separately authorized cleanup):
+Organic B temporary Development test page — **removed** Dec 18, 2026 (America/New_York early morning follow-up):
 
-- Title: Organic B Dev Test — DELETE ME  
-- Page ID: 41  
-- Path: `/organic-b-dev-test-delete-me/` (Development site; Page ID 41)
+- Former title: Organic B Dev Test — DELETE ME  
+- Former Page ID: 41  
+- Former path: `/organic-b-dev-test-delete-me/`  
+- Removal verified: HTTP 404 + REST `[]`. One-shot cleanup file removed from Development after success.  
+- Organic B implementation, authoring metabox, and published P.S. content **preserved**.
 
 ---
 
@@ -94,8 +108,8 @@ Statuses are technical/evidence statuses, not creative sign-off unless noted.
 | Writing / Music / Art formats | Templates + browse registry present | Present | Collective room completion **UNKNOWN** |
 | EGO/VULNERABILITY (Invisible Thread) | Page/assets present | Template present | Owner approval **UNKNOWN** |
 | Interactive Pull Quotes Phase 1 | Implemented (block + PHP + tests) | Block + PHP present | Editor/owner verification **UNKNOWN**; no dedicated PR |
-| Highlighter / visitor highlights / notes | Implemented | Present; matches sampled hashes | Live owner verification **UNKNOWN**; nonce/idempotency fixes in lineage |
-| Organic B supplemental links | Implemented | Deployed + hash verified | See §F / Organic B block below |
+| Highlighter / visitor highlights / notes | Implemented (code + data preserved) | Present on Dev; **public UI temporarily disabled** Dec 18 evening | Gate: `noelclark_v1_ps_highlights_public_ui_enabled()` → `false`; admin/REST/storage intact; re-enable by returning `true` |
+| Organic B supplemental links | **Implemented** | **Deployed to Development** | **Owner formally approved** Dec 18, 2026 — see Organic B snapshot / §F |
 
 ---
 
@@ -143,6 +157,7 @@ Merged PRs found in audit: **none**.
 | Organic B resting design (sizes, curves, composition, spacing) | Owner approved / **LOCKED** | Owner statements in scoped assignments |
 | Organic B four supplemental links | Owner confirmed working | Owner testing |
 | Organic B native iPad trackpad hover | Owner confirmed working | Owner iPad testing after Dev CSS deploy |
+| Organic B formal implementation (glow, lift, hover, touch, authoring, smaller combinations, empty strip) | **Owner formally approved** Dec 18, 2026 | Owner completed outstanding manual tests; all passed |
 | Mail Room approved envelope + opened-letter designs | Owner approved / **LOCKED** (no further redesign) | Owner decision Dec 9, 2026 |
 | Mail Room native iPhone composition | Owner verified — described as perfect | Owner device testing Dec 9, 2026 |
 | Mail Room comprehensive native iPad responsive acceptance | **Not claimed** | Constrained multitasking / in-app defects deferred |
@@ -158,14 +173,15 @@ Do **not** infer owner visual approval for other features from code presence or 
 
 | Checkpoint | Status |
 |---|---|
-| Offline suite | 222 PASS / 0 FAIL (at reconciliation) |
-| Development deployment | Verified (CSS/JS/PHP hashes) |
+| Offline suite | **222 PASS / 0 FAIL** |
+| Development deployment | **Verified** |
 | Repository reconciliation | Complete (`436a687` / PR #6 updated) |
-| Formal implementation sign-off | **PENDING** |
-| Temporary test-page cleanup | **PENDING** |
-| Individual finger-interaction scenarios | Not separately confirmed |
-| Live WP save/reopen for smaller icon combinations | Not separately verified |
-| Prior HTTP 429 under heavy Dev testing | Risk remains |
+| Formal implementation sign-off | **COMPLETE** — owner Dec 18, 2026 (all outstanding manual tests passed) |
+| Temporary test-page cleanup | **COMPLETE** — page removed Dec 18, 2026; stamp `organic-b-test-page-remove-20261218T053442Z` |
+| Touch / glow / lift / hover / authoring / &lt;4 icons / empty strip | **Owner verified** |
+| Locked composition | Centered strip, icon treatments, curves, spacing, glow/lift, responsive behavior, editable titles/URLs — **preserve; do not reopen** |
+| Staging / Production / `main` | Not promoted |
+| Prior HTTP 429 under heavy Dev testing | Risk remains (hosting; separate from Organic B) |
 
 ### Mail Room administrative publication workflow (Dec 9, 2026)
 
@@ -421,8 +437,8 @@ Previously addressed in code (do not reopen without new evidence):
 
 ## H. Deferred technical assignments
 
-- Formal Organic B implementation sign-off process.  
-- Organic B test-page cleanup (separate auth).  
+- ~~Formal Organic B implementation sign-off~~ — **complete** Dec 18, 2026 (owner formally approved).  
+- ~~Organic B test-page cleanup~~ — **complete** Dec 18, 2026 (temporary page removed; implementation preserved).  
 - Trunk/integration strategy (`development/v1` → durable trunk / `main`).  
 - Doc reconciliation for stale Handoff admin-UI wording.  
 - Pull Quotes Phase 1 verification + PR housekeeping.  
@@ -547,14 +563,20 @@ Avoid unnecessary long-lived side branches from obsolete tips.
 | Axis | Status |
 |---|---|
 | Resting visual design | Owner approved / **LOCKED** |
+| Glow + lift interactions | Owner verified |
+| Desktop hover | Owner verified |
+| Touchscreen interaction | Owner verified |
+| Authoring (add/edit/remove, save/reopen, &lt;4 icons, empty) | Owner verified |
 | Native iPad trackpad hover | Owner confirmed working |
-| Offline tests | 222 PASS / 0 FAIL |
-| Deployed to Development | Verified |
+| Offline tests | **222 PASS / 0 FAIL** |
+| Deployed to Development | **Verified** |
+| Automatically tested | **Yes** (offline suite) |
+| Owner-verified | **Yes** |
+| Formally approved | **Yes** — Dec 18, 2026 |
 | Repository reconciled | Complete |
 | Integrated to `main` | No |
 | Promoted Staging/Production | No |
-| Formal implementation sign-off | Pending |
-| Test-page cleanup | Pending |
+| Temporary test page | **Removed** Dec 18, 2026 (implementation preserved) |
 
 ---
 
@@ -672,3 +694,121 @@ promotion or as creative redesign authorization.
 | Non-mutating HTTP smoke this checkpoint | **Blocked** by Cloudflare challenge (403); prior owner/agent Basic Auth smokes remain historical; checksum + remote source markers verified |
 
 **Remaining (unchanged):** live DB transaction/storage-engine proof; Production cache protection; comprehensive public exposure verification; legal review; accessibility review; public-content provenance. Mail Room is **not** characterized as fully privacy verified or launch ready.
+
+## Mail Room approved room checkpoint
+
+**December 16, 2026.** Local implementation only. No Development deployment, commit, push, migration, or Terms activation. Schema 5 unchanged. Terms remain prod1. Prod5 remains parked.
+
+- Baseline worktree: `development/v1` at `03eb537`.
+- Approved room assembled from the recovered component assets, with live envelopes seated in the acrylic holder.
+- Active scenery rotation restored to 21 scenes. Saved settings cannot re-enable the 20 excluded originals.
+- Offline window, publication, P4, Schema 5, themes, notify, and SEO suites passed. WordPress runtime and owner visual review remain outstanding.
+
+## Homepage creative redesign checkpoint
+
+**December 18, 2026.** Owner-directed. Implemented from `docs/homepage-creative-authority-2026-12-18/`. Deployed to Development only after local verification. No commit, push, migration, Staging, or Production.
+
+- Homepage uses equal Mail Room / Personal Seal room entries with supplied artwork.
+- Later same-day copy refinement: “People in their own words.” / “P.S. There's art, too.” plus refined room blurbs; prior long curated opening superseded.
+- Homepage header switches to compact MENU before tablet/mid-width wrap; Mail Room chrome unchanged.
+- Monogram, paint splash, and superseded Homepage slogans/descriptions removed from the public Homepage.
+- Philosophy / former entrance scenes and room interiors unchanged.
+
+## Mail Room asset-loading optimization (frontend)
+
+**December 18, 2026 (evening).** Owner-authorized after HTTP 429 investigation. Development-only. No commit/push. No Cloudflare/WP Engine security changes. Staging/Production not touched and not inferred.
+
+**Frontend (theme) — done:**
+- Removed the temporary unconditional `ncretry` / cache-busted recovery helper from `mail-room.js`, scenery window loader, and plate error handling.
+- Offscreen envelope postage uses `data-src` + rail IntersectionObserver hydration; first sill envelopes remain eager so visible/approaching stamps stay immediate.
+- Shared texture/stamp/cancel URLs stay cacheable (no cache-bust probes). Confirmed helper-driven duplicate texture probes eliminated.
+
+**Hosting / Cloudflare — remaining, separate from frontend:**
+- Development still sits behind Cloudflare challenge mitigation (`server: cloudflare`, `cf-mitigated: challenge`).
+- Under sequential Homepage → Mail Room testing from a cloud IP, Cloudflare may still 429 individual asset or document requests. That is a hosting/WAF posture issue for WP Engine/Cloudflare review, not a missing asset or theme-path defect.
+- Development behavior must not be assumed for Production.
+
+## Opened-letter counter and About portrait checkpoint
+
+**December 17, 2026.** Owner-directed. Deployed to Development only after local verification. No commit, push, migration, Staging, or Production.
+
+- Opened Contemporary and Historical letters no longer render `01/01` or equivalent page counts. Date, rule, typography, paper, and continuous scrolling remain.
+- The About page opening portrait is removed from the page markup. `nc-portrait.jpg` remains in the theme image files.
+- These decisions are recorded in `docs/DECISIONS.md` and `WEBSITE_VISUAL_AUTHORITY.md`.
+
+## Evening visual refinement checkpoint
+
+**December 18, 2026 (late evening, America/New_York).** Owner-authorized Development-only refinements before private sharing. No commit/push. No Staging/Production. No Cloudflare/WP Engine config changes. No migrations. Homepage and Mail Room assignments not reopened.
+
+### Temporarily disabled
+
+- **P.S. public highlighter / visitor notes UI.** Gate `noelclark_v1_ps_highlights_public_ui_enabled()` returns `false`. Public assets skipped in enqueue; body class `ps-highlights-public-off`; pilot template pen/notes/sheet markup PHP-gated. Code, stored highlights, notes, DB records, REST, and admin tooling preserved. Normal browser text selection, pull quotes, and Organic B strip unaffected. Reversible by returning the gate to `true`.
+
+### Completed visual corrections (Dev-deployed)
+
+- **P.S. landing full-bleed discovery/content.** `.ps-field` black extends edge-to-edge under the hero through listing sections; inner `.ps-field__layout` keeps content margins. Shared white header/footer preserved. Chrome Dev geometry: field `0…1440` on 1440 viewport (`fullBleed: true`).
+- **Return to Nature opening.** “magical” no longer clipped (overflow visible; line-height/padding on `.rtn-open__line--2`). Excess open→gateway gap reduced (`gapPx: 0` measured desktop/tablet/mobile Chrome). Portrait, pink period, colorful blocks, copy, destinations preserved. About opening portrait not restored.
+- **P.S. essay pre-title chrome removed** (owner follow-up). Visible brand/meta labels (“Personal Seal, P.S.” / “Writing” / “Noèl Clark”) removed from Open Journal + Writing Essay templates; SEO/author classification metadata retained. Editorial 4px rule preserved via rule-only `.ps-writing__top--rule`. Empty desktop meta columns removed (grid starts at col 1).
+- **Open Journal style regression fixed** (same evening follow-up). Root cause: highlighter public-off early-return in `noelclark_v1_enqueue_ps_highlights_pilot_assets()` also skipped `ps-writing.css` + Hanken/IBM fonts. Split enqueue: `noelclark_v1_enqueue_ps_writing_pilot_assets()` always loads writing chrome on the pilot page; highlighter CSS/JS remain gated. Dev deploy stamp `ps-essay-restore-deploy-20261218T043845Z`. Verified Chrome desktop/tablet/mobile + WebKit desktop: warm bg `rgb(247,246,242)`, title Hanken 64px desktop, rule 4px, lavender crop aspect ~1.50, no pen/highlights JS, labels absent.
+
+### Organic B — formal completion
+
+**December 18, 2026.** Owner completed all outstanding manual tests and confirmed all passed.
+
+- Status: **implemented**, **Development-deployed**, **automatically tested** (222 PASS), **owner-verified**, **formally approved**.
+- Preserve locked centered strip, icon treatments, curves, spacing, glow/lift, responsive behavior, and editable supplemental titles/URLs. **Do not reopen or redesign.**
+- Temporary Development test page `/organic-b-dev-test-delete-me/` (ID 41) **removed** (stamp `organic-b-test-page-remove-20261218T053442Z`; HTTP 404 + REST empty). One-shot cleanup removed from theme after success. Authoring + implementation + existing P.S. content preserved.
+
+## Consolidation — secure V1 Development baseline (December 18, 2026)
+
+**Owner-authorized repository reconcile only.** No Staging/Production deploy. No force-push. No merge to `main`. No new features.
+
+**Previous remote tip:** `03eb5375d68e8c0c352e8af5493c7ec7debd9dc1`  
+**Secured implementation commits:** `22cc772`, `ec07af9`, `0c85ab3` (+ this documentation commit)
+
+### Included (approved / Dev-deployed or approved local assets)
+
+- Mail Room approved room/scenery, concealed supports, letter counter removal, asset-loading optimization.
+- Homepage redesign + final copy/artwork/MENU navigation; About opening portrait removal.
+- P.S. full-bleed landing; reversible public highlighter off; restored essay writing CSS; visible essay labels removed.
+- Return to Nature typography/spacing corrections.
+- Organic B already in ancestry; formal closure + test-page removal recorded.
+- Authority docs / tests / creative assets.
+
+### Explicitly not changed by this reconcile
+
+- Public highlighter remains **temporarily disabled** (reversible).
+- Development Cloudflare challenge residual — **deferred** (hosting).
+- Standalone Replay — **deferred** (assessment only; interim `?replay=1` preserved).
+- Schema v5 / Terms prod3–prod5 / commercial grants — **dormant**; not activated.
+- Staging/Production promotion — **not authorized**.
+
+### Replay assessment only (no implementation)
+
+- Recovered authority: Feature 01 / Monogram-Free Entrance (`DECISIONS.md`) + Two Doors interim (`?replay=1`, Dec 12, 2026).
+- Current Dev Replay = preserved former entrance scenes (black **PLANT YOUR FLAG**), not a finalized standalone Replay product page.
+- Standalone Replay/Philosophy public treatment remains unresolved (title, slug, nav, typography, manifesto live copy). **Not a straightforward CSS correction — substantial outstanding creative + implementation once owner finalizes.** No Replay code changes in this assignment.
+
+### Verification / deploy
+
+- Development deploy with pre-backup under `/opt/cursor/artifacts/evening-refine-deploy-20261218T042222Z/`.
+- Chrome desktop/tablet/mobile screenshots: `/opt/cursor/artifacts/evening-refine-20261218/`.
+- WebKit Playwright automation crashed under Development challenge load in this pass; Chrome paced verification used. Owner Safari/WebKit device check recommended.
+- Cloudflare Development challenge residual unchanged (separate hosting item).
+
+### Evidence screenshots
+
+- P.S. full-bleed: `chrome_ps_landing_fullbleed_desktop.png`
+- P.S. work without highlighter: `chrome_ps_work_no_highlighter_desktop.png`
+- RTN open: `chrome_rtn_open_{desktop,tablet,mobile}.png`
+- Organic B strip: `chrome_organic_b_strip_desktop.png`
+- Current Replay: `chrome_replay_current_desktop.png`
+
+## Mail Room concealed-support checkpoint
+
+**December 17, 2026.** Local implementation only. No Development deployment, commit, push, migration, or Terms activation. Schema 5 unchanged. Terms remain prod1. Prod5 remains parked.
+
+- Recoverable copy of the prior local implementation: `/opt/cursor/artifacts/mail-room-pre-concealed-20261217T155603Z/`.
+- Acrylic holder markup removed. Live envelopes stand on the desk with contact shadows that travel with each card.
+- Landscape, tablet portrait, and mobile portrait plates are selected from viewport size and aspect ratio.
+- Owner visual review remains outstanding.
